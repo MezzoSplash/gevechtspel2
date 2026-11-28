@@ -12,9 +12,9 @@ extends Node3D
 ## - Omdat er collision bij komt, moet NET_VERSION omhoog: beweging is client-authoritative en een
 ##   oude client zou door de nieuwe gevels heen lopen.
 const FACADE_X := 12.4 # vrij van de surf-corridor langs de kade (die loopt op x ~10,6)
-const DEPTH := 3.2
+const DEPTH := 2.4 # ondieper dan de wallrun-route op x 15,1
 const Z_FROM := -14.0
-const Z_TO := 16.0
+const Z_TO := 11.6 # de wallrun-routes bij z 12,7 en 13,3 blijven vrij
 const MIN_W := 5.0
 const MAX_W := 8.0
 const MIN_H := 9.0
