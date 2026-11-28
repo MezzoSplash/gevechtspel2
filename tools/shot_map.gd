@@ -53,6 +53,9 @@ const VIEWS := {
 		"quay": [Vector3(9, 2.0, 30), Vector3(6, 1.5, -10)],
 		"drawbridge": [Vector3(14, 6, 10), Vector3(0, 6, 0)],
 		"alley": [Vector3(-28, 2.0, 30), Vector3(-28, 1.5, -10)],
+		"row_n": [Vector3(-2.0, 13.0, 15.0), Vector3(13.4, 7.0, 6.0)],
+		"row_s": [Vector3(-2.0, 13.0, -13.0), Vector3(13.4, 7.0, -4.0)],
+		"row_wide": [Vector3(-13.0, 16.0, 1.0), Vector3(13.4, 6.0, 1.0)],
 		"spawn": [Vector3(0, 2.0, 46), Vector3(0, 2, 20)],
 	},
 }
