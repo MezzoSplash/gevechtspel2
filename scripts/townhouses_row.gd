@@ -24,9 +24,11 @@ const MAX_W := 8.0
 const MIN_H := 9.0
 const MAX_H := 13.0
 const FLOOR_H := 3.1
-const WIN_W := 0.85
-const WIN_H := 1.45
+const WIN_W := 0.95
+const WIN_H := 1.7
 const WIN_DEEP := 0.09 # de raamnis: binnen de 10 cm die niemand voelt
+const FRAME_X := FACADE_X - 0.05 # kozijn 5 cm vóór het gevelvlak
+const GLASS_X := FACADE_X - 0.02 # glas achter de kozijnvoorkant en vóór de muur
 const CORNICE_H := 0.35
 const CORNICE_OUT := 0.25
 const BEAM_LEN := 1.1
@@ -46,7 +48,7 @@ const FACADES := [
 ]
 const TRIM := Color(0.13, 0.11, 0.09)
 const FRAME := Color(0.86, 0.84, 0.78) # witte kozijnen en geveltoppen
-const GLASS := Color(0.05, 0.08, 0.13) # donkerblauw glas
+const GLASS := Color(0.16, 0.22, 0.31) # donkerblauw glas, licht genoeg om in de schaduw te lezen
 const GLASS_LIT := Color(1.0, 0.78, 0.46) # warm verlicht raam
 const WOOD := Color(0.22, 0.13, 0.09)
 const STONE := Color(0.32, 0.3, 0.27)
@@ -65,7 +67,8 @@ var _doors: Array[Transform3D] = []
 var _stoops: Array[Transform3D] = []
 var _beams: Array[Transform3D] = []
 var _roofs: Array[Transform3D] = []
-var _gables: Array[Transform3D] = []
+var _gables: Array[Transform3D] = [] # witte afdekkingen op de geveltoppen
+var _gables_by_colour := {} # kleur -> Array[Transform3D]: de topgevel zelf, in de gevelkleur
 
 
 func _ready() -> void:
@@ -122,18 +125,18 @@ func _house(z0: float, w: float, h: float, idx: int, colour: Color) -> void:
 			break
 		for c in cols:
 			var wz := cz - (w - 1.1) * 0.5 + step * (float(c) + 0.5)
-			var fx := FACADE_X + WIN_DEEP
+			var fx := FRAME_X
 			var half_w := WIN_W * 0.5
 			var half_h := WIN_H * 0.5
 			# Kozijn: vier latten plus een middenstijl en een tussenlat (tweeruits).
-			_frames.append(Transform3D(Basis.from_scale(Vector3(0.05, 0.11, WIN_W + 0.22)), Vector3(fx, y + half_h + 0.05, wz)))
-			_frames.append(Transform3D(Basis.from_scale(Vector3(0.05, 0.11, WIN_W + 0.22)), Vector3(fx, y - half_h - 0.05, wz)))
-			_frames.append(Transform3D(Basis.from_scale(Vector3(0.05, WIN_H + 0.22, 0.11)), Vector3(fx, y, wz - half_w - 0.06)))
-			_frames.append(Transform3D(Basis.from_scale(Vector3(0.05, WIN_H + 0.22, 0.11)), Vector3(fx, y, wz + half_w + 0.06)))
-			_frames.append(Transform3D(Basis.from_scale(Vector3(0.05, WIN_H, 0.06)), Vector3(fx, y, wz)))
-			_frames.append(Transform3D(Basis.from_scale(Vector3(0.04, 0.05, WIN_W)), Vector3(fx - 0.01, y + 0.12, wz)))
+			_frames.append(Transform3D(Basis.from_scale(Vector3(0.12, 0.16, WIN_W + 0.26)), Vector3(fx, y + half_h + 0.05, wz)))
+			_frames.append(Transform3D(Basis.from_scale(Vector3(0.12, 0.16, WIN_W + 0.26)), Vector3(fx, y - half_h - 0.05, wz)))
+			_frames.append(Transform3D(Basis.from_scale(Vector3(0.12, WIN_H + 0.26, 0.16)), Vector3(fx, y, wz - half_w - 0.06)))
+			_frames.append(Transform3D(Basis.from_scale(Vector3(0.12, WIN_H + 0.26, 0.16)), Vector3(fx, y, wz + half_w + 0.06)))
+			_frames.append(Transform3D(Basis.from_scale(Vector3(0.12, WIN_H, 0.09)), Vector3(fx, y, wz)))
+			_frames.append(Transform3D(Basis.from_scale(Vector3(0.10, 0.08, WIN_W)), Vector3(fx - 0.01, y + 0.12, wz)))
 			# Glas iets achter het kozijn, dus de nis leest.
-			_glass.append(Transform3D(Basis.from_scale(Vector3(0.025, WIN_H, WIN_W)), Vector3(FACADE_X + 0.03, y, wz)))
+			_glass.append(Transform3D(Basis.from_scale(Vector3(0.025, WIN_H, WIN_W)), Vector3(GLASS_X, y, wz)))
 			var lit := (idx * 5 + f * 3 + c) % 6 < 2
 			_glass_tones.append(GLASS_LIT if lit else GLASS)
 			windows += 1
@@ -157,19 +160,27 @@ func _gable(idx: int, w: float, h: float, cz: float, colour: Color) -> void:
 	var kind := idx % 4
 	var top := h
 	var width := w - 0.6
-	if kind == 0: # trapgevel: vijf treden naar binnen
+	if not _gables_by_colour.has(colour):
+		_gables_by_colour[colour] = [] as Array
+	var own: Array = _gables_by_colour[colour]
+	var depth := DEPTH * 0.9
+	if kind == 0: # trapgevel: vijf treden naar binnen, elk met een witte afdekking
 		for s in 5:
 			var frac := 1.0 - float(s) * 0.18
-			_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH * 0.42, 0.5, width * frac)), Vector3(FACADE_X + DEPTH * 0.2, top + 0.25 + float(s) * 0.5, cz)))
+			var y := top + 0.28 + float(s) * 0.55
+			own.append(Transform3D(Basis.from_scale(Vector3(depth, 0.55, width * frac)), Vector3(FACADE_X + depth * 0.5, y, cz)))
+			_gables.append(Transform3D(Basis.from_scale(Vector3(depth + 0.04, 0.09, width * frac + 0.04)), Vector3(FACADE_X + depth * 0.5, y + 0.32, cz)))
 	elif kind == 1: # halsgevel: smalle hals met een blok erop
-		_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH * 0.3, 1.4, width * 0.42)), Vector3(FACADE_X + DEPTH * 0.15, top + 0.7, cz)))
-		_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH * 0.34, 0.9, width * 0.7)), Vector3(FACADE_X + DEPTH * 0.17, top + 1.85, cz)))
+		own.append(Transform3D(Basis.from_scale(Vector3(depth, 1.5, width * 0.42)), Vector3(FACADE_X + depth * 0.5, top + 0.75, cz)))
+		own.append(Transform3D(Basis.from_scale(Vector3(depth, 0.95, width * 0.7)), Vector3(FACADE_X + depth * 0.5, top + 1.95, cz)))
+		_gables.append(Transform3D(Basis.from_scale(Vector3(depth + 0.04, 0.10, width * 0.7 + 0.04)), Vector3(FACADE_X + depth * 0.5, top + 2.47, cz)))
 	elif kind == 2: # klokgevel: een brede boog in drie blokken
-		_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH * 0.36, 0.7, width * 0.9)), Vector3(FACADE_X + DEPTH * 0.18, top + 0.35, cz)))
-		_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH * 0.32, 0.7, width * 0.6)), Vector3(FACADE_X + DEPTH * 0.16, top + 1.05, cz)))
-		_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH * 0.26, 0.6, width * 0.28)), Vector3(FACADE_X + DEPTH * 0.13, top + 1.7, cz)))
+		own.append(Transform3D(Basis.from_scale(Vector3(depth, 0.75, width * 0.9)), Vector3(FACADE_X + depth * 0.5, top + 0.37, cz)))
+		own.append(Transform3D(Basis.from_scale(Vector3(depth, 0.75, width * 0.6)), Vector3(FACADE_X + depth * 0.5, top + 1.12, cz)))
+		own.append(Transform3D(Basis.from_scale(Vector3(depth, 0.65, width * 0.28)), Vector3(FACADE_X + depth * 0.5, top + 1.82, cz)))
+		_gables.append(Transform3D(Basis.from_scale(Vector3(depth + 0.04, 0.10, width * 0.28 + 0.04)), Vector3(FACADE_X + depth * 0.5, top + 2.19, cz)))
 	else: # lijstgevel: alleen een extra lijst, geen top
-		_gables.append(Transform3D(Basis.from_scale(Vector3(DEPTH + 0.18, 0.22, width + 0.05)), Vector3(FACADE_X + DEPTH * 0.5, top + 0.11, cz)))
+		own.append(Transform3D(Basis.from_scale(Vector3(DEPTH + 0.18, 0.26, width + 0.05)), Vector3(FACADE_X + DEPTH * 0.5, top + 0.13, cz)))
 
 
 func _add_collider(at: Vector3, size: Vector3) -> void:
@@ -209,7 +220,23 @@ func _build(per_colour: Dictionary) -> void:
 	_add_boxes(_stoops, STONE, "Stoops", 0.75)
 	_add_boxes(_beams, TRIM, "HoistBeams", 0.65)
 	_add_boxes(_roofs, ROOF, "Roofs", 0.8)
-	_add_boxes(_gables, FRAME, "GableTops", 0.7)
+	for colour in _gables_by_colour.keys():
+		var gx: Array[Transform3D] = []
+		for t in _gables_by_colour[colour]:
+			gx.append(t)
+		if gx.is_empty():
+			continue
+		var gmm := _multimesh(gx, "Gable_%s" % (colour as Color).to_html(false))
+		var gmat := ShaderMaterial.new()
+		gmat.shader = load("res://shaders/world_paint.gdshader")
+		gmat.set_shader_parameter("albedo", colour)
+		if _brick != null:
+			gmat.set_shader_parameter("tex", _brick)
+			gmat.set_shader_parameter("tex_scale", TEX_SCALE)
+			gmat.set_shader_parameter("tex_mix", TEX_MIX)
+		gmm.material_override = gmat
+		add_child(gmm)
+	_add_boxes(_gables, FRAME, "GableCaps", 0.6)
 	# Glas: donkerblauw met een lichte reflectie, een paar ramen warm verlicht.
 	if not _glass.is_empty():
 		var mmg := _multimesh(_glass, "Windows", true)
@@ -217,8 +244,8 @@ func _build(per_colour: Dictionary) -> void:
 			mmg.multimesh.set_instance_color(i, _glass_tones[i])
 		var gm := StandardMaterial3D.new()
 		gm.vertex_color_use_as_albedo = true
-		gm.metallic = 0.15
-		gm.roughness = 0.45
+		gm.metallic = 0.35
+		gm.roughness = 0.22
 		mmg.material_override = gm
 		add_child(mmg)
 
