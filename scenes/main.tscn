@@ -1,7 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3 uid="uid://ce6d5rofmqdt"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/menu.tscn" id="5_menu"]
 [ext_resource type="PackedScene" path="res://scenes/pause.tscn" id="6_pause"]
@@ -13,7 +12,6 @@ script = ExtResource("1_main")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 24, 62)
 current = true
 fov = 62.0
-groups = ["menu_camera"]
 
 [node name="World" type="Node3D" parent="."]
 

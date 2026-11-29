@@ -1,4 +1,4 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" load_steps=41 format=3 uid="uid://bq4uak6gqa8a5"]
 
 [sub_resource type="FontVariation" id="FontVariation_iao85"]
 variation_embolden = 0.6
