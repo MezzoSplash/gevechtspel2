@@ -399,6 +399,11 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   protection used to swallow the hit (`apply_hit` returns while `_spawn_protect > 0`), so a fall in
   that window never started the respawn. The plane clears that protection for the one hit. Check:
   `tools/check_void`, and the crouch/air cases in `tools/check_los`. No protocol change.
+- v0.6.6 (released): Townhouses v3 - the canal row of Amsterdam houses (#416) with its scene-node
+  fix (#418), and the whole canal bank plus the alley dressed as facades in the same style (#419).
+  A row is a single set of three MultiMeshes (stone, trim, glass), so it costs about +9 draw calls.
+  `NET_VERSION` moved to 0.5.23: the row adds collision, so a 0.6.5 client is refused and everyone
+  must update.
 - v0.6.5 (released): the style-A art pass on all five maps - Townhouses (#408), Foundry (#410),
   Rooftops (#411, #412), Quay (#413) and Skyline (#414): warm low sun with a procedural sky, warm fog,
   self-generated CC0 textures per map, and a visual detail layer without colliders (windows, gables,
