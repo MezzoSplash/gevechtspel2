@@ -1,5 +1,5 @@
 extends Node
-## Round-end winner card over the scoreboard: FFA bot, FFA local win, TDM; to /tmp/winner_*.png (needs a display, e.g. xvfb-run).
+## Round-end winner card over the scoreboard (with the #324 own card and awards): FFA bot, FFA local win, TDM; to /tmp/winner_*.png (needs a display, e.g. xvfb-run).
 
 func _ready() -> void:
 	get_window().size = Vector2i(1600, 900)
@@ -24,6 +24,15 @@ func _ready() -> void:
 	hud._local_peer_id = 1
 	hud.set_process(false)
 	await get_tree().process_frame
+	# #324: a sample round for the own card and the awards under the style king.
+	var st: RoundStats = hud.board.stats
+	st.note_speed(24.6)
+	for e in [[60, "WALLRUN"], [140, "WALLRUN > WALL JUMP"], [210, "WALLRUN > WALL JUMP > SURF"],
+			[270, "WALLRUN > WALL JUMP > SURF > DIVE"], [330, "WALL JUMP > SURF > DIVE > GRAPPLE"]]:
+		st.note_combo(e[0], e[1], "build")
+	st.note_combo(0, "", "landed")
+	for t in [[1, "GRAPPLE KILL + COMBO", 840], [1, "AIRSHOT", 150], [7, "LOS LONG", 610], [7, "HOSE", 90], [7, "AIRSHOT", 200]]:
+		st.note_trick(t[0], t[1], t[2])
 	for shot in [["ffa_bot", Game.MODE_FFA, -3, "Bot 8"], ["ffa_you", Game.MODE_FFA, 1, "Gianni"], ["tdm", Game.MODE_TDM, 1, "Orange"]]:
 		Game.mode = shot[1]
 		hud._on_round_ended(shot[2], shot[3], {})

@@ -13,6 +13,9 @@ var scores: Array[Dictionary] = []
 var local_peer_id := 0
 var winner: PanelContainer # round end: winner card on top of the board
 var style_king: Label # round end, under the team totals
+var round_card: Label # #324 round end, under the style king: this machine's own round
+var awards_card: Label # #324 round end, under the own card: the lobby awards
+var stats := RoundStats.new() # #324: fed by the HUD, reset when a round's freeze starts
 var round_end_timer := 0.0
 var round_end_winner := ""
 var round_end_peer := 0 # FFA: winner peer; TDM: winning team
@@ -33,7 +36,7 @@ static func sort_scores(a: Dictionary, b: Dictionary) -> bool:
 ## Rebuilds the board, keeping the winner card on top and the style king under the totals.
 func refresh() -> void:
 	for c in container.get_children():
-		if c != style_king and c != winner:
+		if c != style_king and c != winner and c != round_card and c != awards_card:
 			c.queue_free()
 	scores = Game.get_scores()
 	scores.sort_custom(sort_scores)
@@ -41,6 +44,10 @@ func refresh() -> void:
 	container.add_child(board)
 	if style_king:
 		container.move_child(style_king, board.get_index())
+	# #324: own card and awards right under the style king (or the board), in that order.
+	for c in [awards_card, round_card]:
+		if c:
+			container.move_child(c, board.get_index() + 1)
 	if winner:
 		container.move_child(winner, 0)
 
@@ -60,6 +67,7 @@ func round_ended(winner_peer_id: int, winner_name: String) -> void:
 	round_end_peer = winner_peer_id
 	show_winner(winner_peer_id, winner_name)
 	show_style_king()
+	show_round_stats()
 	set_open(true)
 
 
@@ -96,8 +104,9 @@ func reset() -> void:
 
 
 func _hide_cards() -> void:
-	if style_king:
-		style_king.visible = false
+	for c in [style_king, round_card, awards_card]:
+		if c:
+			c.visible = false
 	if winner:
 		winner.visible = false
 
@@ -185,3 +194,66 @@ func show_style_king() -> void:
 
 func style_king_text() -> String:
 	return style_king.text if style_king and style_king.visible else ""
+
+
+## #324 round end, under the style king: this machine's own round (top speed, longest combo, best
+## trick, move counts) on an ice seam, and the lobby awards on a gold one (gold = trick rewards).
+## Both are hidden when there is nothing to show (a round without moves or trick kills).
+func show_round_stats() -> void:
+	if round_card == null:
+		round_card = _stat_label("RoundCard", CrystalStyle.ICE)
+	if awards_card == null:
+		awards_card = _stat_label("AwardsCard", HudLayout.TRICK)
+	round_card.text = own_round_text()
+	round_card.visible = round_card.text != ""
+	awards_card.text = awards_text()
+	awards_card.visible = awards_card.text != ""
+
+
+func own_round_text() -> String:
+	var line: PackedStringArray = []
+	if stats.top_speed >= 1.0:
+		line.append("TOP SPEED %.1f m/s" % stats.top_speed)
+	if stats.longest_combo >= 2:
+		line.append("LONGEST COMBO %d MOVES" % stats.longest_combo)
+	var best := stats.best_of(local_peer_id)
+	if not best.is_empty():
+		line.append("BEST TRICK +%d" % int(best.pts))
+	if line.is_empty():
+		return ""
+	var text := "YOUR ROUND  ·  " + "  ·  ".join(line)
+	var moves := stats.top_moves()
+	if not moves.is_empty():
+		text += "\n" + "   ".join(moves)
+	return text
+
+
+func awards_text() -> String:
+	var names: Dictionary = {}
+	for id in Game.scores:
+		names[id] = str(Game.scores[id].get("name", ""))
+	var parts: PackedStringArray = []
+	for a in stats.awards(names):
+		parts.append("%s  ·  %s  ·  %s" % [str(a.title), str(names[a.peer]).to_upper(), str(a.value)])
+	return "\n".join(parts)
+
+
+func round_stats_text() -> String:
+	var parts: PackedStringArray = []
+	for c in [round_card, awards_card]:
+		if c and c.visible:
+			parts.append(c.text)
+	return "\n".join(parts)
+
+
+func _stat_label(node_name: String, seam: Color) -> Label:
+	var l := CrystalUi.caption("", 13, ScoreboardView.TEXT if seam == CrystalStyle.ICE else seam)
+	l.name = node_name
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sb := CrystalUi.shard(Vector4(8, 3, 10, 4), 31, false, CrystalStyle.Side.BOTTOM, seam, 1.0, Vector2(22, 6))
+	sb.fill = ScoreboardView.PANEL
+	l.add_theme_stylebox_override("normal", sb)
+	l.visible = false
+	container.add_child(l)
+	return l
