@@ -2,6 +2,18 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.6.6** — Townhouses heeft nu echte grachtenpanden.
+
+De kade langs het water was een rechte baksteenmuur met een paar ramen erop. Nu staat er een rij losse Amsterdamse panden: elk met zijn eigen breedte, hoogte, gevelkleur en geveltop — trap-, hals-, klok- of lijstgevel — met zadeldaken, kroonlijsten, deuren met stoepjes, keldergangen en hijsbalken. De ramen zijn hoog en smal, met witte kozijnen, middenstijl en tussenlat; een deel brandt 's avonds warm.
+
+Die aankleding loopt nu over de hele gracht: beide kadeblokken én de wanden langs het water, van de ene oever tot de andere. Ook de steeg achter de huizen heeft achtergevels gekregen — kleinere ramen, dichte deuren en regenpijpen — in plaats van twee kale muren.
+
+De teamkleuren blijven overal in één oogopslag herkenbaar: blauw aan de zuidkant, oranje aan de noordkant, alleen op deuren en luiken. Geen enkel pand is zelf oranje of blauw.
+
+Alles is aankleding: het relief blijft binnen 10 cm, er staan geen onzichtbare muren in de weg en de loop-, wallrun- en surfvlakken zijn precies zoals ze waren.
+
+**Let op: iedereen moet updaten.** Het protocol gaat van 0.5.22 naar 0.5.23, omdat de nieuwe panden wél collision hebben — een kogel moet raken wat je ziet. Een 0.6.5-client wordt daarom geweigerd in plaats van door de gevels heen te lopen.
+
 **v0.6.5** — Alle vijf de maps in een nieuwe, warme stijl.
 
 Townhouses, Foundry, Rooftops, Quay en Skyline zijn opnieuw aangekleed: een lage warme zon met een warme horizon, nevel die bij de kaart past, en per map eigen textuurwerk dat we zelf genereren (baksteen, dakpannen, roest, vuurvaste steen, havensteen, havenplanken, beton, staal, glas). Alles in dezelfde familie, maar elke kaart houdt zijn eigen karakter: een gracht met trapgevels, een gieterij met ovens en leidingen, daken met schoorstenen en watertanks, een haven met bolders en fenders, een stad met brandtrappen en verlichte ramen in de diepte.
