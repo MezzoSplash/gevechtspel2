@@ -60,6 +60,7 @@ const VIEWS := {
 		"row_close": [Vector3(7.5, 1.7, 0.0), Vector3(12.9, 5.0, 0.0)],
 		"kade_n": [Vector3(1.5, 1.8, 24.0), Vector3(11.0, 3.2, 24.0)],
 		"kade_s": [Vector3(-1.5, 1.8, -24.0), Vector3(-11.0, 3.2, -24.0)],
+		"kade_close": [Vector3(5.4, 1.7, 20.0), Vector3(11.0, 3.2, 21.5)],
 		"spawn": [Vector3(0, 2.0, 46), Vector3(0, 2, 20)],
 	},
 }

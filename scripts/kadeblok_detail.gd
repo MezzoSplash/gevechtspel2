@@ -16,14 +16,15 @@ const BRICK_TEX := "res://assets/maps/townhouses/brick.png"
 const BRICK_SHADER := "res://shaders/brick_paint.gdshader"
 const TEX_SCALE := 1.8
 const TEX_MIX := 0.8
-const RELIEF := 0.09 # alles blijft binnen 10 cm van het bestaande vlak
+const RELIEF := 0.04 # de gevelplaat; kozijn en glas komen er nog voor, samen binnen 10 cm
 
+## Geen oranje en geen helder oker: die lezen naast de teammuur als teamkleur.
 const FACADES := [
 	Color(0.5, 0.25, 0.17), # baksteenrood
 	Color(0.36, 0.19, 0.14), # donkerrood
-	Color(0.58, 0.43, 0.23), # oker
-	Color(0.18, 0.24, 0.2), # zwartgroen
 	Color(0.43, 0.3, 0.22), # warm bruin
+	Color(0.18, 0.24, 0.2), # zwartgroen
+	Color(0.3, 0.27, 0.24), # grijsbruin
 	Color(0.72, 0.68, 0.6), # gepleisterd
 ]
 const FRAME := Color(0.86, 0.84, 0.78)
@@ -88,23 +89,23 @@ func _pand(face_x: float, cz: float, w: float, h: float, facing: float, colour: 
 	# Deur met stoepje, en op de begane grond een kelderluik aan de kade.
 	var dz := cz + (w * 0.5 - 1.7) * (1.0 if idx % 2 == 0 else -1.0)
 	_trim.append(Transform3D(Basis.from_scale(Vector3(0.06, 2.1, 1.05)), Vector3(face_x + facing * 0.03, 1.05, dz)))
-	_trim_colors.append(accent if idx % 3 == 0 else WOOD)
+	_trim_colors.append(accent)
 	_trim.append(Transform3D(Basis.from_scale(Vector3(0.3, 0.14, 1.3)), Vector3(face_x + facing * 0.16, 0.07, dz)))
 	_trim_colors.append(STONE)
 	if idx % 2 == 1:
 		_trim.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.1, 0.9)), Vector3(face_x + facing * 0.13, 0.05, dz - 1.5)))
 		_trim_colors.append(STONE)
-	# Luiken naast een raam op de eerste verdieping, in de teamkleur van die kant.
-	if idx % 3 == 1:
-		_trim.append(Transform3D(Basis.from_scale(Vector3(0.04, 1.0, 0.34)), Vector3(face_x + facing * 0.05, 4.3, cz - w * 0.35)))
-		_trim_colors.append(accent)
+	# Luiken naast het eerste raam op de begane grond, in de teamkleur van die kant.
+	var shutter_z := cz - (w - 0.9) * 0.5 + 0.5
+	_trim.append(Transform3D(Basis.from_scale(Vector3(0.05, 1.3, 0.36)), Vector3(face_x + facing * 0.11, 1.75, shutter_z - 0.72)))
+	_trim_colors.append(accent)
 
 
 func _window(at: Vector3, facing: float, seed_i: int) -> void:
 	var rot := Basis(Vector3.UP, 0.0 if facing < 0.0 else PI)
 	var ww := 0.78
 	var wh := 1.35
-	var base := at + Vector3(facing * 0.035, 0.0, 0.0)
+	var base := at + Vector3(facing * 0.06, 0.0, 0.0)
 	var pieces := [
 		[Vector3(0.08, 0.13, ww + 0.2), Vector3(0.0, wh * 0.5 + 0.04, 0.0)],
 		[Vector3(0.08, 0.13, ww + 0.2), Vector3(0.0, -wh * 0.5 - 0.04, 0.0)],
@@ -115,7 +116,7 @@ func _window(at: Vector3, facing: float, seed_i: int) -> void:
 	for p in pieces:
 		_trim.append(Transform3D(rot * Basis.from_scale(p[0]), base + rot * (p[1] as Vector3)))
 		_trim_colors.append(FRAME)
-	_glass.append(Transform3D(rot * Basis.from_scale(Vector3(0.02, wh, ww)), base - Vector3(facing * 0.02, 0.0, 0.0)))
+	_glass.append(Transform3D(rot * Basis.from_scale(Vector3(0.02, wh, ww)), at + Vector3(facing * 0.075, 0.0, 0.0)))
 	var lit := seed_i % 5 < 2
 	_glass_tones.append(GLASS_LIT if lit else GLASS)
 	windows += 1
