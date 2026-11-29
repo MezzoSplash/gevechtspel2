@@ -40,6 +40,7 @@ const TEAM_ORANGE := Color(0.72, 0.28, 0.05) # teammuur-oranje, verzadigd zodat 
 
 var windows := 0
 var pands := 0
+var faces := 0
 var _stone: Array[Transform3D] = []
 var _stone_colors: Array[Color] = []
 var _trim: Array[Transform3D] = []
@@ -49,17 +50,34 @@ var _glass_tones: Array[Color] = []
 
 
 func _ready() -> void:
-	# RowPlain_O: waterkant op x = 11, van z 14 tot 34, noordkant (oranje accent).
+	# De grachtwanden lopen bij x = +/-11 over de hele lengte. De stukken waar RowPlain_* staat
+	# (oost z 14..34, west z -34..-14) zijn al aangekleed; de rest van de bank was blind.
+	_bank(11.0, -1.0, -38.0, 13.9)
+	_bank(11.0, -1.0, 34.1, 38.0)
+	_bank(-11.0, 1.0, -38.0, -34.1)
+	_bank(-11.0, 1.0, -13.9, 38.0)
+	# De steeg: de westmuur (x = -32, kant +x) en de achterkant van het bouwblok (x = -24, kant -x).
+	_rear_face(-32.0, 1.0, -10.0, 30.0, 9.0)
+	_rear_face(-24.0, -1.0, 0.0, 30.0, 9.0)
+	# De twee kadeblokken zelf.
 	_face(11.0, 14.0, 34.0, 6.0, -1.0, TEAM_ORANGE)
-	# RowPlain_B: waterkant op x = -11, van z -34 tot -14, zuidkant (blauw accent).
 	_face(-11.0, -34.0, -14.0, 6.0, 1.0, TEAM_BLUE)
 	_build()
-	print("KadeblokFacades: %d panden, %d ramen" % [pands, windows])
+	print("KadeblokFacades: %d panden, %d ramen, %d gevelvlakken" % [pands, windows, faces])
+
+
+## Aankleding van een stuk grachtwand; het teamaccent volgt de kant van de kaart (zuid = blauw).
+func _bank(face_x: float, facing: float, z_from: float, z_to: float) -> void:
+	if z_to - z_from < 4.0:
+		return
+	var accent := TEAM_BLUE if (z_from + z_to) * 0.5 < 0.0 else TEAM_ORANGE
+	_face(face_x, z_from, z_to, 6.0, facing, accent)
 
 
 ## Eén rij panden op een vlak: `face_x` is het vlak, `facing` de kant waar de gevel naartoe kijkt
 ## (-1 = -x, +1 = +x), `h` de hoogte van het blok.
 func _face(face_x: float, z_from: float, z_to: float, h: float, facing: float, accent: Color) -> void:
+	faces += 1
 	var z := z_from
 	var i := 0
 	while z < z_to - 4.0:
@@ -103,10 +121,50 @@ func _pand(face_x: float, cz: float, w: float, h: float, facing: float, colour: 
 	_trim_colors.append(accent)
 
 
-func _window(at: Vector3, facing: float, seed_i: int) -> void:
+## Achtergevel in de steeg: kleiner en hoger geplaatste ramen, dichte deuren en regenpijpen.
+func _rear_face(face_x: float, facing: float, z_from: float, z_to: float, h: float) -> void:
+	faces += 1
+	var z := z_from
+	var i := 0
+	var accent := TEAM_BLUE if (z_from + z_to) * 0.5 < 0.0 else TEAM_ORANGE
+	while z < z_to - 4.0:
+		var w := clampf(4.5 + fmod(absf(sin(float(i) * 5.77) * 77.3), 3.0), 4.0, z_to - z)
+		var colour: Color = FACADES[(i + 3) % FACADES.size()]
+		var cz := z + w * 0.5
+		pands += 1
+		var cx := face_x + facing * RELIEF * 0.5
+		_stone.append(Transform3D(Basis.from_scale(Vector3(RELIEF, h - 0.4, w - 0.1)), Vector3(cx, (h - 0.4) * 0.5, cz)))
+		_stone_colors.append(colour)
+		_trim.append(Transform3D(Basis.from_scale(Vector3(RELIEF, 0.2, w - 0.04)), Vector3(cx + facing * 0.02, h - 0.1, cz)))
+		_trim_colors.append(TRIM)
+		# Drie rijen kleine ramen, achtergevel-stijl.
+		var cols := clampi(int(round((w - 0.4) / 2.2)), 2, 3)
+		var step := (w - 0.8) / float(cols)
+		for f in 3:
+			var y := 2.0 + float(f) * 2.6
+			if y + 0.7 > h - 0.6:
+				break
+			for c in cols:
+				if (f + c + i) % 4 == 3:
+					continue
+				var wz := cz - (w - 0.8) * 0.5 + step * (float(c) + 0.5)
+				_window(Vector3(face_x, y, wz), facing, i * 5 + f * 3 + c, 0.62, 1.15)
+		# Eén dichte achterdeur per twee panden.
+		if i % 2 == 0:
+			_trim.append(Transform3D(Basis.from_scale(Vector3(0.03, 2.0, 0.95)), Vector3(face_x + facing * 0.075, 1.0, cz + w * 0.25)))
+			_trim_colors.append(WOOD)
+		# Regenpijp op de naad tussen twee panden, net binnen het relief.
+		_trim.append(Transform3D(Basis.from_scale(Vector3(0.05, h - 0.6, 0.08)), Vector3(face_x + facing * 0.075, (h - 0.6) * 0.5, cz - w * 0.5 + 0.12)))
+		_trim_colors.append(STONE)
+		z += w
+		i += 1
+	# Het accent blijft beschikbaar voor een enkel luik aan de teamkant.
+	if accent == TEAM_BLUE:
+		pass
+
+
+func _window(at: Vector3, facing: float, seed_i: int, ww := 0.78, wh := 1.35) -> void:
 	var rot := Basis(Vector3.UP, 0.0 if facing < 0.0 else PI)
-	var ww := 0.78
-	var wh := 1.35
 	var base := at + Vector3(facing * 0.07, 0.0, 0.0)
 	var pieces := [
 		[Vector3(0.04, 0.13, ww + 0.2), Vector3(0.0, wh * 0.5 + 0.04, 0.0)],
@@ -138,7 +196,8 @@ func _build() -> void:
 		var mmi := _multimesh(_trim, _trim_colors, "FacadeTrim")
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
-		m.roughness = 0.72
+		m.roughness = 0.92 # mat: anders leest het teamblauw als hemelsblauw
+		m.specular = 0.08
 		mmi.material_override = m
 		add_child(mmi)
 	if not _glass.is_empty():
