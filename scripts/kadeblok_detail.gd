@@ -40,6 +40,7 @@ const TEAM_ORANGE := Color(0.72, 0.28, 0.05) # teammuur-oranje, verzadigd zodat 
 
 var windows := 0
 var pands := 0
+var faces := 0
 var _stone: Array[Transform3D] = []
 var _stone_colors: Array[Color] = []
 var _trim: Array[Transform3D] = []
@@ -49,17 +50,31 @@ var _glass_tones: Array[Color] = []
 
 
 func _ready() -> void:
-	# RowPlain_O: waterkant op x = 11, van z 14 tot 34, noordkant (oranje accent).
+	# De grachtwanden lopen bij x = +/-11 over de hele lengte. De stukken waar RowPlain_* staat
+	# (oost z 14..34, west z -34..-14) zijn al aangekleed; de rest van de bank was blind.
+	_bank(11.0, -1.0, -38.0, 13.9)
+	_bank(11.0, -1.0, 34.1, 38.0)
+	_bank(-11.0, 1.0, -38.0, -34.1)
+	_bank(-11.0, 1.0, -13.9, 38.0)
+	# De twee kadeblokken zelf.
 	_face(11.0, 14.0, 34.0, 6.0, -1.0, TEAM_ORANGE)
-	# RowPlain_B: waterkant op x = -11, van z -34 tot -14, zuidkant (blauw accent).
 	_face(-11.0, -34.0, -14.0, 6.0, 1.0, TEAM_BLUE)
 	_build()
-	print("KadeblokFacades: %d panden, %d ramen" % [pands, windows])
+	print("KadeblokFacades: %d panden, %d ramen, %d gevelvlakken" % [pands, windows, faces])
+
+
+## Aankleding van een stuk grachtwand; het teamaccent volgt de kant van de kaart (zuid = blauw).
+func _bank(face_x: float, facing: float, z_from: float, z_to: float) -> void:
+	if z_to - z_from < 4.0:
+		return
+	var accent := TEAM_BLUE if (z_from + z_to) * 0.5 < 0.0 else TEAM_ORANGE
+	_face(face_x, z_from, z_to, 6.0, facing, accent)
 
 
 ## Eén rij panden op een vlak: `face_x` is het vlak, `facing` de kant waar de gevel naartoe kijkt
 ## (-1 = -x, +1 = +x), `h` de hoogte van het blok.
 func _face(face_x: float, z_from: float, z_to: float, h: float, facing: float, accent: Color) -> void:
+	faces += 1
 	var z := z_from
 	var i := 0
 	while z < z_to - 4.0:
@@ -138,7 +153,8 @@ func _build() -> void:
 		var mmi := _multimesh(_trim, _trim_colors, "FacadeTrim")
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
-		m.roughness = 0.72
+		m.roughness = 0.92 # mat: anders leest het teamblauw als hemelsblauw
+		m.specular = 0.08
 		mmi.material_override = m
 		add_child(mmi)
 	if not _glass.is_empty():
