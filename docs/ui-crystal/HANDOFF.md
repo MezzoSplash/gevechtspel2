@@ -1,7 +1,7 @@
 # UI restyle "crystal" — handoff
 
 Owner: MezzoSplash. Language with the owner: Dutch. Code, comments and commit messages: follow the repo (mixed, mostly English comments).
-This file is the brief; the mockups next to it are the target. Status: steps 1-5 merged (#292, #293, #295, #296); the Tab scoreboard, the round-end winner card / style king and the in-game class select follow it too (#312, #313). The death report, streak pips and combo timer followed in #314, so the HUD builds no flat boxes any more. Left open: the HP gem (#319).
+Status: steps 1-5 merged (#292, #293, #295, #296); the Tab scoreboard, the round-end winner card / style king, the in-game class select, the death report, streak pips and combo timer followed (#312, #313, #314) and the HP gem landed in v0.6.4 (#319), so every piece of this brief is in. Open from the HUD side: nothing - new HUD ideas get their own issue.
 
 ## 1. What the owner wants
 
