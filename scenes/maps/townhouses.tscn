@@ -1,5 +1,7 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=29 format=3]
 
+[ext_resource type="Script" path="res://scripts/kadeblok_detail.gd" id="kade"]
+[ext_resource type="Script" path="res://scripts/townhouses_row.gd" id="row"]
 [ext_resource type="Script" path="res://scripts/map_detail.gd" id="det"]
 
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/brick.png" id="tex_brick"]
@@ -746,3 +748,9 @@ shadow_enabled = false
 
 [node name="MapDetail" type="Node3D" parent="Arena"]
 script = ExtResource("det")
+
+[node name="CanalRowEast" type="Node3D" parent="Arena"]
+script = ExtResource("row")
+
+[node name="KadeblokFacades" type="Node3D" parent="Arena"]
+script = ExtResource("kade")
