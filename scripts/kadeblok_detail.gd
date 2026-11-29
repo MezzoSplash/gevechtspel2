@@ -1,0 +1,166 @@
+extends Node3D
+## Aankleding van de platte kadeblokken (#322 v3, stap 1): een grachtengevel op de waterkant.
+##
+## RowPlain_B en RowPlain_O zijn 6 m hoge platen van 13 x 20 m. Die krijgen op de kant die naar het
+## water kijkt een gevel in dezelfde stijl als de proefrij: per 5-8 m een ander pand (kleurwissel uit
+## palet A via de instance-kleur van brick_paint), ramen met witte kozijnen, deuren, stoepjes, een
+## daklijst op de dakrand en af en toe een kelderingang aan de kade.
+##
+## Grenzen:
+## - Alles is relief van hooguit 10 cm vóór het bestaande vlak. De blokken zelf veranderen niet:
+##   geen colliders erbij, platte daken, dakranden en loop-/wallrun-vlakken blijven exact gelijk.
+## - Teamkleur alleen als accent, aan de kant van dat team: luiken en deuren blauw aan de zuidkant
+##   (z < 0), oranje aan de noordkant. Nooit als gevelkleur.
+## - Drie MultiMeshes voor de hele aankleding (steen, schrijnwerk, glas).
+const BRICK_TEX := "res://assets/maps/townhouses/brick.png"
+const BRICK_SHADER := "res://shaders/brick_paint.gdshader"
+const TEX_SCALE := 1.8
+const TEX_MIX := 0.8
+## Volgorde van vlak naar buiten, alles binnen 10 cm: plaat 0-3 cm, glas 3,5-5,5, kozijn 5-9,
+## deuren 6-9, luiken 6,5-8,5. Zo valt niets in de plaat en zweeft er niets.
+const RELIEF := 0.03
+
+## Geen oranje en geen helder oker: die lezen naast de teammuur als teamkleur.
+const FACADES := [
+	Color(0.5, 0.25, 0.17), # baksteenrood
+	Color(0.36, 0.19, 0.14), # donkerrood
+	Color(0.43, 0.3, 0.22), # warm bruin
+	Color(0.18, 0.24, 0.2), # zwartgroen
+	Color(0.3, 0.27, 0.24), # grijsbruin
+	Color(0.72, 0.68, 0.6), # gepleisterd
+]
+const FRAME := Color(0.86, 0.84, 0.78)
+const GLASS := Color(0.16, 0.22, 0.31)
+const GLASS_LIT := Color(0.92, 0.7, 0.4)
+const WOOD := Color(0.22, 0.13, 0.09)
+const STONE := Color(0.32, 0.3, 0.27)
+const TRIM := Color(0.13, 0.11, 0.09)
+const TEAM_BLUE := Color(0.14, 0.32, 0.58) # teammuur-blauw, verzadigd zodat het buiten leest
+const TEAM_ORANGE := Color(0.72, 0.28, 0.05) # teammuur-oranje, verzadigd zodat het buiten leest
+
+var windows := 0
+var pands := 0
+var _stone: Array[Transform3D] = []
+var _stone_colors: Array[Color] = []
+var _trim: Array[Transform3D] = []
+var _trim_colors: Array[Color] = []
+var _glass: Array[Transform3D] = []
+var _glass_tones: Array[Color] = []
+
+
+func _ready() -> void:
+	# RowPlain_O: waterkant op x = 11, van z 14 tot 34, noordkant (oranje accent).
+	_face(11.0, 14.0, 34.0, 6.0, -1.0, TEAM_ORANGE)
+	# RowPlain_B: waterkant op x = -11, van z -34 tot -14, zuidkant (blauw accent).
+	_face(-11.0, -34.0, -14.0, 6.0, 1.0, TEAM_BLUE)
+	_build()
+	print("KadeblokFacades: %d panden, %d ramen" % [pands, windows])
+
+
+## Eén rij panden op een vlak: `face_x` is het vlak, `facing` de kant waar de gevel naartoe kijkt
+## (-1 = -x, +1 = +x), `h` de hoogte van het blok.
+func _face(face_x: float, z_from: float, z_to: float, h: float, facing: float, accent: Color) -> void:
+	var z := z_from
+	var i := 0
+	while z < z_to - 4.0:
+		var w := clampf(5.0 + fmod(absf(sin(float(i) * 7.31) * 91.7), 3.0), 4.5, z_to - z)
+		var colour: Color = FACADES[i % FACADES.size()]
+		_pand(face_x, z + w * 0.5, w, h, facing, colour, accent, i)
+		z += w
+		i += 1
+
+
+func _pand(face_x: float, cz: float, w: float, h: float, facing: float, colour: Color, accent: Color, idx: int) -> void:
+	pands += 1
+	# Dunne gevelplaat: precies op het vlak, binnen de 10 cm relief.
+	var depth := RELIEF
+	var cx := face_x + facing * depth * 0.5
+	_stone.append(Transform3D(Basis.from_scale(Vector3(depth, h - 0.5, w - 0.1)), Vector3(cx, (h - 0.5) * 0.5, cz)))
+	_stone_colors.append(colour)
+	# Daklijst op de dakrand: 9 cm hoog, 9 cm uit.
+	_trim.append(Transform3D(Basis.from_scale(Vector3(RELIEF, 0.22, w - 0.04)), Vector3(cx + facing * 0.02, h - 0.11, cz)))
+	_trim_colors.append(TRIM)
+	# Twee verdiepingen ramen met wit kozijn; de begane grond krijgt de deur.
+	var cols := clampi(int(round((w - 0.6) / 2.0)), 2, 3)
+	var step := (w - 0.9) / float(cols)
+	for f in 2:
+		var y := 1.75 + float(f) * 2.55
+		for c in cols:
+			var wz := cz - (w - 0.9) * 0.5 + step * (float(c) + 0.5)
+			_window(Vector3(face_x, y, wz), facing, idx * 4 + f * 2 + c)
+	# Deur met stoepje, en op de begane grond een kelderluik aan de kade.
+	var dz := cz + (w * 0.5 - 1.7) * (1.0 if idx % 2 == 0 else -1.0)
+	_trim.append(Transform3D(Basis.from_scale(Vector3(0.03, 2.1, 1.05)), Vector3(face_x + facing * 0.075, 1.05, dz)))
+	_trim_colors.append(accent)
+	_trim.append(Transform3D(Basis.from_scale(Vector3(0.3, 0.14, 1.3)), Vector3(face_x + facing * 0.16, 0.07, dz)))
+	_trim_colors.append(STONE)
+	if idx % 2 == 1:
+		_trim.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.1, 0.9)), Vector3(face_x + facing * 0.13, 0.05, dz - 1.5)))
+		_trim_colors.append(STONE)
+	# Luiken naast het eerste raam op de begane grond, in de teamkleur van die kant.
+	var shutter_z := cz - (w - 0.9) * 0.5 + 0.5
+	_trim.append(Transform3D(Basis.from_scale(Vector3(0.02, 1.28, 0.34)), Vector3(face_x + facing * 0.075, 1.75, shutter_z - 0.66)))
+	_trim_colors.append(accent)
+
+
+func _window(at: Vector3, facing: float, seed_i: int) -> void:
+	var rot := Basis(Vector3.UP, 0.0 if facing < 0.0 else PI)
+	var ww := 0.78
+	var wh := 1.35
+	var base := at + Vector3(facing * 0.07, 0.0, 0.0)
+	var pieces := [
+		[Vector3(0.04, 0.13, ww + 0.2), Vector3(0.0, wh * 0.5 + 0.04, 0.0)],
+		[Vector3(0.04, 0.13, ww + 0.2), Vector3(0.0, -wh * 0.5 - 0.04, 0.0)],
+		[Vector3(0.04, wh + 0.2, 0.13), Vector3(0.0, 0.0, -ww * 0.5 - 0.05)],
+		[Vector3(0.04, wh + 0.2, 0.13), Vector3(0.0, 0.0, ww * 0.5 + 0.05)],
+		[Vector3(0.04, wh, 0.07), Vector3(0.0, 0.0, 0.0)],
+	]
+	for p in pieces:
+		_trim.append(Transform3D(rot * Basis.from_scale(p[0]), base + rot * (p[1] as Vector3)))
+		_trim_colors.append(FRAME)
+	_glass.append(Transform3D(rot * Basis.from_scale(Vector3(0.02, wh, ww)), at + Vector3(facing * 0.045, 0.0, 0.0)))
+	var lit := seed_i % 5 < 2
+	_glass_tones.append(GLASS_LIT if lit else GLASS)
+	windows += 1
+
+
+func _build() -> void:
+	if not _stone.is_empty():
+		var mmi := _multimesh(_stone, _stone_colors, "FacadeStone")
+		var mat := ShaderMaterial.new()
+		mat.shader = load(BRICK_SHADER)
+		mat.set_shader_parameter("tex", load(BRICK_TEX))
+		mat.set_shader_parameter("tex_scale", TEX_SCALE)
+		mat.set_shader_parameter("tex_mix", TEX_MIX)
+		mmi.material_override = mat
+		add_child(mmi)
+	if not _trim.is_empty():
+		var mmi := _multimesh(_trim, _trim_colors, "FacadeTrim")
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.72
+		mmi.material_override = m
+		add_child(mmi)
+	if not _glass.is_empty():
+		var mmi := _multimesh(_glass, _glass_tones, "FacadeGlass")
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.metallic = 0.35
+		m.roughness = 0.22
+		mmi.material_override = m
+		add_child(mmi)
+
+
+func _multimesh(xforms: Array[Transform3D], colors: Array[Color], node_name: String) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BoxMesh.new()
+	mm.use_colors = true
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+		mm.set_instance_color(i, colors[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	return mmi

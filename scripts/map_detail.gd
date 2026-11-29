@@ -66,6 +66,10 @@ func _ready() -> void:
 	var solids := _solid_boxes()
 	var boxes := _faced_boxes()
 	for box in boxes:
+		# RowPlain_*: de kadeblokken hebben sinds #322 v3 hun eigen gevel (KadeblokFacades); de
+		# ramen van deze laag zouden er op willekeurige hoogtes doorheen steken.
+		if str(box.name).begins_with("RowPlain"):
+			continue
 		var building := _is_building(box.name)
 		for face in _faces(box):
 			if not _exposed(solids, box, face):
