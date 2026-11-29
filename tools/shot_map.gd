@@ -58,6 +58,8 @@ const VIEWS := {
 		"row_wide": [Vector3(-6.0, 7.0, 0.0), Vector3(13.5, 6.0, 0.0)],
 		"row_water": [Vector3(3.0, 1.7, 4.0), Vector3(13.5, 5.0, -2.0)],
 		"row_close": [Vector3(7.5, 1.7, 0.0), Vector3(12.9, 5.0, 0.0)],
+		"kade_n": [Vector3(1.5, 1.8, 24.0), Vector3(11.0, 3.2, 24.0)],
+		"kade_s": [Vector3(-1.5, 1.8, -24.0), Vector3(-11.0, 3.2, -24.0)],
 		"spawn": [Vector3(0, 2.0, 46), Vector3(0, 2, 20)],
 	},
 }
