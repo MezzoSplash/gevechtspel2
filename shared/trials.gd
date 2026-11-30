@@ -50,6 +50,8 @@ static func load_lines(map_id: StringName) -> Array:
 			"name": String((raw as Dictionary).get("name", "Line")),
 			"hint": String((raw as Dictionary).get("hint", "")),
 			"checkpoints": cps,
+			# #429: een tutorial-lijn geeft per checkpoint mee welke techniek erbij hoort.
+			"steps": (raw as Dictionary).get("steps", []),
 		})
 	return out
 

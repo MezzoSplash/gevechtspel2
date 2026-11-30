@@ -4,6 +4,7 @@ extends Control
 
 signal play_local_pressed
 signal trials_pressed
+signal tutorial_pressed # #429: de movement-tutorial
 signal host_pressed
 signal connect_pressed
 signal start_match_pressed
@@ -42,6 +43,66 @@ const HINT_DEFAULT := "↑↓  Navigate      Enter / A  Select      Esc / B  Bac
 const HINT_GRID := "←↑↓→  Navigate      Enter / A  Select      Esc / B  Back"
 
 
+## #429: de eenmalige aanbieding. Overslaan mag en wordt onthouden in user://tutorial.cfg.
+func _offer_tutorial() -> void:
+	var panel := Control.new()
+	panel.name = "TutorialOffer"
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(520, 200)
+	panel.position = Vector2(-260, -100)
+	var card_box := CrystalStyle.new()
+	card_box.fill = Color(0.05, 0.07, 0.10, 0.92)
+	card_box.seam_side = CrystalStyle.Side.BOTTOM
+	card_box.seam_color = CrystalStyle.ICE
+	card_box.cuts = Vector4(18, 8, 18, 10)
+	card_box.variant = 45
+	var skin := PanelContainer.new()
+	skin.name = "Skin"
+	skin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	skin.add_theme_stylebox_override("panel", card_box)
+	panel.add_child(skin)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 22)
+	pad.add_theme_constant_override("margin_right", 22)
+	pad.add_theme_constant_override("margin_top", 18)
+	pad.add_theme_constant_override("margin_bottom", 18)
+	skin.add_child(pad)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	pad.add_child(col)
+	var title := Label.new()
+	title.text = "NEW HERE?"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.93, 0.96, 1.0))
+	col.add_child(title)
+	var body := Label.new()
+	body.text = "The tutorial teaches slide, dive, wallrun, surf and grapple\nin a few minutes. The game plays differently after it."
+	body.add_theme_font_size_override("font_size", 15)
+	body.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
+	col.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	col.add_child(row)
+	var start := Button.new()
+	start.text = "START"
+	start.theme_type_variation = &"MenuButtonBig"
+	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(start)
+	var later := Button.new()
+	later.text = "NOT NOW"
+	later.theme_type_variation = &"MenuButtonBig"
+	later.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(later)
+	start.pressed.connect(func() -> void:
+		Tutorial.mark_seen()
+		panel.visible = false
+		tutorial_pressed.emit())
+	later.pressed.connect(func() -> void:
+		Tutorial.mark_seen() # niet meer spontaan aanbieden
+		panel.visible = false)
+	$Center.add_child(panel)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Top-right corner, part of the menu only: hidden with it in game (HUD, pause, killcam).
@@ -53,6 +114,11 @@ func _ready() -> void:
 	$Center/Home/ClassesButton.pressed.connect(func() -> void: show_screen("classes"))
 	if has_node("Center/Home/TrialsButton"):
 		$Center/Home/TrialsButton.pressed.connect(func() -> void: trials_pressed.emit())
+	if has_node("Center/Home/TutorialButton"):
+		$Center/Home/TutorialButton.pressed.connect(func() -> void: tutorial_pressed.emit())
+	# #429: bij de eerste start één keer aanbieden; daarna staat hij gewoon onder Singleplayer.
+	if not Tutorial.seen():
+		_offer_tutorial()
 	class_editor = ClassEditor.new()
 	class_editor.name = "Classes"
 	class_editor.visible = false

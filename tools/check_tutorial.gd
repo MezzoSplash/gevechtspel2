@@ -1,0 +1,235 @@
+extends Node
+## Check voor #429: de movement-tutorial. Geen netwerk, geen bots.
+##
+## Wat het bewijst:
+## 1. de data klopt: één lijn, negen stappen, de technieken in de afgesproken orde;
+## 2. de baan past bij de data: onder elk checkpoint zit echt een vloer op de opgegeven hoogte;
+## 3. de prompt toont de echte bindingen en verandert mee als de speler herbindt;
+## 4. een checkpoint telt pas als de techniek gedaan is - per techniek bewezen;
+## 5. na de laatste stap is de run klaar en staat de les op "gezien".
+const FAIL_LIMIT := 40
+
+var failures := 0
+var checks := 0
+var failures_shown := 0
+
+
+func _ready() -> void:
+	await get_tree().physics_frame
+	Tutorial.reset_seen()
+	_test_data()
+	await _test_course()
+	await _test_gate()
+	await _test_hint()
+	_test_prompt()
+	print("TUTORIAL CHECK: %s (%d failures, %d checks)" % ["OK" if failures == 0 else "FAIL", failures, checks])
+	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _ok(cond: bool, what: String) -> void:
+	checks += 1
+	if cond:
+		print("  PASS ", what)
+		return
+	failures += 1
+	if failures_shown < FAIL_LIMIT:
+		failures_shown += 1
+		print("  FAIL ", what)
+
+
+func _test_data() -> void:
+	var lines := Trials.load_lines(Tutorial.MAP_ID)
+	_ok(lines.size() == 1, "de tutorial heeft één lijn (kreeg %d)" % lines.size())
+	if lines.is_empty():
+		return
+	var line: Dictionary = lines[0]
+	_ok((line["checkpoints"] as Array).size() == 9, "negen checkpoints (%d)" % (line["checkpoints"] as Array).size())
+	var steps: Array = line.get("steps", [])
+	_ok(steps.size() == 9, "negen stappen (%d)" % steps.size())
+	var techs: Array = []
+	for s in steps:
+		techs.append(Tutorial.tech_of(s))
+	var want := ["start", "sprint", "slide", "dive+roll", "wallrun", "walljump", "surf", "grapple", "sprint"]
+	_ok(techs == want, "de technieken staan in de afgesproken orde (%s)" % str(techs))
+	for s in steps:
+		_ok(String(s.get("title", "")) != "", "stap %s heeft een titel" % Tutorial.tech_of(s))
+		_ok((s.get("actions", []) as Array).size() >= 1, "stap %s noemt een actie" % Tutorial.tech_of(s))
+
+
+## De baan bouwen en meten: onder elk checkpoint moet de vloer op de opgegeven hoogte liggen.
+func _test_course() -> void:
+	var course := Node3D.new()
+	course.set_script(load("res://scripts/tutorial_course.gd"))
+	add_child(course)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var lines := Trials.load_lines(Tutorial.MAP_ID)
+	var cps: Array = lines[0]["checkpoints"]
+	var space := get_viewport().world_3d.direct_space_state
+	var bad := 0
+	for i in cps.size():
+		var p: Vector3 = cps[i]
+		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 0.6, p.z), Vector3(p.x, p.y - 0.8, p.z))
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			bad += 1
+			print("         geen vloer onder checkpoint %d op %s" % [i, p])
+			continue
+		var dy: float = absf(float((hit["position"] as Vector3).y) - p.y)
+		if dy > 0.4:
+			bad += 1
+			print("         checkpoint %d ligt %.2f m naast de vloer" % [i, dy])
+	_ok(bad == 0, "onder elk checkpoint zit een vloer op de opgegeven hoogte")
+
+	# De slide-balk moet ruimte laten: minstens 1,0 m tussen vloer en balk, anders kun je er niet onder.
+	var gate_from := Vector3(0.0, 60.5, 22.0)
+	var gate_to := Vector3(0.0, 63.5, 22.0)
+	var gate_q := PhysicsRayQueryParameters3D.create(gate_from, gate_to)
+	var gate_hit := space.intersect_ray(gate_q)
+	var gap := 0.0
+	if not gate_hit.is_empty():
+		gap = float((gate_hit["position"] as Vector3).y) - 60.0
+	_ok(not gate_hit.is_empty(), "boven de slide-poort hangt een balk")
+	_ok(gap >= 1.0, "de slide-poort laat genoeg ruimte om eronder te slidén (%.2f m)" % gap)
+
+
+func _test_gate() -> void:
+	var holder := Node3D.new()
+	holder.name = "RunHolder"
+	add_child(holder)
+	var pawn := (load("res://scenes/player.tscn") as PackedScene).instantiate() as Player
+	pawn.peer_id = 1
+	pawn.set_physics_process(false)
+	holder.add_child(pawn)
+	var run := Node3D.new()
+	run.set_script(load("res://scripts/tutorial_run.gd"))
+	holder.add_child(run)
+	_ok(run.setup(holder, pawn, &"townhouses", 0), "de run zet op")
+	if run.checkpoints.is_empty():
+		_ok(false, "de run heeft checkpoints")
+		return
+	_ok(run.next_cp == 1, "na de start is stap 1 aan de beurt (next_cp %d)" % run.next_cp)
+
+	# 1. sprint: staan op het checkpoint zonder snelheid telt niet.
+	await _stand(run, pawn, 1)
+	_ok(run.next_cp == 1, "zonder sprint telt checkpoint 1 niet")
+	pawn.velocity = Vector3(0, 0, Player.SPRINT_SPEED)
+	await _stand(run, pawn, 1)
+	_ok(run.next_cp == 2, "met sprint telt checkpoint 1")
+
+	# 2. slide
+	await _stand(run, pawn, 2)
+	_ok(run.next_cp == 2, "zonder slide telt checkpoint 2 niet")
+	pawn.set("_sliding", true)
+	await _stand(run, pawn, 2)
+	_ok(run.next_cp == 3, "met slide telt checkpoint 2")
+	pawn.set("_sliding", false)
+
+	# 3. dive + rol: twee eisen in één stap
+	await _stand(run, pawn, 3)
+	_ok(run.next_cp == 3, "zonder dive telt checkpoint 3 niet")
+	pawn.move_fx = Player.MOVE_DIVE
+	await _stand(run, pawn, 3)
+	_ok(run.next_cp == 3, "met alleen een dive telt checkpoint 3 nog niet (de rol mist)")
+	pawn.move_fx = Player.MOVE_ROLL
+	await _stand(run, pawn, 3)
+	_ok(run.next_cp == 4, "met dive en rol telt checkpoint 3")
+	pawn.move_fx = Player.MOVE_NONE
+
+	# 4. wallrun
+	await _stand(run, pawn, 4)
+	_ok(run.next_cp == 4, "zonder wallrun telt checkpoint 4 niet")
+	pawn.set("_wallrunning", true)
+	await _stand(run, pawn, 4)
+	_ok(run.next_cp == 5, "met wallrun telt checkpoint 4")
+	pawn.set("_wallrunning", false)
+
+	# 5. walljump: een teller, geen toestand
+	await _stand(run, pawn, 5)
+	_ok(run.next_cp == 5, "zonder walljump telt checkpoint 5 niet")
+	pawn.walljumps += 1
+	await _stand(run, pawn, 5)
+	_ok(run.next_cp == 6, "met een walljump telt checkpoint 5")
+
+	# 6. surf: in de lucht met een ramp-contact
+	await _stand(run, pawn, 6, 2.0)
+	_ok(run.next_cp == 6, "zonder surf telt checkpoint 6 niet")
+	pawn.set("_surf_t", 0.2)
+	await _stand(run, pawn, 6, 2.0)
+	_ok(run.next_cp == 7, "met surf telt checkpoint 6")
+	pawn.set("_surf_t", 0.0)
+
+	# 7. grapple
+	await _stand(run, pawn, 7, 2.0)
+	_ok(run.next_cp == 7, "zonder grapple telt checkpoint 7 niet")
+	pawn.set("_grapple", Grapple.new())
+	(pawn.get("_grapple") as Grapple).active = true
+	await _stand(run, pawn, 7, 2.0)
+	_ok(run.next_cp == 8, "met een grapple telt checkpoint 7")
+
+	# 8. finish: eerst stilstaan, dan pas sprinten
+	pawn.velocity = Vector3(0, 0, 2.0)
+	run._seen.clear()
+	await _stand(run, pawn, 8, 2.0)
+	_ok(not run.finished_run, "het laatste checkpoint telt pas met een sprint")
+	pawn.velocity = Vector3(0, 0, Player.SPRINT_SPEED)
+	await _stand(run, pawn, 8, 2.0)
+	_ok(run.finished_run, "na de laatste stap is de run klaar")
+	_ok(Tutorial.seen(), "de les staat op gezien na het halen")
+	Tutorial.reset_seen()
+	_ok(not Tutorial.seen(), "reset_seen zet de vlag weer uit")
+
+	# Overslaan kan niet: staan bij checkpoint 8 terwijl stap 1 nog moet, doet niets.
+	run.restart()
+	await _stand(run, pawn, 8, 2.0)
+	_ok(run.next_cp == 1, "een checkpoint verderop overslaan kan niet (next_cp %d)" % run.next_cp)
+
+
+## Zet de pawn op een checkpoint, laat de run één tick kijken en houd hem daar één frame.
+func _stand(run: Node3D, pawn: Player, index: int, lift := 0.0) -> void:
+	var p: Vector3 = run.checkpoints[mini(index, run.checkpoints.size() - 1)]
+	pawn.global_position = p + Vector3.UP * (1.1 + lift)
+	run._sample()
+	run._check_checkpoints()
+	await get_tree().process_frame
+
+
+## De hintregel van de HUD moet de acties uit Settings tonen, niet een vaste letter.
+func _test_hint() -> void:
+	var hud := CanvasLayer.new()
+	hud.set_script(load("res://scripts/hud/tutorial_hud.gd"))
+	add_child(hud)
+	await get_tree().process_frame
+	var hint := String(hud.call("_controls_hint"))
+	var restart := String(Game.binding_text("trials_restart"))
+	var next := String(Game.binding_text("trials_next_line"))
+	_ok(restart != "" and hint.contains(restart), "de hint toont de echte restart-toets (%s)" % restart)
+	_ok(next != "" and hint.contains(next), "de hint toont de echte next-line-toets (%s)" % next)
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_F5
+	Game.rebind("trials_restart", ev)
+	var after := String(hud.call("_controls_hint"))
+	_ok(after.contains("F5"), "na herbinden toont de hint de nieuwe toets (%s)" % after)
+	Game.reset_bindings()
+
+
+func _test_prompt() -> void:
+	var lines := Trials.load_lines(Tutorial.MAP_ID)
+	var steps: Array = lines[0]["steps"]
+	var slide: Dictionary = steps[2]
+	var text := Tutorial.prompt(Game, slide)
+	_ok(text.contains("SLIDE"), "de prompt noemt de stap (%s)" % text)
+	var ctrl := String(Game.binding_text("crouch"))
+	_ok(ctrl != "" and text.contains(ctrl), "de prompt toont de echte toets voor crouch (%s)" % ctrl)
+	var sprint_key := String(Game.binding_text("sprint"))
+	_ok(sprint_key != "" and text.contains(sprint_key), "de prompt toont de echte toets voor sprint (%s)" % sprint_key)
+
+	# Herbinden: de prompt moet mee veranderen, zonder dat er iets hard-coded staat.
+	var old := String(Game.binding_text("crouch"))
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_N
+	Game.rebind("crouch", ev)
+	var after := Tutorial.prompt(Game, slide)
+	_ok(after.contains("N"), "na herbinden noemt de prompt de nieuwe toets (%s)" % after)
+	_ok(old == "" or not after.contains(old), "de oude toets staat er niet meer in")
+	Game.reset_bindings()

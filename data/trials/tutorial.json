@@ -1,0 +1,133 @@
+{
+  "map": "tutorial",
+  "lines": [
+    {
+      "id": "movement",
+      "name": "Movement",
+      "checkpoints": [
+        [
+          0.0,
+          60.2,
+          3.0
+        ],
+        [
+          0.0,
+          60.2,
+          17.0
+        ],
+        [
+          0.0,
+          60.2,
+          26.0
+        ],
+        [
+          0.0,
+          57.6,
+          34.0
+        ],
+        [
+          0.0,
+          57.6,
+          49.0
+        ],
+        [
+          0.0,
+          57.6,
+          56.0
+        ],
+        [
+          0.0,
+          61.9,
+          66.0
+        ],
+        [
+          0.0,
+          61.9,
+          77.0
+        ],
+        [
+          0.0,
+          61.9,
+          84.0
+        ]
+      ],
+      "steps": [
+        {
+          "tech": "start",
+          "title": "START",
+          "actions": [
+            "move_forward"
+          ],
+          "tip": "to the first ring"
+        },
+        {
+          "tech": "sprint",
+          "title": "SPRINT",
+          "actions": [
+            "sprint"
+          ],
+          "tip": "hold it on the straight"
+        },
+        {
+          "tech": "slide",
+          "title": "SLIDE",
+          "actions": [
+            "sprint",
+            "crouch"
+          ],
+          "tip": "under the bar"
+        },
+        {
+          "tech": "dive+roll",
+          "title": "DIVE + ROLL",
+          "actions": [
+            "jump",
+            "crouch"
+          ],
+          "tip": "off the ledge, land rolling"
+        },
+        {
+          "tech": "wallrun",
+          "title": "WALLRUN",
+          "actions": [
+            "sprint",
+            "jump"
+          ],
+          "tip": "at the wall, hold it"
+        },
+        {
+          "tech": "walljump",
+          "title": "WALL JUMP",
+          "actions": [
+            "jump"
+          ],
+          "tip": "off the wall, cross"
+        },
+        {
+          "tech": "surf",
+          "title": "SURF",
+          "actions": [
+            "jump"
+          ],
+          "tip": "land on the ramp"
+        },
+        {
+          "tech": "grapple",
+          "title": "GRAPPLE",
+          "actions": [
+            "grapple"
+          ],
+          "tip": "aim at the block, pull"
+        },
+        {
+          "tech": "sprint",
+          "title": "FINISH",
+          "actions": [
+            "sprint"
+          ],
+          "tip": "everything at once"
+        }
+      ]
+    }
+  ]
+}

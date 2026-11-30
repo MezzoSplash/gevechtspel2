@@ -35,6 +35,8 @@ var _killcam_sent := false
 var _menu_match := true
 var trials: Node3D # #325: de lopende Trials-run, als die er is
 var trials_hud: CanvasLayer
+var tutorial: Node3D # #429: de lopende tutorial, als die er is
+var tutorial_hud: CanvasLayer
 
 
 func _ready() -> void:
@@ -96,6 +98,8 @@ func _ready() -> void:
 	menu.match_choice_changed.connect(_on_menu_match_choice)
 	if menu.has_signal("trials_pressed"):
 		menu.trials_pressed.connect(_play_trials)
+	if menu.has_signal("tutorial_pressed"):
+		menu.tutorial_pressed.connect(_play_tutorial)
 	if menu.has_signal("start_match_pressed"):
 		menu.start_match_pressed.connect(_start_match_from_lobby)
 	if menu.has_signal("lobby_team_picked"):
@@ -116,6 +120,10 @@ func _ready() -> void:
 	if args.get("name", "") != "":
 		Game.player_name = Game.clean_name(str(args["name"]))
 		menu.set_player_name(Game.player_name)
+	if args.has("tutorial") and int(args.get("tutorial", -1)) >= 0:
+		# #429: --tutorial start meteen in de movement-tutorial.
+		_play_tutorial()
+		return
 	if int(args.get("trials", -1)) >= 0:
 		# #325: --trials [line] start meteen in Trials; handig voor de check en een snelle blik.
 		_play_trials(int(args["trials"]))
@@ -470,6 +478,50 @@ func _play_trials(line := -1) -> void:
 	_start_trials_run(line)
 
 
+## #429: de movement-tutorial. Solo op Townhouses, met de oefenbaan als losse node erbij.
+func _play_tutorial() -> void:
+	_reset_match_state()
+	_menu_match = false
+	Game.is_offline = true
+	Game.is_dedicated = false
+	Game.trials = true
+	Game.player_name = Game.clean_name(menu.player_name(), "Player")
+	Game.preferred_team = Game.TEAM_A
+	Game.bot_team_base = Game.TEAM_A
+	Game.map_id = &"townhouses"
+	Game.mode = Game.MODE_TDM
+	Game.set_match_config(Game.map_id, Game.MODE_TDM, 9999, 3600.0, 0, 0, 0)
+	_enter_play()
+	_spawn_player(multiplayer.get_unique_id(), Game.TEAM_A)
+	_start_tutorial_run()
+
+
+func _start_tutorial_run() -> void:
+	await get_tree().physics_frame
+	var pawn: Player = players_root.get_node_or_null(str(multiplayer.get_unique_id())) as Player
+	if pawn == null:
+		push_warning("Tutorial: geen pawn om aan te hangen")
+		Game.trials = false
+		return
+	var run := Node3D.new()
+	run.set_script(load("res://scripts/tutorial_run.gd"))
+	run.name = "TutorialRun"
+	world.add_child(run)
+	if not run.setup(map_node, pawn, Game.map_id, 0):
+		push_warning("Tutorial: kon de les niet opzetten")
+		run.queue_free()
+		Game.trials = false
+		return
+	tutorial = run
+	trials = run # de rest van het spel kent alleen `trials` (HUD, pauze, stoppen)
+	var layer := CanvasLayer.new()
+	layer.set_script(load("res://scripts/hud/tutorial_hud.gd"))
+	layer.name = "TutorialHud"
+	$CanvasLayer.add_child(layer)
+	tutorial_hud = layer
+	layer.bind(run)
+
+
 func _start_trials_run(line: int) -> void:
 	# De pawn komt via de spawner binnen; één physics-stap wachten is genoeg.
 	await get_tree().physics_frame
@@ -497,6 +549,10 @@ func _start_trials_run(line: int) -> void:
 
 
 func _stop_trials() -> void:
+	if tutorial_hud != null and is_instance_valid(tutorial_hud):
+		tutorial_hud.queue_free()
+		tutorial_hud = null
+	tutorial = null
 	if trials != null and is_instance_valid(trials):
 		trials.queue_free()
 	trials = null
