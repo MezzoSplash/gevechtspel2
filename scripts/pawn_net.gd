@@ -52,7 +52,7 @@ static func update_nametag(p: Player, delta: float, force: bool = false) -> void
 		var mate := me != null and not Game.is_enemy(p, me)
 		p.nametag.no_depth_test = mate
 		p._tag_show = mate or p._enemy_in_sight()
-	p.nametag.visible = p._tag_show and not p.is_dead
+	p.nametag.visible = p._tag_show and not p.is_dead and not DefuseSpectate.is_watching(p) # #161: not over the view
 
 
 ## World-only rays (players do not block) from the active camera to the head and the chest.

@@ -2,7 +2,7 @@
 
 Feel-first arena FPS built around style and movement: surf, wallrun, dive, slide, and land Tony Hawk style combos and trickshots. If a change does not make shooting, moving or pulling off tricks more satisfying, it is out of scope. When making maps, props or weapons, follow [docs/art/index.html](docs/art/index.html).
 
-Current game: 6 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay), 5 maps (Townhouses, Foundry, Rooftops, Quay, Skyline; see `scripts/maps.gd`), 8 guns plus frag, knife and melee, a grapple, bots up to 16, UAV (a physical drone you can shoot down), RC-XD and LOS scorestreaks, MVP killcam, B1 crystal bodies.
+Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, Defuse on Quay and Foundry), 5 maps (Townhouses, Foundry, Rooftops, Quay, Skyline; see `scripts/maps.gd`), 8 guns plus frag, knife and melee, a grapple, bots up to 16, UAV (a physical drone you can shoot down), RC-XD and LOS scorestreaks, MVP killcam, B1 crystal bodies.
 
 ## Stack
 
@@ -53,6 +53,39 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- #161 Defuse: plant or defuse one bomb, rounds without respawn, first to `Defuse.ROUNDS_TO_WIN` (6)
+  rounds, sides swap after 5. `shared/defuse.gd` (static on Game, like CTF) runs the rounds inside one
+  Game round: `_round_active` stays on for the whole match, so the final killcam, the board and the
+  intermission run once, at the end (`Defuse.end_round` calls `_end_round_team` on the deciding
+  round). Phases FREEZE (3 s, `set_round_frozen`) → LIVE (90 s, the clock stops at the plant) → POST
+  (4 s) → next round (`next_round` aborts RC/LOS/Overdrive, clears streaks and respawns everyone);
+  `MatchFlow.end_freeze` calls `Defuse.go_live` for every round, the match's first included. The bomb
+  goes to a human attacker if there is one (they take turns), else a bot; it drops where its carrier
+  last stood on a floor and any attacker picks it up by touch. Interact (default X, rebindable, the
+  new `interact` action) held on a site plants in `PLANT_TIME` 3 s; held at the bomb a defender
+  defuses in `DEFUSE_TIME` 5 s; moving `HOLD_DRIFT` 0.8 m or (defuse) any damage starts it over. The
+  fuse (35 s) is checked before the defuse, so a defuse that ends on the tick it blows is too late; the
+  blast (`BLAST_RADIUS` 12 m, lethal to ~8.8 m, through walls) kills with the kill source `bomb`. A
+  round ends on a wipe-out (all attackers dead only counts before the plant; a team that had nobody
+  at the start is never wiped out, so a solo match can practise the plant), the blast, the defuse, or
+  the clock before a plant. A death waits for the next round (`Defuse.blocks_respawn`), a joiner sits
+  the round out (`on_join`), and a dead player watches a living teammate over the shoulder
+  (`DefuseSpectate`, fire/jump for the next). Attackers always start in `team_spawns` side 0 (+Z) and
+  defenders in side 1 (-Z) (`Defuse.spawn_side` / `spawn_xform`, used by main.gd), so the sites
+  (`Maps.bomb_sites`, A and B) sit on the -Z half: Quay (west quay deck, dock head) and Foundry (both
+  flank lanes). `tools/check_defuse_sites` asserts each site's floor, reach from both yards and that
+  the defenders get there first (`-- --map x --grid ...` prints a placement grid). HUD: the CTF
+  three-line block under the clock (`DefuseStatus`), the progress shard and the round banner
+  (`DefuseHud`), the fuse as a red clock, sites and bomb on the minimap; world: `DefuseProps` (site
+  rings, letters, the crystal charge with a beep that speeds up). Bots (`BotDefuse.goal` and `BotDefuse.tick`):
+  the carrier takes the bomb to the round's target site and the others walk with it, defenders spread
+  over the sites and all go for a planted bomb; a nearly done plant/defuse is finished under fire.
+  Wire: `sync_defuse` (state, `Defuse.PACK_KEYS`), `sync_defuse_event`, `request_defuse_hold`;
+  `NET_VERSION` 0.5.24. The round-end card (#324) covers the whole match: it only resets on the
+  match's own freeze (`Defuse.between_rounds`). Checks: `tools/check_defuse` (every rule by hand),
+  `check_defuse_bots` (bots plant within the round clock and the defenders go for the bomb),
+  `check_defuse_sites`, and `tools/net_defuse.sh` (two processes, not in `run_checks`: a client plants
+  through `request_defuse_hold` and sees the blast and the next round).
 - Townhouses v3 (v0.6.6): the canal bank is a row of Amsterdam houses now. `scripts/townhouses_row.gd`
   builds one row (per house its own width, height, facade colour and gable; windows with white frames
   and mullions, doors, stoops, cellars, hoist beams, a pitched roof) and `scripts/kadeblok_detail.gd`

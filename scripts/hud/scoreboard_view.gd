@@ -186,7 +186,7 @@ static func header(ffa: bool) -> PanelContainer:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(left)
 	var t := int(ceil(Game.get_round_time_left()))
-	var goal := "first to %d %s" % [Game.score_limit(), Game.score_word()] if ffa else "%d %s wins" % [Game.score_limit(), Game.score_word()]
+	var goal := "first to %d %s" % [Game.score_limit(), Game.score_word()] if ffa or Game.is_defuse() else "%d %s wins" % [Game.score_limit(), Game.score_word()]
 	h.add_child(CrystalUi.caption("%s  ·  %d:%02d" % [goal, t / 60, t % 60], 13, MUTED.lightened(0.15)))
 	p.add_child(h)
 	return p

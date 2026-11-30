@@ -85,6 +85,7 @@ func _ready() -> void:
 	Game.round_ended.connect(_on_round_ended)
 	Game.kill_feed.connect(_on_kill_feed)
 	Game.flag_event.connect(_on_flag_event)
+	Game.defuse_event.connect(_on_defuse_event)
 	if kill_feed:
 		kill_feed.name_color = _name_color
 		kill_feed.local_name = _local_name
@@ -287,8 +288,8 @@ func reset_session() -> void:
 
 ## Freeze is the round start: show the countdown (the build-up music starts in Game).
 func _on_round_freeze(on: bool) -> void:
-	if on:
-		board.stats.reset() # #324: a new round starts its own card
+	if on and not Defuse.between_rounds(Game):
+		board.stats.reset() # #324: a new round starts its own card (#161: a Defuse match is one card)
 	_freeze_left = Game.FREEZE_TIME if on else 0.0
 	if countdown_label:
 		countdown_label.visible = on
@@ -399,6 +400,51 @@ func _on_flag_event(kind: String, team: int, by_name: String) -> void:
 	_standing_t = 0.0
 
 
+## #161: a bomb event as a popup (planted, defused, and for the attackers the carrier, drop and pickup);
+## the round's end and the side swap as the big banner.
+func _on_defuse_event(kind: String, team: int, peer: int) -> void:
+	var my_team := Game.local_team()
+	if my_team < 0 or not Game.is_defuse():
+		return
+	_ensure_defuse_hud()
+	var title := DefuseStatus.popup_title(kind, Defuse.attacking(Game, my_team), peer != 0 and peer == _local_peer_id)
+	if title != "":
+		var good := DefuseStatus.is_good(kind, team, my_team)
+		var mine := peer != 0 and peer == _local_peer_id and kind == "carrier"
+		show_popup(title, _POPUP_FRIENDLY if good else _POPUP_HOSTILE, Game._display_name_for(peer) if peer != 0 and not mine else "", team)
+	var b := DefuseStatus.banner(kind, team, my_team, int(Game.defuse.get("why", 0)), int(Game.defuse.get("attack", 0)))
+	if not b.is_empty():
+		defuse_hud.show_banner(str(b[0]), str(b[1]), bool(b[2]))
+	_standing_t = 0.0
+
+
+## #161: the Defuse HUD piece (progress shard, round banner, spectating text), made on first use.
+var defuse_hud: DefuseHud
+
+
+func _ensure_defuse_hud() -> void:
+	if defuse_hud == null:
+		defuse_hud = DefuseHud.new()
+		add_child(defuse_hud)
+
+
+func _tick_defuse(delta: float) -> void:
+	if not Game.is_defuse():
+		if defuse_hud:
+			defuse_hud.restore_death(death_layer)
+			timer_label.modulate = Color.WHITE
+		return
+	_ensure_defuse_hud()
+	# Once the bomb is down the clock is the fuse: red, so nobody reads it as round time.
+	var planted := not Game.defuse.is_empty() and int(Game.defuse.bomb) == Defuse.PLANTED
+	timer_label.modulate = CrystalUi.DANGER.lightened(0.25) if planted else Color.WHITE
+	var props := Game.get_node_or_null("DefuseProps") as DefuseProps
+	var watched: Player = null
+	if props and props.spectate and props.spectate.watching() != "":
+		watched = props.spectate.target
+	defuse_hud.tick(delta, _player if is_instance_valid(_player) else null, death_layer, watched)
+
+
 ## #388: the Overdrive countdown, top centre. 0 hides it. The glow is on the body; this is the timer
 ## so the driver knows how long the monster lasts.
 func show_overdrive(seconds: float) -> void:
@@ -430,6 +476,8 @@ func show_popup(title: String, title_col: Color, by_name: String, team: int) -> 
 	var by := "[center][color=#d8dade]by[/color] [color=#%s]%s[/color][/center]" % [
 		col.to_html(false), _bb_escape(by_name)
 	]
+	if by_name.strip_edges() == "":
+		by = "" # nobody did it (a flag home on its timer) or it is your own news: no dangling "by"
 	_notice_layer.show_popup(title, title_col, by, _popup_top())
 
 
@@ -650,9 +698,9 @@ func _place_standing() -> void:
 		_standing.place()
 
 
-## Top of the streak/flag popup: under the CTF status block in CTF, the usual spot otherwise.
+## Top of the streak/flag popup: under the CTF/Defuse status block there, the usual spot otherwise.
 static func _popup_top() -> float:
-	return HudLayout.CTF_TOP + HudLayout.CTF_HEIGHT + HudLayout.POPUP_GAP if Game.is_ctf() else POPUP_TOP
+	return HudLayout.CTF_TOP + HudLayout.CTF_HEIGHT + HudLayout.POPUP_GAP if Game.is_ctf() or Game.is_defuse() else POPUP_TOP
 
 
 static func _ordinal(n: int) -> String:
@@ -670,6 +718,7 @@ func _refresh_scoreboard() -> void:
 func _process(delta: float) -> void:
 	_tick_combo_ui(delta)
 	_tick_speed_meter(delta)
+	_tick_defuse(delta)
 	overlay.tick(delta)
 	vitals.tick(delta)
 	if hp_gem:

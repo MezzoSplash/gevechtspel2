@@ -1,8 +1,8 @@
 class_name StandingLine
 extends Label
 ## The line under the round clock (part of the HUD). FFA: "2nd · 7 / 20 kills · leader 9" (Gun Game adds
-## the level); CTF (#160): captures and both flags on three lines with a gap below the clock. Other team
-## modes hide it. The HUD refreshes it a few times a second.
+## the level); CTF (#160): captures and both flags on three lines with a gap below the clock; Defuse
+## (#161): rounds, sides and the bomb in the same block (DefuseStatus). Other team modes hide it. The HUD refreshes it a few times a second.
 
 
 func _init() -> void:
@@ -21,12 +21,12 @@ func _init() -> void:
 
 
 func refresh(local_peer_id: int) -> void:
-	visible = (Game.is_ffa() or Game.is_ctf()) and local_peer_id != 0
+	visible = (Game.is_ffa() or Game.is_ctf() or Game.is_defuse()) and local_peer_id != 0
 	if not visible:
 		return
 	place()
-	if Game.is_ctf():
-		text = CtfStatus.line(Game, local_peer_id)
+	if Game.is_ctf() or Game.is_defuse():
+		text = CtfStatus.line(Game, local_peer_id) if Game.is_ctf() else DefuseStatus.line(Game, local_peer_id) # #161
 		add_theme_color_override("font_color", Color(0.92, 0.93, 0.95))
 		return
 	var board := Game.get_scores()
@@ -52,7 +52,7 @@ func refresh(local_peer_id: int) -> void:
 ## FFA: one line right under the clock. CTF: three lines with a clear gap below the clock; the
 ## streak/flag popup then moves under them (Hud._popup_top), so the two never overlap.
 func place() -> void:
-	var ctf := Game.is_ctf()
+	var ctf := Game.is_ctf() or Game.is_defuse() # #161: Defuse uses the same three-line block
 	offset_top = HudLayout.CTF_TOP if ctf else HudLayout.STANDING_TOP
 	offset_bottom = offset_top + (HudLayout.CTF_HEIGHT if ctf else HudLayout.STANDING_HEIGHT)
 	add_theme_font_size_override("font_size", HudLayout.CTF_LINE_FONT if ctf else HudLayout.STANDING_FONT)

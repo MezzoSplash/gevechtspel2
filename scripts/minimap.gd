@@ -114,6 +114,13 @@ func _draw() -> void:
 		for t in 2:
 			var fp := CTF.flag_world_pos(Game, t)
 			_draw_flag(to_px.call(Vector2(fp.x, fp.z)), Player.team_color(t))
+	if Game.is_defuse() and not Game.defuse.is_empty(): # #161: the sites always, the bomb when your side knows
+		for s in Maps.bomb_sites(Game.map_id):
+			var sp: Vector3 = s.pos
+			_draw_site(to_px.call(Vector2(sp.x, sp.z)), str(s.name), float(s.radius) * scale_px)
+		if Defuse.bomb_known(Game, me.team_id):
+			var bp := Defuse.bomb_world_pos(Game)
+			_draw_bomb(to_px.call(Vector2(bp.x, bp.z)), int(Game.defuse.bomb) == Defuse.PLANTED)
 	for id in _ghosts:
 		var g: Dictionary = _ghosts[id]
 		_draw_enemy(to_px.call(g.pos), ghost_alpha(int(g.lost), now))
@@ -187,6 +194,23 @@ func _project(poly: PackedVector2Array, to_px: Callable) -> PackedVector2Array:
 func _draw_flag(at: Vector2, col: Color) -> void:
 	draw_line(at + Vector2(0, 5), at + Vector2(0, -7), Color(0.9, 0.9, 0.92), 1.5)
 	draw_rect(Rect2(at + Vector2(0, -7), Vector2(7, 5)), col)
+
+
+## #161: a bomb site: its ring to scale and its letter.
+func _draw_site(at: Vector2, letter: String, r_px: float) -> void:
+	draw_arc(at, maxf(r_px, 5.0), 0.0, TAU, 24, Color(DefuseProps.SITE_COLOR, 0.8), 1.5)
+	var font := get_theme_default_font()
+	draw_string_outline(font, at + Vector2(-4, 5), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, 0.9))
+	draw_string(font, at + Vector2(-4, 5), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, DefuseProps.SITE_COLOR)
+
+
+## #161: the bomb, a small diamond; red and pulsing once planted.
+func _draw_bomb(at: Vector2, planted: bool) -> void:
+	var s := 5.0 + (1.5 * sin(Time.get_ticks_msec() * 0.012) if planted else 0.0)
+	var pts := PackedVector2Array([at + Vector2(0, -s), at + Vector2(s, 0), at + Vector2(0, s), at + Vector2(-s, 0)])
+	draw_colored_polygon(pts, CrystalUi.DANGER if planted else Color(0.95, 0.95, 0.97))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(0, 0, 0, 0.9), 1.2)
 
 
 func _draw_arrow(at: Vector2, rot: float, s: float, col: Color) -> void:

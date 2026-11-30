@@ -57,6 +57,8 @@ static func start_round(game: GameState) -> void:
 		GunGame.reset(game) # #148: everyone starts the ladder again (no-op outside Gun Game)
 		if game.is_ctf():
 			CTF.reset(game) # #160: both flags home, 0-0
+		if game.is_defuse():
+			Defuse.reset(game) # #161: 0-0, round 1, before the respawns that read the sides
 
 
 ## Freeze is over: the round clock starts.
@@ -64,8 +66,10 @@ static func end_freeze(game: GameState) -> void:
 	game._round_active = true
 	game._round_timer = 0.0
 	game.set_round_frozen(false)
+	if game.is_defuse() and game._is_match_authority():
+		Defuse.go_live(game) # #161: every round's freeze ends here, the match's first included
 	if game.is_networked() and game.multiplayer.is_server():
-		game.sync_round_time.rpc(game.round_time)
+		game.sync_round_time.rpc(game.get_round_time_left())
 
 
 ## Late joiner: scores, team totals, freeze, and clock, so the HUD is right from the first frame.
@@ -78,6 +82,7 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 		game.sync_all_scores.rpc_id(peer_id, scores_arr)
 	game.sync_team_kills.rpc_id(peer_id, int(game.team_kills[0]), int(game.team_kills[1]))
 	CTF.send_to(game, peer_id) # #160: flags and captures
+	Defuse.send_to(game, peer_id) # #161: the round, the bomb and the round wins
 	for id in game.gun_level: # #148: everyone's Gun Game step
 		game.sync_gun_level.rpc_id(peer_id, int(id), int(game.gun_level[id]))
 	if game.round_frozen:

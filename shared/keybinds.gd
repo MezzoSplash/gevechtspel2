@@ -30,6 +30,7 @@ static func bind_inputs(g: GameState) -> void:
 	key(g, "crouch", KEY_CTRL)
 	key(g, "crouch", KEY_C)
 	key(g, "grapple", KEY_V)
+	key(g, "interact", KEY_X) # #161 Defuse: hold to plant or defuse (E is melee, F the knife)
 	mouse(g, "grapple", MOUSE_BUTTON_XBUTTON1) # the thumb button: grapple without leaving WASD
 	for a in g._saved_keys:
 		var ev := event_from_code(g, str(g._saved_keys[a]))

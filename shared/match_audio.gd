@@ -125,6 +125,8 @@ static func tick_tension(game: GameState) -> void:
 		stop_tension(game) # the build-up only covers the countdown and the first seconds of the round
 	var close_time := game.get_round_time_left() <= game.TENSION_TIME_LEFT
 	var close_left := roundi(game.score_limit() * 0.1) if game.is_style_mode() else game.TENSION_KILLS_LEFT # style: last 10%
+	if game.is_defuse():
+		close_left = 1 # #161: match point, not three rounds out
 	var close_kills := game.score_limit() - leader_kills(game) <= close_left
 	if close_time or close_kills:
 		play_tension(game, true)
