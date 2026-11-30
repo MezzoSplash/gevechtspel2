@@ -75,6 +75,21 @@ func _test_run() -> void:
 		if absf((cp as Vector3).y) < 6.0:
 			with_floor += 1
 	_ok(with_floor == (run.checkpoints as Array).size(), "every checkpoint found a floor (%d of %d)" % [with_floor, (run.checkpoints as Array).size()])
+	# Playtest: the Brug line lay on the canal floor and the Ommeland finish on a roof. Every checkpoint of
+	# every line must stand above the water, on open ground (a pawn fits), at walking height.
+	for li in run.lines.size():
+		run.line_index = li
+		run._load_line()
+		var bad: Array = []
+		for cp in run.checkpoints:
+			if (cp as Vector3).y <= run.fall_y + 0.5 or (cp as Vector3).y > 2.0 or not _pawn_fits(cp as Vector3):
+				bad.append(cp)
+		_ok(bad.is_empty(), "line '%s': every checkpoint above the water, at street level, open (bad: %s)" % [run.lines[li]["id"], str(bad)])
+	run.line_index = 0
+	run._load_line()
+	var to_next: Vector3 = (run.checkpoints[1] as Vector3) - (run.checkpoints[0] as Vector3)
+	var look := -p.global_transform.basis.z
+	_ok(Vector2(look.x, look.z).normalized().dot(Vector2(to_next.x, to_next.z).normalized()) > 0.99, "the start faces the first checkpoint")
 
 	# Overslaan kan niet: zet de pawn meteen op het laatste checkpoint.
 	p.global_position = run.checkpoints[run.checkpoints.size() - 1]
@@ -88,6 +103,16 @@ func _test_run() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	_ok(run.running, "leaving the start starts the clock")
+	# Under a checkpoint does not count (the height matters, not only the flat distance).
+	p.global_position = run.checkpoints[1] + Vector3(0, -4.0, 0)
+	for j in 3:
+		await get_tree().physics_frame
+	_ok(run.next_cp == 1, "passing 4 m under a checkpoint does not count it")
+	# The clock: 60 physics ticks are one second, not 60 x round(16.7 ms) = 1.02 s.
+	var t0: int = run.run_ms
+	for j in 60:
+		await get_tree().physics_frame
+	_ok(absi(int(run.run_ms) - t0 - 1000) <= 20, "60 ticks add one second to the clock (%d ms)" % (int(run.run_ms) - t0))
 	var visited := 0
 	for i in range(1, (run.checkpoints as Array).size()):
 		p.global_position = run.checkpoints[i]
@@ -106,16 +131,28 @@ func _test_run() -> void:
 	var expected := maxi(1, int(round(run.run_ms / 1000.0 * 30.0)))
 	_ok(absi(samples - expected) <= 3, "the ghost has about one sample per 33 ms (%d, expected ~%d)" % [samples, expected])
 	_ok(Trials.best_ms(&"townhouses", 0) == run.run_ms, "the fastest time is the one in the save file")
+	var bs := Trials.best_splits(&"townhouses", 0)
+	_ok(bs.size() == (run.checkpoints as Array).size() - 1 and bs[bs.size() - 1] == run.run_ms, "the best run's splits are saved, the last one is the finish (%s)" % str(bs))
 
 	# Opnieuw starten zet de klok en de checkpoints terug.
 	run.restart()
 	_ok(not run.running and not run.finished_run and run.next_cp == 1, "restart clears the clock and the checkpoints")
 	_ok(p.global_position.distance_to(run.checkpoints[0]) < 0.6, "restart puts the pawn back at the start")
+	# A second run: at the first checkpoint the HUD gets the split against the best run.
+	p.global_position = run.checkpoints[0] + Vector3(0, 0, -3)
+	for j in 3:
+		await get_tree().physics_frame
+	p.global_position = run.checkpoints[1]
+	for j in 3:
+		await get_tree().physics_frame
+	var dv: String = run.delta_vs_best()
+	_ok(dv != "" and (dv.begins_with("-") or dv.begins_with("+") or dv.begins_with("±")), "a split against the best run shows at a checkpoint (%s)" % dv)
+	run.restart()
 
 	# Een andere lijn heeft eigen checkpoints en een eigen beste tijd.
 	run.next_line()
-	_ok(run.line_index == 1, "T switches to the next line")
-	_ok((run.checkpoints as Array).size() == 4, "the brug line has four checkpoints (got %d)" % (run.checkpoints as Array).size())
+	_ok(run.line_index == 1, "next line switches to the next line")
+	_ok((run.checkpoints as Array).size() == 7, "the brug line zigzags over the three bridges: seven checkpoints (got %d)" % (run.checkpoints as Array).size())
 	_ok(run.best == 0, "the brug line has no time yet")
 
 	run.queue_free()
@@ -160,3 +197,19 @@ func _test_keys() -> void:
 	for row in Game.REBIND_ACTIONS:
 		listed.append(str(row[0]))
 	_ok(listed.has("trials_restart") and listed.has("trials_next_line"), "both Trials keys are in Settings > Controls")
+
+
+func _pawn_fits(at: Vector3) -> bool:
+	var sh := CapsuleShape3D.new()
+	sh.radius = 0.4
+	sh.height = 1.8
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.transform = Transform3D(Basis(), at + Vector3(0, 1.0, 0))
+	q.collide_with_areas = false
+	var hits := get_tree().root.get_world_3d().direct_space_state.intersect_shape(q, 8)
+	for h in hits:
+		if h.collider is Player:
+			continue
+		return false
+	return true
