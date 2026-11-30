@@ -8,8 +8,10 @@ extends Node3D
 ##
 ## De gloed gaat naar de eigen naden van het kristallen lichaam (CrystalBody.set_speed_glow), dus
 ## daar komt geen mesh bij. Wat hier overblijft is de trail: één draw call per pawn.
-const START_SPEED := 9.0 # m/s: vanaf hier komt de gloed op
-const FULL_SPEED := 18.0
+# Only faster than a plain sprint (Player.SPRINT_SPEED 11.4) shows anything: a running player is
+# not a fast player (playtest). Same line as the carry threshold.
+const START_SPEED := 12.5 # m/s: under this, no glow and no trail at all
+const FULL_SPEED := 20.0
 const MAX_ALPHA := 0.22
 const SEGMENTS := 10
 const SEG_LIFE := 0.22 # s

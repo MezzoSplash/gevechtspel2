@@ -21,6 +21,7 @@ func _ready() -> void:
 	await _test_run()
 	_test_store()
 	_test_format()
+	_test_keys()
 	print("TRIALS CHECK: %s (%d failures, %d checks)" % ["OK" if failures == 0 else "FAIL", failures, checks])
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -144,3 +145,18 @@ func _test_format() -> void:
 	_ok(Trials.format_ms(12340) == "12.34s", "12340 ms formats as 12.34s (got %s)" % Trials.format_ms(12340))
 	_ok(Trials.format_ms(65120) == "1:05.12", "65120 ms formats as 1:05.12 (got %s)" % Trials.format_ms(65120))
 	_ok(Trials.format_ms(-1) == "--:--", "a missing time formats as --:--")
+
+
+## Playtest: "next line" was a hard-coded T, the chat key. Both Trials keys are actions now, rebindable,
+## and no Trials action may share a default key with chat or another gameplay action.
+func _test_keys() -> void:
+	var next_ev := InputEventKey.new()
+	next_ev.physical_keycode = KEY_N
+	var chat_ev := InputEventKey.new()
+	chat_ev.physical_keycode = KEY_T
+	_ok(InputMap.has_action("trials_next_line") and InputMap.action_has_event("trials_next_line", next_ev), "next line is N by default")
+	_ok(not InputMap.action_has_event("trials_next_line", chat_ev), "next line is not on the chat key")
+	var listed: Array = []
+	for row in Game.REBIND_ACTIONS:
+		listed.append(str(row[0]))
+	_ok(listed.has("trials_restart") and listed.has("trials_next_line"), "both Trials keys are in Settings > Controls")

@@ -23,6 +23,8 @@ static func bind_inputs(g: GameState) -> void:
 	mouse(g, "zoom", MOUSE_BUTTON_RIGHT)
 	key(g, "toggle_mouse", KEY_ESCAPE)
 	key(g, "chat", KEY_T)
+	key(g, "trials_restart", KEY_R) # Trials only; reload does nothing useful on a run
+	key(g, "trials_next_line", KEY_N) # was a hard-coded T, which is chat (playtest)
 	key(g, "grenade", KEY_G)
 	key(g, "throw_knife", KEY_F)
 	key(g, "melee", KEY_E)
