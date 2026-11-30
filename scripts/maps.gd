@@ -48,11 +48,12 @@ const INFO := {
 			{"type": &"heal", "pos": Vector3(26.0, 0.0, 9.5)},
 			{"type": &"shield", "pos": Vector3(0.0, 0.0, -5.0)},
 		],
-		# #161 Defuse: one site per flank lane on the -Z half, the hall between them is the middle.
-		# Checked by tools/check_defuse_sites.
+		# #161 Defuse: A west, where the attackers' wall surf comes down; B east, by the hall. Both out
+		# of sight of the defenders' spawns; head start ~3 s on each, the attackers' walk within 1 s.
+		# The numbers and their bounds: tools/check_defuse_sites (tools/defuse_site_metrics.gd).
 		"bomb_sites": [
-			{"name": "A", "pos": Vector3(-24, 0, -16), "radius": 4.5}, # west flank, by the container island
-			{"name": "B", "pos": Vector3(23, 0, -17), "radius": 4.5}, # east flank, by the shed
+			{"name": "A", "pos": Vector3(-28, 0, -24), "radius": 4.5}, # west lane, foot of the wall surf, by the shed
+			{"name": "B", "pos": Vector3(14, 0, -15), "radius": 4.5}, # the hall's north-east corner, by the container island
 		],
 		"scene": "res://scenes/maps/foundry.tscn",
 		"menu_cam": [Vector3(44, 38, 62), Vector3(0, 3, 0)],
@@ -119,11 +120,13 @@ const INFO := {
 		# #160 CTF: one flag per team on that team's office roof (y 10, the roof nearest its yard), in the
 		# open part of the roof south/north of both stairwells. Half-turn pair like the spawns.
 		"flag_bases": [Vector3(-24, 10, 32), Vector3(24, 10, -32)],
-		# #161 Defuse: both sites on the -Z half (the defenders start in the -Z yard). Checked by
-		# tools/check_defuse_sites (floor, reach from both yards, defenders there first).
+		# #161 Defuse: A west, where the attackers' flank surf comes down; B at the east end of the dock
+		# head. Head start ~5 s on each, the attackers' walk within 0.5 s, about 50 m² to plant on each
+		# (B's strip between the loods and the quay is narrower, hence its larger ring). The numbers and
+		# their bounds: tools/check_defuse_sites (tools/defuse_site_metrics.gd).
 		"bomb_sites": [
-			{"name": "A", "pos": Vector3(-34, 4, -15), "radius": 4.0}, # west quay deck, south of the office
-			{"name": "B", "pos": Vector3(-8, 0, -24), "radius": 4.5}, # the dock head, under the corner surf
+			{"name": "A", "pos": Vector3(-41, 0, -26), "radius": 4.0}, # west side lane, foot of the flank surf
+			{"name": "B", "pos": Vector3(17, 0, -24.5), "radius": 4.5}, # east dock head, between the loods and the quay
 		],
 		# Half-turn pairs. Yard, side-lane ground, quay deck beside the office, dock, roofs, balconies.
 		"ffa_spawns": [
