@@ -15,10 +15,12 @@ const WALL_X := 3.2 # binnenkant van de wanden in de wallrun-corridor
 const RAIL_X := 4.6 # buitenrail over de hele baan
 const GROUND_THICK := 1.0
 
-const MAT_FLOOR := Color(0.24, 0.27, 0.31)
-const MAT_WALL := Color(0.45, 0.33, 0.24)
-const MAT_GATE := Color(0.62, 0.2, 0.16)
-const MAT_HINT := Color(0.3, 0.62, 0.72)
+## Neutraal, geen teamkleur: de baan mag niet als team blauw of oranje lezen. Obstakels en doelen
+## krijgen de hazard-amber van de maps (DefuseProps.SITE_COLOR), net als de sites in Defuse.
+const MAT_FLOOR := Color(0.30, 0.32, 0.35)
+const MAT_WALL := Color(0.40, 0.43, 0.47)
+const MAT_GATE := Color(1.0, 0.72, 0.22) # hazard amber, geen rood: dat leest als vijand
+const MAT_HINT := Color(0.42, 0.46, 0.50)
 
 var _meshes := 0
 
@@ -71,10 +73,10 @@ func _ramp(z_from: float, y_from: float, z_to: float, y_to: float, half_x: float
 
 
 func _build() -> void:
-	var floor_mat := _mat(MAT_FLOOR, 0.9, 0.1)
-	var wall_mat := _mat(MAT_WALL, 0.85, 0.2)
-	var rail_mat := _mat(MAT_HINT, 0.6, 0.3)
-	var gate_mat := _mat(MAT_GATE, 0.7, 0.4)
+	var floor_mat := _mat(MAT_FLOOR, 0.9, 0.0)
+	var wall_mat := _mat(MAT_WALL, 0.85, 0.0)
+	var rail_mat := _mat(MAT_HINT, 0.8, 0.0)
+	var gate_mat := _mat(MAT_GATE, 0.55, 0.35)
 
 	# 1-2. start en sprintbaan
 	_block(Vector3(-4, 0, 0), Vector3(4, 0, 20), FLOOR, floor_mat)

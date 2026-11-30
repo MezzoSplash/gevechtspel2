@@ -20,6 +20,7 @@ func _ready() -> void:
 	_test_data()
 	await _test_course()
 	await _test_gate()
+	await _test_hint()
 	_test_prompt()
 	print("TUTORIAL CHECK: %s (%d failures, %d checks)" % ["OK" if failures == 0 else "FAIL", failures, checks])
 	get_tree().quit(0 if failures == 0 else 1)
@@ -79,6 +80,17 @@ func _test_course() -> void:
 			bad += 1
 			print("         checkpoint %d ligt %.2f m naast de vloer" % [i, dy])
 	_ok(bad == 0, "onder elk checkpoint zit een vloer op de opgegeven hoogte")
+
+	# De slide-balk moet ruimte laten: minstens 1,0 m tussen vloer en balk, anders kun je er niet onder.
+	var gate_from := Vector3(0.0, 60.5, 22.0)
+	var gate_to := Vector3(0.0, 63.5, 22.0)
+	var gate_q := PhysicsRayQueryParameters3D.create(gate_from, gate_to)
+	var gate_hit := space.intersect_ray(gate_q)
+	var gap := 0.0
+	if not gate_hit.is_empty():
+		gap = float((gate_hit["position"] as Vector3).y) - 60.0
+	_ok(not gate_hit.is_empty(), "boven de slide-poort hangt een balk")
+	_ok(gap >= 1.0, "de slide-poort laat genoeg ruimte om eronder te slidén (%.2f m)" % gap)
 
 
 func _test_gate() -> void:
@@ -180,6 +192,25 @@ func _stand(run: Node3D, pawn: Player, index: int, lift := 0.0) -> void:
 	run._sample()
 	run._check_checkpoints()
 	await get_tree().process_frame
+
+
+## De hintregel van de HUD moet de acties uit Settings tonen, niet een vaste letter.
+func _test_hint() -> void:
+	var hud := CanvasLayer.new()
+	hud.set_script(load("res://scripts/hud/tutorial_hud.gd"))
+	add_child(hud)
+	await get_tree().process_frame
+	var hint := String(hud.call("_controls_hint"))
+	var restart := String(Game.binding_text("trials_restart"))
+	var next := String(Game.binding_text("trials_next_line"))
+	_ok(restart != "" and hint.contains(restart), "de hint toont de echte restart-toets (%s)" % restart)
+	_ok(next != "" and hint.contains(next), "de hint toont de echte next-line-toets (%s)" % next)
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_F5
+	Game.rebind("trials_restart", ev)
+	var after := String(hud.call("_controls_hint"))
+	_ok(after.contains("F5"), "na herbinden toont de hint de nieuwe toets (%s)" % after)
+	Game.reset_bindings()
 
 
 func _test_prompt() -> void:

@@ -5,9 +5,9 @@ extends Node3D
 
 const BASIS := 60.0
 const SHOTS := [
-	{"name": "slide", "eye": Vector3(6.0, 3.2, 31.0), "look": Vector3(0.0, 1.2, 22.0), "step": 2},
-	{"name": "wallrun", "eye": Vector3(6.4, 1.4, 47.0), "look": Vector3(0.0, 0.6, 40.0), "step": 4},
-	{"name": "surf", "eye": Vector3(7.0, 3.6, 55.0), "look": Vector3(0.0, 0.4, 62.0), "step": 6},
+	{"name": "slide", "eye": Vector3(4.2, 2.2, 32.0), "look": Vector3(0.0, 0.9, 22.0), "step": 2},
+	{"name": "wallrun", "eye": Vector3(2.4, 0.2 - 0.0, 53.0), "look": Vector3(-0.4, -1.6, 40.0), "step": 4},
+	{"name": "surf", "eye": Vector3(6.2, 2.6, 55.5), "look": Vector3(0.0, 0.2, 63.0), "step": 6},
 	{"name": "finish", "eye": Vector3(5.0, 3.0, 78.0), "look": Vector3(0.0, 1.6, 84.0), "step": 8},
 ]
 

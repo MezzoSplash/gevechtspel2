@@ -3,8 +3,7 @@
   "lines": [
     {
       "id": "movement",
-      "name": "Beweging",
-      "hint": "Eén techniek per stap. Het checkpoint telt pas als de techniek gelukt is.",
+      "name": "Movement",
       "checkpoints": [
         [
           0.0,
@@ -59,7 +58,7 @@
           "actions": [
             "move_forward"
           ],
-          "tip": "loop naar de eerste ring"
+          "tip": "to the first ring"
         },
         {
           "tech": "sprint",
@@ -67,7 +66,7 @@
           "actions": [
             "sprint"
           ],
-          "tip": "ingedrukt houden op het rechte stuk"
+          "tip": "hold it on the straight"
         },
         {
           "tech": "slide",
@@ -76,24 +75,25 @@
             "sprint",
             "crouch"
           ],
-          "tip": "tijdens de sprint, om onder de balk door te komen"
+          "tip": "under the bar"
         },
         {
           "tech": "dive+roll",
-          "title": "DIVE + ROL",
+          "title": "DIVE + ROLL",
           "actions": [
             "jump",
             "crouch"
           ],
-          "tip": "van de rand af, dan rollen bij de landing"
+          "tip": "off the ledge, land rolling"
         },
         {
           "tech": "wallrun",
           "title": "WALLRUN",
           "actions": [
-            "sprint"
+            "sprint",
+            "jump"
           ],
-          "tip": "spring tegen de muur en houd de sprint vast"
+          "tip": "at the wall, hold it"
         },
         {
           "tech": "walljump",
@@ -101,7 +101,7 @@
           "actions": [
             "jump"
           ],
-          "tip": "spring van de muur naar de overkant"
+          "tip": "off the wall, cross"
         },
         {
           "tech": "surf",
@@ -109,7 +109,7 @@
           "actions": [
             "jump"
           ],
-          "tip": "land op de schuine plaat en glijd mee"
+          "tip": "land on the ramp"
         },
         {
           "tech": "grapple",
@@ -117,7 +117,7 @@
           "actions": [
             "grapple"
           ],
-          "tip": "richt op het blok boven de put en trek jezelf over"
+          "tip": "aim at the block, pull"
         },
         {
           "tech": "sprint",
@@ -125,7 +125,7 @@
           "actions": [
             "sprint"
           ],
-          "tip": "alles tegelijk naar de eindring"
+          "tip": "everything at once"
         }
       ]
     }

@@ -25,13 +25,12 @@ static func prompt(g: Node, step: Dictionary) -> String:
 			t = String(g.binding_text(String(a)))
 		if not t.is_empty() and not keys.has(t):
 			keys.append(t)
-	var bind := " + ".join(keys)
-	var line := title
-	if not bind.is_empty():
-		line += SEP + bind
+	var parts: PackedStringArray = [title]
+	if not keys.is_empty():
+		parts.append(" + ".join(keys))
 	if not tip.is_empty():
-		line += (" " if not bind.is_empty() else SEP) + tip
-	return line
+		parts.append(tip)
+	return SEP.join(parts)
 
 
 ## De techniek van een stap, kort: "sprint", "slide", "dive_roll", "wallrun", "walljump", "surf",

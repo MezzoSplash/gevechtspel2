@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## #429: HUD van de movement-tutorial. Eén regel in beeld: welke stap, de prompt met de eigen toetsen
 ## van de speler en de klok. Gianni vindt een lap tekst in beeld storend, dus verder niets.
+## Engels, net als de rest van de game-UI; de Nederlandse vertaling komt met #432.
 ##
 ## De kaart is een CrystalStyle-schijf bovenaan; de HUD bouwt geen platte boxen (check_crystal_layout).
 
@@ -12,16 +13,28 @@ var _card: CrystalStyle
 var _step: Label
 var _prompt: Label
 var _clock: Label
+var _hint: Label
 
 
 func _ready() -> void:
 	layer = 8
-	var holder := Control.new()
-	holder.name = "TutorialHud"
-	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.offset_top = MARGIN
-	add_child(holder)
+	# Eén full-screen Control als basis; de kaart hangt bovenaan in een MarginContainer met een vaste
+	# hoogte (anders krimpt hij in een Control zonder container), de hint staat onderaan.
+	var root := Control.new()
+	root.name = "TutorialHud"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var top := MarginContainer.new()
+	top.name = "TopBand"
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = MARGIN
+	top.offset_bottom = MARGIN + 96.0
+	top.add_theme_constant_override("margin_left", 0)
+	top.add_theme_constant_override("margin_right", 0)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
 
 	_card = CrystalStyle.new()
 	_card.fill = Color(0.05, 0.07, 0.10, 0.88)
@@ -30,12 +43,12 @@ func _ready() -> void:
 	_card.cuts = Vector4(14, 6, 16, 8)
 	_card.variant = 43
 	var skin := PanelContainer.new()
-	skin.name = "Card"
+	skin.name = "Skin"
 	skin.add_theme_stylebox_override("panel", _card)
 	skin.custom_minimum_size = Vector2(WIDTH, 86)
 	skin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(skin)
+	top.add_child(skin)
 
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_left", 18)
@@ -63,6 +76,14 @@ func _ready() -> void:
 
 	_prompt = _label(20, Color(0.93, 0.96, 1.0))
 	col.add_child(_prompt)
+
+	_hint = _label(13, Color(0.60, 0.68, 0.76))
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.offset_top = -40.0
+	_hint.offset_bottom = -18.0
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.text = _controls_hint()
+	root.add_child(_hint)
 
 
 func _label(px: int, col: Color) -> Label:
@@ -99,16 +120,26 @@ func refresh() -> void:
 	var total: int = (_run.checkpoints.size() - 1) if _run.checkpoints.size() > 0 else 0
 	var at: int = mini(_run.next_cp, total)
 	if _run.finished_run:
-		_step.text = "KLAAR"
+		_step.text = "FINISHED"
 	else:
-		_step.text = "STAP %d / %d" % [maxi(at, 1), total]
+		_step.text = "STEP %d / %d" % [maxi(at, 1), total]
 	_prompt.text = _run.current_prompt() if _run.has_method("current_prompt") else ""
 	if _run.finished_run:
-		_step.text = "KLAAR"
-		_prompt.text = "Elke techniek gehad. Nu in een match."
+		_step.text = "FINISHED"
+		_prompt.text = "Every technique done. Now take it into a match."
+
+
+## De hint gebruikt de acties uit Settings, zodat hij meeschuift als de speler ze herbindt.
+func _controls_hint() -> String:
+	var restart := String(Game.binding_text("trials_restart"))
+	var next := String(Game.binding_text("trials_next_line"))
+	return "%s  restart   ·   %s  next line   ·   Esc  menu" % [restart, next]
 
 
 func _process(_delta: float) -> void:
 	if _run == null or not is_instance_valid(_run):
 		return
 	_clock.text = Trials.format_ms(_run.run_ms)
+	var hint := _controls_hint()
+	if _hint.text != hint:
+		_hint.text = hint

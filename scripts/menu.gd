@@ -71,12 +71,12 @@ func _offer_tutorial() -> void:
 	col.add_theme_constant_override("separation", 10)
 	pad.add_child(col)
 	var title := Label.new()
-	title.text = "NIEUW HIER?"
+	title.text = "NEW HERE?"
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.93, 0.96, 1.0))
 	col.add_child(title)
 	var body := Label.new()
-	body.text = "De tutorial leert je in een paar minuten slide, dive, wallrun,\nsurf en grapple. Daarna speelt het spel anders."
+	body.text = "The tutorial teaches slide, dive, wallrun, surf and grapple\nin a few minutes. The game plays differently after it."
 	body.add_theme_font_size_override("font_size", 15)
 	body.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
 	col.add_child(body)
@@ -89,7 +89,7 @@ func _offer_tutorial() -> void:
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(start)
 	var later := Button.new()
-	later.text = "LATER"
+	later.text = "NOT NOW"
 	later.theme_type_variation = &"MenuButtonBig"
 	later.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(later)
