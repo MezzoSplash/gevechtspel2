@@ -7,15 +7,20 @@ extends "res://scripts/trials_run.gd"
 ## De baan zelf staat in scripts/tutorial_course.gd, de tekst en de vlag in shared/tutorial.gd.
 signal step_changed(index: int, prompt: String)
 signal step_passed(index: int)
+signal free_roam_started
 
 const COURSE_SCRIPT := "res://scripts/tutorial_course.gd"
 ## Onder deze hoogte ben je naast de baan gevallen (de baan hangt op 60 m).
-const FALL_Y := 50.0 # tien meter onder de baan: de surf en de grapple liggen lager dan de rest
+const FALL_Y := 35.0 # onder de laagste vloer van de baan (BASIS + LOW2 = 42,5)
 
 var steps: Array = []
 var done: Array = [] # per stap: techniek gezien sinds het vorige checkpoint
 var _seen := {}
 var _walljumps := 0
+## Na de finish (playtest): van de baan springen zet je boven het midden van Townhouses neer, en dan
+## loop je vrij rond om dingen te proberen. R brengt je terug naar de start van de les.
+const FREE_ROAM_DROP := Vector3(8.0, 24.0, 6.0) # boven de oostkade bij de ophaalbrug (open vloer, geen portaalbalk)
+var free_roam := false
 var _course: Node3D
 
 
@@ -71,6 +76,16 @@ func step_title(i: int) -> String:
 func _physics_process(delta: float) -> void:
 	_sample()
 	super._physics_process(delta)
+	if finished_run and not free_roam and player != null and is_instance_valid(player) \
+			and player.global_position.y < FALL_Y:
+		_start_free_roam()
+
+
+func _start_free_roam() -> void:
+	free_roam = true
+	player.global_position = FREE_ROAM_DROP
+	player.velocity = Vector3.ZERO
+	free_roam_started.emit()
 
 
 ## Per tick kijken welke techniek de pawn doet. Alleen de technieken die bij een stap horen tellen,
@@ -159,6 +174,7 @@ func _check_fall() -> void:
 
 
 func restart() -> void:
+	free_roam = false
 	super.restart()
 	_seen.clear()
 	done.clear()

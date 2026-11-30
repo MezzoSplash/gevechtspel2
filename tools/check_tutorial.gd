@@ -14,6 +14,9 @@ var checks := 0
 var failures_shown := 0
 
 
+const COURSE := preload("res://scripts/tutorial_course.gd")
+
+
 func _ready() -> void:
 	await get_tree().physics_frame
 	Tutorial.reset_seen()
@@ -82,8 +85,8 @@ func _test_course() -> void:
 	_ok(bad == 0, "onder elk checkpoint zit een vloer op de opgegeven hoogte")
 
 	# De slide-balk moet ruimte laten: minstens 1,0 m tussen vloer en balk, anders kun je er niet onder.
-	var gate_from := Vector3(0.0, 60.5, 22.0)
-	var gate_to := Vector3(0.0, 63.5, 22.0)
+	var gate_from := Vector3(0.0, 60.5, 30.0)
+	var gate_to := Vector3(0.0, 63.5, 30.0)
 	var gate_q := PhysicsRayQueryParameters3D.create(gate_from, gate_to)
 	var gate_hit := space.intersect_ray(gate_q)
 	var gap := 0.0
@@ -92,26 +95,33 @@ func _test_course() -> void:
 	_ok(not gate_hit.is_empty(), "boven de slide-poort hangt een balk")
 	_ok(gap >= 1.0, "de slide-poort laat genoeg ruimte om eronder te slidén (%.2f m)" % gap)
 
-	# Playtest: the surf went up. Now a channel that drops toward the finish, with a ramp on each side
-	# that the game counts as surf (normal.y between SURF_MIN and SURF_MAX), facing inward, and a gap
-	# in the middle so the bottom is no walkway.
-	for side in [1.0, -1.0]:
+	# Playtest: the surf went up, and then the two ramps sat side by side (you cannot jump off a surf).
+	# Now one ramp after the other: left (+x) first, a platform, then right (-x). Each is a surf slope
+	# (normal.y between SURF_MIN and SURF_MAX) facing the open side, running downhill, with open air
+	# next to it (no floor to walk).
+	var ramps := [[1.0, [91.0, 98.0, 105.0]], [-1.0, [116.0, 123.0, 130.0]]]
+	for rr in ramps:
+		var side: float = rr[0]
 		var hits: Array = []
-		for z in [72.0, 81.0, 90.0]:
-			var from := Vector3(2.1 * side, 75.0, z)
-			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -30, 0)))
+		for z in rr[1]:
+			var from := Vector3(2.5 * side, 75.0, z)
+			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -45, 0)))
 			if not h.is_empty():
 				hits.append(h)
 		var ok := hits.size() == 3
 		for h in hits:
 			var n: Vector3 = h["normal"]
 			ok = ok and n.y > Player.SURF_MIN_NORMAL_Y and n.y < Player.SURF_MAX_NORMAL_Y and n.x * side < -0.3
-		_ok(ok, "%s ramp: a surf slope facing inward at z 72, 81 and 90" % ("left (+x)" if side > 0.0 else "right (-x)"))
+		var nm := "left (+x)" if side > 0.0 else "right (-x)"
+		_ok(ok, "%s ramp: a surf slope facing the open side" % nm)
 		if hits.size() == 3:
-			_ok(float((hits[0]["position"] as Vector3).y) > float((hits[2]["position"] as Vector3).y) + 4.0,
-				"%s ramp runs downhill toward the finish" % ("left" if side > 0.0 else "right"))
-	var mid := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 75.0, 81.0), Vector3(0, 40.0, 81.0)))
-	_ok(mid.is_empty(), "the middle of the surf channel is open (no floor to walk)")
+			_ok(float((hits[0]["position"] as Vector3).y) > float((hits[2]["position"] as Vector3).y) + 4.0, "%s ramp runs downhill" % nm)
+		var mid_z: float = rr[1][1]
+		var open := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-2.5 * side, 75.0, mid_z), Vector3(-2.5 * side, 20.0, mid_z)))
+		_ok(open.is_empty(), "%s ramp: open air beside it, no floor to walk" % nm)
+	_ok(COURSE.RAMP_L[1] <= COURSE.RAMP_R[0], "the ramps come one after the other, not side by side")
+	# Room (playtest "veel te krap"): the lane is at least 10 m wide everywhere.
+	_ok(COURSE.HALF * 2.0 >= 10.0 and COURSE.WALLJUMP_X * 2.0 >= 7.0, "the lane is 10 m wide, the walljump walls 7 m apart")
 	var sl: Dictionary = lines[0]["steps"][6]
 	var sr: Dictionary = lines[0]["steps"][7]
 	_ok(Tutorial.prompt(Game, sl).contains(Game.binding_text("move_left")) and Tutorial.prompt(Game, sl).contains("left"),
@@ -212,6 +222,12 @@ func _test_gate() -> void:
 	pawn.velocity = Vector3(0, 0, Player.SPRINT_SPEED)
 	await _stand(run, pawn, 9, 2.0)
 	_ok(run.finished_run, "na de laatste stap is de run klaar")
+	# Playtest: after the lesson you jump off the course into Townhouses and roam free; R brings you back.
+	pawn.global_position = Vector3(0, run.FALL_Y - 1.0, 160.0)
+	run._physics_process(1.0 / 60.0)
+	_ok(run.free_roam and pawn.global_position.distance_to(run.FREE_ROAM_DROP) < 0.5, "jumping off after the finish drops you into the map (free roam)")
+	run.restart()
+	_ok(not run.free_roam and run.next_cp == 1, "restart from free roam goes back to the lesson")
 	_ok(Tutorial.seen(), "de les staat op gezien na het halen")
 	Tutorial.reset_seen()
 	_ok(not Tutorial.seen(), "reset_seen zet de vlag weer uit")
