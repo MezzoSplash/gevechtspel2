@@ -138,7 +138,7 @@ func _tick_death(death: ColorRect, me: Player, watched: Player) -> void:
 		_death_saved = {"alpha": death.color.a, "text": label.text, "top": label.offset_top, "bottom": label.offset_bottom,
 			"left": label.offset_left, "right": label.offset_right}
 	death.color.a = DEATH_DIM if watched else float(_death_saved.alpha)
-	label.text = "ELIMINATED\nwatching %s  ·  fire for the next" % watched.display_name if watched else "ELIMINATED\nback next round"
+	label.text = "ELIMINATED\n%s" % watched.display_name.to_upper() if watched else "ELIMINATED"
 	# Low in the middle, under the crosshair and the round banner: the view is the point now.
 	label.offset_top = 150.0
 	label.offset_bottom = 230.0

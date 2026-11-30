@@ -172,5 +172,54 @@ func _on_event(kind: String, _team: int, _peer: int) -> void:
 			var scene := get_tree().current_scene
 			if scene:
 				Grenade.spawn_shock_ring(scene, at + Vector3(0, 0.1, 0), Defuse.BLAST_RADIUS)
+				big_blast(scene, at)
 		"planted":
 			_beep_t = 0.0 # the first beep right away
+
+
+## The bomb is not a grenade (playtest): a fireball that grows to the lethal radius, a flash that
+## lights the whole site and a shake for everyone who is close. Visual only; Defuse.explode does
+## the damage.
+const BLAST_TIME := 1.1 # s the fireball takes to grow and fade
+
+
+func big_blast(scene: Node, at: Vector3) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.55, 0.2)
+	light.light_energy = 30.0
+	light.omni_range = Defuse.BLAST_RADIUS * 1.6
+	light.shadow_enabled = false
+	scene.add_child(light)
+	light.global_position = at + Vector3(0, 3.0, 0)
+	var ball := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 24
+	sm.rings = 12
+	ball.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.62, 0.22, 0.9)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.4, 0.08)
+	mat.emission_energy_multiplier = 6.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ball.material_override = mat
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scene.add_child(ball)
+	ball.global_position = at + Vector3(0, 1.0, 0)
+	ball.scale = Vector3.ONE * 0.5
+	var tw := ball.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ball, "scale", Vector3.ONE * Defuse.LETHAL_RADIUS, BLAST_TIME * 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	tw.tween_property(mat, "albedo_color:a", 0.0, BLAST_TIME).set_ease(Tween.EASE_IN)
+	tw.tween_property(light, "light_energy", 0.0, BLAST_TIME * 1.4).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(ball.queue_free)
+	tw.chain().tween_callback(light.queue_free)
+	var me := Game.player_for_peer(Game.multiplayer.get_unique_id())
+	if me and me.is_local() and me.camera:
+		var near := clampf(1.0 - me.global_position.distance_to(at) / (Defuse.BLAST_RADIUS * 2.5), 0.0, 1.0)
+		if near > 0.0:
+			me.camera.add_shake(4.0 * near, randf_range(-2.0, 2.0) * near, 10.0 * near)

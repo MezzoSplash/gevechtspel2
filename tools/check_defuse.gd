@@ -159,6 +159,8 @@ func _round_plant_explode(me: Player) -> void:
 	_d().fuse = 0.05
 	await _frames(8)
 	_ok(int(_d().bomb) == Defuse.EXPLODED and def.is_dead, "the bomb goes off and kills a defender 3 m away")
+	_ok(Defuse.blast_damage(Defuse.LETHAL_RADIUS - 0.1) >= 140.0 and Defuse.blast_damage(Defuse.LETHAL_RADIUS + 1.0) < 140.0
+		and Defuse.blast_damage(Defuse.BLAST_RADIUS) == 0.0, "the blast kills everyone inside %.0f m and fades out at %.0f m" % [Defuse.LETHAL_RADIUS, Defuse.BLAST_RADIUS])
 	_ok(int(_d().winner) == 0 and int(_d().why) == Defuse.WHY_EXPLODED and Defuse.wins(Game, 0) == 1, "the attackers take round 1 (bomb)")
 	_ok(Game.team_score(0) == 1 and Game.score_word() == "rounds", "the team score counts rounds")
 	await _frames(5)
@@ -240,7 +242,7 @@ func _round_swapped(me: Player) -> void:
 	_ok(me.global_position.z < -40.0, "Blue now starts in the defenders' yard")
 	var carrier := Game.player_for_peer(int(_d().carrier))
 	_ok(carrier != null and carrier.team_id == 1 and int(_d().bomb) == Defuse.CARRIED, "an Orange bot carries the bomb now")
-	_ok(DefuseStatus.line(Game, 1).contains("YOU DEFEND") and DefuseStatus.line(Game, 1).contains("STOP THE PLANT"), "the status line tells Blue to defend")
+	_ok(DefuseStatus.line(Game, 1).contains("DEFEND") and DefuseStatus.line(Game, 1).count("\n") == 0, "the status line says Blue defends, on one line")
 	# The fuse beats a defuse that would finish on the same tick.
 	await _put(carrier, Maps.bomb_sites(&"quay")[0].pos)
 	Defuse.set_hold(Game, carrier.peer_id, true)

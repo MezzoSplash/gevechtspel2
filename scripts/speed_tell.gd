@@ -39,7 +39,11 @@ func _ready() -> void:
 	tm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_trail.material_override = tm
 	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The segments are stored in world space, so the trail must not move with the pawn: as a child it
+	# added the pawn's transform a second time and the trail drew far outside the map (playtest).
+	_trail.top_level = true
 	add_child(_trail)
+	_trail.global_transform = Transform3D.IDENTITY
 	_trail.visible = false
 
 

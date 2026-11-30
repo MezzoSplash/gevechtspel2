@@ -23,8 +23,13 @@ const FREEZE_TIME := 3.0 # the freeze before every round after the first (the ma
 const DEFUSE_RANGE := 1.8 # horizontal metres from the bomb a defuser may stand
 const HOLD_DRIFT := 0.8 # moving this far from where the plant/defuse started cancels it
 const SITE_HEIGHT := 2.6 # how far above/below a site's floor still counts as on it
-const BLAST_RADIUS := 12.0
-const BLAST_DAMAGE := 520.0 # at the bomb; lethal (100 HP + 40 armour) out to ~8.8 m
+# The bomb ends everything near it, like CS: everyone inside LETHAL_RADIUS dies (own team too, through
+# walls), and from there the damage falls off to nothing at BLAST_RADIUS. Playtest: the old 12 m blast
+# that was lethal to ~8.8 m read as a grenade, and players beside the site walked away from it.
+const LETHAL_RADIUS := 14.0
+const BLAST_RADIUS := 22.0
+const EDGE_DAMAGE := 140.0 # at LETHAL_RADIUS: exactly 100 HP + 40 armour
+const KILL_DAMAGE := 999.0
 const SYNC_EVERY := 1.0 # s between clock syncs while a round runs (events sync at once)
 const TEAM_NAMES := ["BLUE", "ORANGE"]
 
@@ -449,9 +454,19 @@ static func explode(g: Node) -> void:
 		if dist > BLAST_RADIUS:
 			continue
 		var by: int = planter if p.team_id != int(d.attack) and g.player_for_peer(planter) != null else p.peer_id
-		p.apply_hit(p.global_position + Vector3(0, 1, 0), Vector3.UP, BLAST_DAMAGE * (1.0 - dist / BLAST_RADIUS), false, by, &"bomb", 1.0, at)
+		p.apply_hit(p.global_position + Vector3(0, 1, 0), Vector3.UP, blast_damage(dist), false, by, &"bomb", 1.0, at)
 	Knockback.blast(at, BLAST_RADIUS, Knockback.GRENADE_POWER * 1.6, 0, -1)
 	end_round(g, int(d.attack), WHY_EXPLODED)
+
+
+## Damage at `dist` metres from the bomb: a kill inside LETHAL_RADIUS, then EDGE_DAMAGE falling to 0
+## at BLAST_RADIUS.
+static func blast_damage(dist: float) -> float:
+	if dist <= LETHAL_RADIUS:
+		return KILL_DAMAGE
+	if dist >= BLAST_RADIUS:
+		return 0.0
+	return EDGE_DAMAGE * (1.0 - (dist - LETHAL_RADIUS) / (BLAST_RADIUS - LETHAL_RADIUS))
 
 
 ## Wipe-outs and the clock. A team that had nobody when the round went live (a solo test match) is
