@@ -132,16 +132,17 @@ func next_line() -> void:
 	line_switched.emit(line_index)
 
 
+## Rebindable (Settings > Controls): trials_restart (R) and trials_next_line (N). T used to be
+## hard-coded here and is the chat key, so opening chat also skipped the line (playtest).
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed or event.echo:
+	if event.is_echo():
 		return
-	match (event as InputEventKey).keycode:
-		KEY_R:
-			restart()
-			get_viewport().set_input_as_handled()
-		KEY_T:
-			next_line()
-			get_viewport().set_input_as_handled()
+	if event.is_action_pressed("trials_restart"):
+		restart()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("trials_next_line"):
+		next_line()
+		get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:

@@ -1867,6 +1867,7 @@ const REBIND_ACTIONS := [
 	["weapon_1", "Weapon 1"], ["weapon_2", "Weapon 2"], ["weapon_3", "Weapon 3"], ["weapon_4", "Weapon 4"],
 	["melee", "Melee"], ["grenade", "Grenade"], ["throw_knife", "Throwing knife"],
 	["interact", "Plant / defuse"], ["use_streak", "Use streak"], ["chat", "Chat"],
+	["trials_restart", "Trials: restart"], ["trials_next_line", "Trials: next line"],
 ]
 
 

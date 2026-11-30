@@ -79,6 +79,13 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_ok(not tell.get_node("SpeedTrail").visible, "weer stil: de trail gaat uit")
 	_ok(crystal.glow.emission_energy_multiplier <= base_energy + 0.01, "weer stil: de naden doven")
+	# Playtest: a plain sprint is not "fast". At SPRINT_SPEED nothing may show.
+	for i in 90:
+		at += Vector3(0, 0, -0.19)
+		tell.tick(Player.SPRINT_SPEED, at, 1.0 / 60.0, crystal)
+		await get_tree().process_frame
+	_ok(not tell.get_node("SpeedTrail").visible and crystal.glow.emission_energy_multiplier <= base_energy + 0.01,
+		"sprinten (%.1f m/s) geeft geen trail en geen gloed" % Player.SPRINT_SPEED)
 
 	# Geen extra mesh: het aantal meshes in het lichaam verandert niet door de gloed.
 	var meshes := 0
