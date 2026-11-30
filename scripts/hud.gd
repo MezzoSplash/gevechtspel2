@@ -76,6 +76,7 @@ const TRICK_COLOR := HudLayout.TRICK
 ## Trick popup (TrickPopup), the Tab board and round-end cards (HudBoard): scripts/hud/.
 var trick: TrickPopup
 var board: HudBoard
+var round_stats: PanelContainer # #324: eigen style-stats op het eindscherm
 
 
 func _ready() -> void:
@@ -592,9 +593,28 @@ func _sort_scores(a: Dictionary, b: Dictionary) -> bool:
 	return HudBoard.sort_scores(a, b)
 
 
+func _make_round_stats() -> void:
+	round_stats = PanelContainer.new()
+	round_stats.name = "RoundStats"
+	round_stats.set_script(load("res://scripts/hud/round_stats.gd"))
+	round_stats.anchor_left = 0.5
+	round_stats.anchor_right = 0.5
+	round_stats.anchor_top = 1.0
+	round_stats.anchor_bottom = 1.0
+	round_stats.offset_left = -260
+	round_stats.offset_right = 260
+	round_stats.offset_top = -210
+	round_stats.offset_bottom = -24
+	add_child(round_stats)
+
+
 func _on_round_ended(winner_peer_id: int, winner_name: String, _scores: Dictionary) -> void:
 	board.local_peer_id = _local_peer_id
 	board.round_ended(winner_peer_id, winner_name)
+	# #324: de eigen kaart naast het bord; alleen eigen cijfers, dus geen protocolwijziging.
+	if round_stats == null:
+		_make_round_stats()
+	round_stats.show_for(Game, _local_peer_id)
 
 
 ## The final killcam hid the round-end board; show it again for its full time.
@@ -665,6 +685,10 @@ func _refresh_scoreboard() -> void:
 
 
 func _process(delta: float) -> void:
+	if round_stats == null:
+		_make_round_stats()
+	if Game._round_active:
+		round_stats.sample(_local_player(), delta)
 	_tick_combo_ui(delta)
 	_tick_speed_meter(delta)
 	overlay.tick(delta)
