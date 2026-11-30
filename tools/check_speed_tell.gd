@@ -52,6 +52,28 @@ func _ready() -> void:
 	_ok(tell.get_node("SpeedTrail").visible, "de trail staat aan bij snelheid")
 	var segs: int = (tell.get_node("SpeedTrail") as MultiMeshInstance3D).multimesh.instance_count
 	_ok(segs > 0 and segs <= 10, "de trail blijft binnen het aantal segmenten (%d)" % segs)
+	# Playtest: as a child of the pawn the trail took the pawn's transform twice and drew outside the
+	# map. Hang it under a pawn far from the origin and the newest segment must sit at the pawn.
+	var pawn := Node3D.new()
+	add_child(pawn)
+	pawn.global_position = Vector3(40.0, 2.0, -30.0)
+	var tell2 := Node3D.new()
+	tell2.set_script(load("res://scripts/speed_tell.gd"))
+	pawn.add_child(tell2)
+	await get_tree().process_frame
+	for i in 30:
+		pawn.global_position += Vector3(0.3, 0, 0)
+		tell2.tick(18.0, pawn.global_position, 1.0 / 60.0, null)
+		await get_tree().process_frame
+	# The segments are world positions (the headless renderer keeps no MultiMesh data, so read the
+	# list), and the trail node must sit at the world origin whatever the pawn does.
+	var tr2 := tell2.get_node("SpeedTrail") as MultiMeshInstance3D
+	var segs2: Array = tell2.get("_segs")
+	var last_seg: Vector3 = segs2[-1]["pos"] if not segs2.is_empty() else Vector3.INF
+	var off := last_seg.distance_to(pawn.global_position + Vector3(0, 1.0, 0))
+	_ok(tr2.top_level and tr2.global_transform.is_equal_approx(Transform3D.IDENTITY) and off < 1.0,
+		"de trail ligt bij de pop, niet ernaast (%.1f m, trail-node op de oorsprong)" % off)
+	pawn.queue_free()
 	for i in 90:
 		tell.tick(0.0, at, 1.0 / 60.0, crystal)
 		await get_tree().process_frame
