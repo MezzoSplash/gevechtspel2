@@ -604,6 +604,8 @@ func _die() -> void:
 func _server_respawn() -> void:
 	if Game.is_networked() and not multiplayer.is_server():
 		return
+	if Defuse.blocks_respawn(Game):
+		return # #161: a Defuse death sits out the round; the next round respawns everyone
 	Game.respawn_pawn(self)
 
 
@@ -708,6 +710,21 @@ func _physics_process(delta: float) -> void:
 	_net_sent = Time.get_ticks_msec()
 	# The local human: one movement tick in phases (scripts/move_tick.gd).
 	MoveTick.run(self, delta)
+	_tick_interact()
+
+
+## #161 Defuse: Interact held (plant / defuse). Only a change goes to the server; chat, pause and a
+## dead body let go.
+var _interact_held := false
+
+
+func _tick_interact() -> void:
+	var on := Game.is_defuse() and not is_dead and not Game.chat_open and not Game.pause_open \
+		and InputMap.has_action("interact") and Input.is_action_pressed("interact")
+	if on == _interact_held:
+		return
+	_interact_held = on
+	Defuse.local_hold(Game, peer_id if peer_id != 0 else _owner_peer(), on)
 
 
 ## A step-up moves the body up in one frame. The camera starts that much lower and catches up

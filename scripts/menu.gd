@@ -374,9 +374,15 @@ func set_match_choice(map_id: StringName, mode: int) -> void:
 	var ctf_ok := CTF.available(Maps.ORDER[mi])
 	if mo == Game.MODE_CTF and not ctf_ok:
 		mo = Game.MODE_TDM
+	# #161: Defuse only where the map has bomb sites; picking another map falls back to TDM too.
+	var defuse_ok := Defuse.available(Maps.ORDER[mi])
+	if mo == Game.MODE_DEFUSE and not defuse_ok:
+		mo = Game.MODE_TDM
 	for o in _mode_opts:
 		o.set_item_disabled(Game.MODE_CTF, not ctf_ok)
 		o.set_item_tooltip(Game.MODE_CTF, "" if ctf_ok else "This map has no flag bases yet (Quay has).")
+		o.set_item_disabled(Game.MODE_DEFUSE, not defuse_ok)
+		o.set_item_tooltip(Game.MODE_DEFUSE, "" if defuse_ok else "This map has no bomb sites (Defuse maps: %s)." % _defuse_maps())
 		o.select(mo)
 	for b in _kill_boxes:
 		b.set_value_no_signal(Game.last_kills)
@@ -404,10 +410,22 @@ func set_match_choice(map_id: StringName, mode: int) -> void:
 	_refresh_limit_labels(mo)
 
 
+## #161: the maps with bomb sites, for the greyed-out Defuse chip ("Quay, Foundry").
+func _defuse_maps() -> String:
+	var names: PackedStringArray = []
+	for id in Maps.ORDER:
+		if Defuse.available(id):
+			names.append(Maps.display_name(id))
+	return ", ".join(names)
+
+
 ## #82: style modes reuse the Kills box as the style limit in hundreds (30 → 3000 style).
-## Gun Game and CTF hide the row: their rules fix the limit.
+## Gun Game, CTF and Defuse hide the row: their rules fix the limit. Defuse also hides Time: its
+## rounds have their own clock and the match ends on rounds won.
 func _refresh_limit_labels(mo: int) -> void:
 	var style := Game.is_style_mode(mo)
+	for b in _time_boxes:
+		_show_match_row(b, not Game.is_defuse(mo))
 	for b in _kill_boxes:
 		b.suffix = "×100 style/min" if style else ""
 		_show_match_row(b, not Game.has_fixed_limit(mo)) # Gun Game: the ladder; CTF: CTF.CAPTURES_TO_WIN
@@ -448,6 +466,8 @@ func _refresh_match_blurb(mi: int = -1, mo: int = -1) -> void:
 	var rule := "first to %d kills" % selected_kills()
 	if Game.is_ctf(mo):
 		rule = "first to %d flag captures" % CTF.CAPTURES_TO_WIN
+	elif Game.is_defuse(mo):
+		rule = "first to %d rounds, no respawns, sides swap after %d" % [Defuse.ROUNDS_TO_WIN, Defuse.ROUNDS_TO_WIN - 1]
 	elif Game.is_gun_game(mo):
 		rule = "first through the %d-gun ladder (knife kill = victim down a gun)" % GunGame.LADDER.size()
 	elif Game.is_style_mode(mo):
@@ -457,8 +477,9 @@ func _refresh_match_blurb(mi: int = -1, mo: int = -1) -> void:
 		bots_line = "%d %s bots with you, %d against" % [
 			selected_bot_allies(), Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()], selected_bot_enemies()
 		]
+	var clock := " or %d min" % selected_time_min() if not Game.is_defuse(mo) else ""
 	for b in _map_blurbs:
-		b.text = "%s\n%s · %s or %d min · %s" % [info.blurb, Game.mode_name(mo), rule, selected_time_min(), bots_line]
+		b.text = "%s\n%s · %s%s · %s" % [info.blurb, Game.mode_name(mo), rule, clock, bots_line]
 
 
 func selected_map() -> StringName:
@@ -500,9 +521,11 @@ func selected_bot_difficulty() -> int:
 ## Lobby header: what the server runs. FFA: one player list, no team buttons.
 func set_lobby_match_info(map_id: StringName, mode: int) -> void:
 	if _lobby_info:
-		_lobby_info.text = "%s  ·  %s  ·  first to %d %s  ·  %d min" % [
-			Maps.display_name(map_id), Game.mode_name(mode), Game.score_limit(), Game.score_word(), int(Game.round_time / 60.0)
+		_lobby_info.text = "%s  ·  %s  ·  first to %d %s" % [
+			Maps.display_name(map_id), Game.mode_name(mode), Game.score_limit(), Game.score_word()
 		]
+		if not Game.is_defuse(mode): # #161: Defuse has no match clock
+			_lobby_info.text += "  ·  %d min" % int(Game.round_time / 60.0)
 	var ffa := Game.is_ffa(mode)
 	$Center/Lobby/TeamRow.visible = not ffa
 	$Center/Lobby/Teams/OrangeCol.visible = not ffa

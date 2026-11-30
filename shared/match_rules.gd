@@ -9,6 +9,8 @@ extends RefCounted
 static func team_score(game: Node, team_id: int) -> int:
 	if game.is_ctf():
 		return int(game.ctf_caps[clampi(team_id, 0, 1)]) # #160: captures, not kills
+	if game.is_defuse():
+		return Defuse.wins(game, clampi(team_id, 0, 1)) # #161: rounds won, not kills
 	if not game.is_style_mode():
 		return game.get_team_kills(team_id)
 	var sum := 0
@@ -76,10 +78,13 @@ static func style_king(scores: Dictionary) -> Dictionary:
 
 
 ## Advances the round clock; at time-out ends the round for the leader. True when it ended.
+## Defuse (#161) has no match clock: its rounds end the match (Defuse.end_round).
 static func update_round_timer(game: Node, delta: float) -> bool:
 	if not game._round_active:
 		return false
 	game._round_timer += delta
+	if game.is_defuse():
+		return false
 	if game._round_timer >= game.round_time:
 		if game.is_ffa():
 			game._end_round_player(game.top_player())
@@ -116,7 +121,12 @@ static func set_config(game: GameState, new_map: StringName, new_mode: int, kill
 		game.mode = game.MODE_TDM # #160: no flag bases on this map
 	if game.mode == game.MODE_CTF:
 		CTF.setup(game)
+	if game.mode == game.MODE_DEFUSE and not Defuse.available(game.map_id):
+		game.mode = game.MODE_TDM # #161: no bomb sites on this map
+	if game.mode == game.MODE_DEFUSE:
+		Defuse.setup(game)
 	CtfFlags.ensure(game) # #160: flag visuals only while CTF runs
+	DefuseProps.ensure(game) # #161: sites and bomb only while Defuse runs
 	game.kill_limit = clampi(kills if kills >= game.KILLS_MIN else game.last_kills, game.KILLS_MIN, game.KILLS_MAX)
 	game.round_time = time_sec if time_sec >= 60.0 else float(game.last_time_min * 60)
 	game.round_time = clampf(game.round_time, float(game.TIME_MIN_MINUTES * 60), float(game.TIME_MAX_MINUTES * 60))
@@ -138,7 +148,7 @@ static func set_config(game: GameState, new_map: StringName, new_mode: int, kill
 static func sort_scores(g: GameState, a: Dictionary, b: Dictionary) -> bool:
 	if not g.is_ffa() and int(a.get("team", 0)) != int(b.get("team", 0)):
 		return int(a.team) < int(b.team)
-	var key := g.score_word()
+	var key := "kills" if g.is_defuse() else g.score_word() # #161: rounds are a team score; players rank on kills
 	if int(a.get(key, 0)) == int(b.get(key, 0)):
 		if key == "style" and a.kills != b.kills:
 			return a.kills > b.kills

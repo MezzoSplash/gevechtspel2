@@ -762,7 +762,7 @@ func _spawn_player(peer_id: int, team: int = -1) -> void:
 	var fallback: String = Game.player_name if peer_id == multiplayer.get_unique_id() else "Player"
 	var n: String = Game.unique_name(peer_id, Game.take_pending_name(peer_id, fallback))
 	print("SERVER: Spawning player %d team %d at %s with name %s" % [peer_id, team, pos, n])
-	_add_pawn({"id": peer_id, "pos": pos, "yaw": Maps.spawn_yaw(pos, team, Game.is_ffa()), "n": n, "bot": false, "team": team})
+	_add_pawn({"id": peer_id, "pos": pos, "yaw": Maps.spawn_yaw(pos, Defuse.spawn_side(Game, team), Game.is_ffa()), "n": n, "bot": false, "team": team})
 
 
 ## Spawn the human, then trim extra bots so the match stays at bot_count.
@@ -775,6 +775,7 @@ func _finish_peer_join(id: int) -> void:
 		_spawn_player(join_id)
 		_trim_bots()
 		_after_join_spawn(join_id)
+		Defuse.on_join(Game, join_id) # #161: a round in progress is sat out
 	)
 
 
@@ -901,15 +902,18 @@ func _add_pawn(data: Dictionary) -> void:
 func _next_spawn(team: int) -> Vector3:
 	if Game.is_ffa():
 		return _ffa_spawn(null)
-	var list: Array = Maps.team_spawns(Game.map_id, team)
-	var i: int = int(_spawn_i[team]) % list.size()
-	_spawn_i[team] = i + 1
+	var side := Defuse.spawn_side(Game, team) # #161: Defuse starts by role (attack +Z, defence -Z)
+	var list: Array = Maps.team_spawns(Game.map_id, side)
+	var i: int = int(_spawn_i[side]) % list.size()
+	_spawn_i[side] = i + 1
 	return list[i]
 
 
 ## Game.respawn_pawn asks this for every respawn. TDM: the pawn's own team spawn (set when it
 ## spawned). FFA: a fresh point each time, as far as possible from everyone else.
 func _pick_respawn(p: Player) -> Transform3D:
+	if Game.is_defuse():
+		return Defuse.spawn_xform(Game, p) # #161: every round puts both sides back in their yard
 	if not Game.is_ffa():
 		return p._spawn_xform
 	var pos := _ffa_spawn(p)
@@ -964,7 +968,7 @@ func _spawn_bot(team: int) -> void:
 	_add_pawn({
 		"id": id,
 		"pos": pos,
-		"yaw": Maps.spawn_yaw(pos, team, Game.is_ffa()),
+		"yaw": Maps.spawn_yaw(pos, Defuse.spawn_side(Game, team), Game.is_ffa()),
 		"n": "Bot %d" % abs(id),
 		"bot": true,
 		"team": team,

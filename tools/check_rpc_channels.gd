@@ -6,7 +6,7 @@ extends SceneTree
 ## ended up on. The risk this guards is silent drift — one new @rpc without a channel puts a gameplay
 ## message back behind the HUD queue, which only shows up as lag on a lossy connection.
 ##
-## Channel 1 = gameplay (fire, switch, damage, knockback, position, streak input, LOS input).
+## Channel 1 = gameplay (fire, switch, damage, knockback, position, streak input, LOS input, Defuse hold).
 ## Channel 2 = cosmetic (kill feed, combo, trick, tracers, pings, radar, voices, chat, round clock).
 ## Channel 0 (default) = state/setup (match config, lobby, roster, spawn, scores, round end, flags):
 ## those must keep their order relative to each other, so they stay on one channel together.
@@ -20,7 +20,7 @@ const GAMEPLAY: Array[String] = [
 	"sync_overdrive", "sync_overdrive_end",
 	"request_streak", "rc_drive", "rc_detonate", "sync_rc_kick", "sync_rc_spawn", "sync_rc_pose",
 	"sync_rc_end", "sync_rc_hp", "sync_grenade_spawn", "sync_grenade_pose", "sync_grenade_boom",
-	"sync_knife_spawn", "request_reload",
+	"sync_knife_spawn", "request_reload", "request_defuse_hold",
 ]
 const COSMETIC: Array[String] = [
 	"sync_kill_feed", "sync_trick", "sync_combo", "sync_shot_fx", "sync_pings", "sync_radar",

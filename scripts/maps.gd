@@ -48,6 +48,12 @@ const INFO := {
 			{"type": &"heal", "pos": Vector3(26.0, 0.0, 9.5)},
 			{"type": &"shield", "pos": Vector3(0.0, 0.0, -5.0)},
 		],
+		# #161 Defuse: one site per flank lane on the -Z half, the hall between them is the middle.
+		# Checked by tools/check_defuse_sites.
+		"bomb_sites": [
+			{"name": "A", "pos": Vector3(-24, 0, -16), "radius": 4.5}, # west flank, by the container island
+			{"name": "B", "pos": Vector3(23, 0, -17), "radius": 4.5}, # east flank, by the shed
+		],
 		"scene": "res://scenes/maps/foundry.tscn",
 		"menu_cam": [Vector3(44, 38, 62), Vector3(0, 3, 0)],
 		# Behind the spawn wall (|x| <= 10, z 37.5): two rows on the floor and one on the dock (1.2 m).
@@ -113,6 +119,12 @@ const INFO := {
 		# #160 CTF: one flag per team on that team's office roof (y 10, the roof nearest its yard), in the
 		# open part of the roof south/north of both stairwells. Half-turn pair like the spawns.
 		"flag_bases": [Vector3(-24, 10, 32), Vector3(24, 10, -32)],
+		# #161 Defuse: both sites on the -Z half (the defenders start in the -Z yard). Checked by
+		# tools/check_defuse_sites (floor, reach from both yards, defenders there first).
+		"bomb_sites": [
+			{"name": "A", "pos": Vector3(-34, 4, -15), "radius": 4.0}, # west quay deck, south of the office
+			{"name": "B", "pos": Vector3(-8, 0, -24), "radius": 4.5}, # the dock head, under the corner surf
+		],
 		# Half-turn pairs. Yard, side-lane ground, quay deck beside the office, dock, roofs, balconies.
 		"ffa_spawns": [
 			Vector3(-26, 0, 58), Vector3(0, 0, 57), Vector3(26, 0, 58),
@@ -193,6 +205,12 @@ static func pickups(id: StringName) -> Array:
 
 static func flag_bases(id: StringName) -> Array:
 	return info(id).get("flag_bases", [])
+
+
+## #161 Defuse: [{name, pos (on the floor), radius}], A first, or [] when the map has none. Attackers
+## start in team_spawns side 0 (+Z) and defenders in side 1 (-Z), so the sites sit on the -Z half.
+static func bomb_sites(id: StringName) -> Array:
+	return info(id).get("bomb_sites", [])
 
 
 static func ffa_spawns(id: StringName) -> Array:

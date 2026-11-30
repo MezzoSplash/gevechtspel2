@@ -17,7 +17,7 @@ Gevechtspel is a multiplayer first-person shooter built in Godot 4. Matches are 
 ## Features
 
 - **5 maps:** Townhouses, Foundry, Rooftops, Quay and Skyline ([map guide](docs/MAPS.md))
-- **2 modes:** Team Deathmatch and Free For All, with your own kill limit and round length
+- **7 modes:** Team Deathmatch and Free For All with your own kill limit and round length, their Style versions (most style points wins), Gun Game, Capture the Flag (Quay) and Defuse (Quay, Foundry: plant or defuse one bomb, no respawns, first to 6 rounds)
 - **8 guns:** Rifle, SMG, Shotgun, Sniper, LMG and Slug Shotgun as primaries, and Pistol or Revolver as secondaries. You also get frag grenades, throwing knives and a melee bash.
 - **Custom classes:** up to 8 loadouts, each with a primary, a secondary and 3 throwables
 - **Scorestreaks:** a UAV after 3 kills in one life (enemies show on the minimap) and an RC-XD after 5 (a drivable explosive car)
@@ -69,7 +69,7 @@ The server runs headless with `run-server.sh` (the first argument is the port):
 | --- | --- |
 | `--port` | game port, default `7777` |
 | `--map` | `townhouses`, `foundry`, `rooftops`, `quay`, `skyline` |
-| `--mode` | `tdm`, `ffa`, `style-tdm` or `style-ffa` (most style points wins) |
+| `--mode` | `tdm`, `ffa`, `style-tdm` or `style-ffa` (most style points wins), `gungame`, `ctf` (Quay) or `defuse` (Quay, Foundry) |
 | `--kills` | 5–50 (style modes: style per minute in hundreds; 25 × 10 min = 25 000 to win) |
 | `--style` | style modes: total style to win, e.g. `25000` (turned into a per-minute rate) |
 | `--time` | round length in minutes, 1–20 |

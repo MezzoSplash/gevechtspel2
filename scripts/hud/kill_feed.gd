@@ -18,6 +18,7 @@ const ICONS := {
 	&"slug": preload("res://assets/ui/icon_slug.svg"),
 	&"rcxd": preload("res://assets/ui/icon_rcxd.svg"),
 	&"fall": preload("res://assets/ui/icon_fall.svg"), # kill_y (map drop), see player._check_kill_y
+	&"bomb": preload("res://assets/ui/icon_rcxd.svg"), # #161 the Defuse blast: the charge icon
 }
 const MAX_ROWS := 6
 const LIFE := 5.0

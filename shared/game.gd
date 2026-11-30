@@ -54,11 +54,12 @@ const MODE_STYLE_TDM := 2 # #82: same teams as TDM, but the team with the most s
 const MODE_STYLE_FFA := 3 # #82: FFA where the player with the most style points wins
 const MODE_GUN_GAME := 4 # #148: FFA weapon ladder, see shared/gun_game.gd
 const MODE_CTF := 5 # #160: Capture the Flag (teams), see shared/ctf.gd; only on maps with flag bases
-const MODE_LAST := MODE_CTF
-const MODE_IDS := ["tdm", "ffa", "style-tdm", "style-ffa", "gungame", "ctf"]
-const MODE_NAMES := ["Team Deathmatch", "Free For All", "Style Team Deathmatch", "Style Free For All", "Gun Game", "Capture the Flag"]
+const MODE_DEFUSE := 6 # #161: plant or defuse one bomb, rounds without respawn, see shared/defuse.gd; only on maps with bomb sites
+const MODE_LAST := MODE_DEFUSE
+const MODE_IDS := ["tdm", "ffa", "style-tdm", "style-ffa", "gungame", "ctf", "defuse"]
+const MODE_NAMES := ["Team Deathmatch", "Free For All", "Style Team Deathmatch", "Style Free For All", "Gun Game", "Capture the Flag", "Defuse"]
 ## Menu chips: the same modes, short enough to read side by side. The tooltip carries the full name.
-const MODE_SHORT_NAMES := ["TDM", "FFA", "Style TDM", "Style FFA", "Gun Game", "CTF"]
+const MODE_SHORT_NAMES := ["TDM", "FFA", "Style TDM", "Style FFA", "Gun Game", "CTF", "Defuse"]
 const MODE_HINTS := [
 	"Team Deathmatch - Blue vs Orange, first team to the kill limit.",
 	"Free For All - everyone against everyone, first player to the kill limit.",
@@ -66,6 +67,7 @@ const MODE_HINTS := [
 	"Style Free For All - everyone against everyone, the most style points wins.",
 	"Gun Game - work through the gun ladder; a knife kill sends the victim back one gun.",
 	"Capture the Flag - steal the other team's flag and carry it home (maps with flag bases).",
+	"Defuse - plant the bomb on site A or B, or stop the plant and defuse it; rounds without respawn (maps with bomb sites).",
 ]
 ## Style modes reuse kill_limit as a style RATE: STYLE_UNIT points per minute of round time, so the limit
 ## grows with the round (FFA default 25 → 2500/min → 25 000 in 10 min). Measured: one landed combo is
@@ -121,7 +123,7 @@ const NAME_MAX := 24
 ## sync_rc_kick. 0.3.5 and older cannot join.
 ## 0.3.7: the 3-kill streak is a 25 s UAV on the minimap, not the old 4 s radar.
 ## 0.3.6 and older cannot join.
-const NET_VERSION := "0.5.23" # 0.5.23: Townhouses v3 adds a row of canal houses along the east quay with collision (a bullet must hit what you see), so a 0.5.22 peer - client-authoritative movement - would walk through new walls and is refused. 0.5.22: a player picks up to three killstreaks (#387). The client sends its pick to the server (request_streak_choice) and the server echoes what it accepted (sync_streak_choice); the charges stay one bit per streak id, so an unchanged pick earns and fires exactly as before. A 0.5.21 peer sends no pick and would keep the old three whatever the server was told, so it is refused. 0.5.22 also carries LOS 2.0 (#384): los_input gains a flags byte (crouch held, one dash per LOS), and the bash, the chain, the timer and the coconut are decided by the server, so a 0.5.21 peer that only knows the old one-bash LOS is refused. 0.5.22 also carries Overdrive (#388): a new streak id and charge bit, and sync_overdrive / sync_overdrive_end, so a 0.5.21 peer would never see the glow and the enemy could not see the buff coming. 0.5.22 also carries the shooter's aim: Player replicates ads_amt (0..1, cosmetic) so another screen can show a human aiming and the killcam can replay it; a peer without the field simply shows hips. 0.5.21: every remote pose carries its sender's clock (#365) - bot poses as a seventh entry (server ms) and a human's as the ALWAYS-replicated net_sent_ms next to net_pos, because interpolating on arrival times made a burst look like poses a few ms apart and hung a pawn in the air. A 0.5.20 peer neither sends nor reads that stamp: refused. 0.5.21 also carries a bot's slide in its pose (crouch, move_fx, sliding) so another screen can tell a slide from a crouch walk (#371). 0.5.20: Townhouses v2 (new collision everywhere), the shank (#145: a new weapon id and LOADOUT index on the wire, and a shank loadout the server accepts), Foundry v2 (new collision everywhere) and the grapple (shared/grapple.gd) - Player syncs grappling / grapple_at and move_fx gains MOVE_GRAPPLE, so a 0.5.19 peer would draw no rope and could not be judged for GRAPPLE KILL: refused. 0.5.16: reloads are synced (#252) - sync_reload / request_reload carry a reload's start and duration on the cosmetic channel, so a 0.5.15 peer shows no reload on anyone else and is refused. 0.5.15: pads now exist on all five maps, so a 0.5.14 client knows none of them but Townhouses and cannot play four maps correctly - refused. 0.5.14: map pickups (#144) add sync_pickup_taken/sync_pickup_state and an armour field on broadcast_hurt, so a 0.5.13 peer is refused. 0.5.13: Skyline's spawn baffles and tower sign moved (#212), so a 0.5.12 client collides against different walls and is refused. 0.5.12: Rooftops, Foundry and Townhouses geometry changed (skybridges, roof wallrun walls, plaza alleys) - a 0.5.11 client collides against different walls, so 0.5.11 peers are refused. 0.5.11: new Skyline geometry (bigger roofs, spine, surf entry, wallrun alley) - a 0.5.10 client collides against different roofs, so 0.5.10 peers are refused. 0.5.10: the reliable RPCs are split over ENet channels (1 gameplay, 2 cosmetic, 0 state) so one lost packet for the HUD no longer holds back a shot; a 0.5.7 peer must be refused. 0.5.8: LOS polish (los_recall; Style.LOS_LONG for a snap from 25 m+, checked in check_los); a 0.5.7 peer must be refused. 0.5.7: LOS pays off (a bash from the hands is lethal and a hit snaps the body to the hands: sync_los_end carries the snap position); a 0.5.6 peer must be refused. 0.5.6: LOS, the hands scorestreak (sync_los_spawn, sync_los_pose, sync_los_end, los_input, los_melee); a 0.5.5 peer must be refused. 0.5.5: the server checks the position a client claims and corrects it (#B1); a 0.5.4 peer must be refused. 0.5.3: physical UAV drone (sync_uav_spawn/end); 0.5.2: playtest balance: damage falloff (#147), MVP killcam without bots (#149), style killstreak factor (#151); pose sync unreliable at 30 Hz (high-ping desync); shot view time + server clock stamp (#105, lag compensation); combo "frozen" state (#89) + RCXD trick (#87): a 0.4.1 peer must be refused
+const NET_VERSION := "0.5.24" # 0.5.24: Defuse (#161) - a new mode id (6) on sync_match_config, and sync_defuse / sync_defuse_event / request_defuse_hold for the rounds and the bomb; a 0.5.23 peer would get a mode it cannot show or play and is refused. 0.5.23: Townhouses v3 adds a row of canal houses along the east quay with collision (a bullet must hit what you see), so a 0.5.22 peer - client-authoritative movement - would walk through new walls and is refused. 0.5.22: a player picks up to three killstreaks (#387). The client sends its pick to the server (request_streak_choice) and the server echoes what it accepted (sync_streak_choice); the charges stay one bit per streak id, so an unchanged pick earns and fires exactly as before. A 0.5.21 peer sends no pick and would keep the old three whatever the server was told, so it is refused. 0.5.22 also carries LOS 2.0 (#384): los_input gains a flags byte (crouch held, one dash per LOS), and the bash, the chain, the timer and the coconut are decided by the server, so a 0.5.21 peer that only knows the old one-bash LOS is refused. 0.5.22 also carries Overdrive (#388): a new streak id and charge bit, and sync_overdrive / sync_overdrive_end, so a 0.5.21 peer would never see the glow and the enemy could not see the buff coming. 0.5.22 also carries the shooter's aim: Player replicates ads_amt (0..1, cosmetic) so another screen can show a human aiming and the killcam can replay it; a peer without the field simply shows hips. 0.5.21: every remote pose carries its sender's clock (#365) - bot poses as a seventh entry (server ms) and a human's as the ALWAYS-replicated net_sent_ms next to net_pos, because interpolating on arrival times made a burst look like poses a few ms apart and hung a pawn in the air. A 0.5.20 peer neither sends nor reads that stamp: refused. 0.5.21 also carries a bot's slide in its pose (crouch, move_fx, sliding) so another screen can tell a slide from a crouch walk (#371). 0.5.20: Townhouses v2 (new collision everywhere), the shank (#145: a new weapon id and LOADOUT index on the wire, and a shank loadout the server accepts), Foundry v2 (new collision everywhere) and the grapple (shared/grapple.gd) - Player syncs grappling / grapple_at and move_fx gains MOVE_GRAPPLE, so a 0.5.19 peer would draw no rope and could not be judged for GRAPPLE KILL: refused. 0.5.16: reloads are synced (#252) - sync_reload / request_reload carry a reload's start and duration on the cosmetic channel, so a 0.5.15 peer shows no reload on anyone else and is refused. 0.5.15: pads now exist on all five maps, so a 0.5.14 client knows none of them but Townhouses and cannot play four maps correctly - refused. 0.5.14: map pickups (#144) add sync_pickup_taken/sync_pickup_state and an armour field on broadcast_hurt, so a 0.5.13 peer is refused. 0.5.13: Skyline's spawn baffles and tower sign moved (#212), so a 0.5.12 client collides against different walls and is refused. 0.5.12: Rooftops, Foundry and Townhouses geometry changed (skybridges, roof wallrun walls, plaza alleys) - a 0.5.11 client collides against different walls, so 0.5.11 peers are refused. 0.5.11: new Skyline geometry (bigger roofs, spine, surf entry, wallrun alley) - a 0.5.10 client collides against different roofs, so 0.5.10 peers are refused. 0.5.10: the reliable RPCs are split over ENet channels (1 gameplay, 2 cosmetic, 0 state) so one lost packet for the HUD no longer holds back a shot; a 0.5.7 peer must be refused. 0.5.8: LOS polish (los_recall; Style.LOS_LONG for a snap from 25 m+, checked in check_los); a 0.5.7 peer must be refused. 0.5.7: LOS pays off (a bash from the hands is lethal and a hit snaps the body to the hands: sync_los_end carries the snap position); a 0.5.6 peer must be refused. 0.5.6: LOS, the hands scorestreak (sync_los_spawn, sync_los_pose, sync_los_end, los_input, los_melee); a 0.5.5 peer must be refused. 0.5.5: the server checks the position a client claims and corrects it (#B1); a 0.5.4 peer must be refused. 0.5.3: physical UAV drone (sync_uav_spawn/end); 0.5.2: playtest balance: damage falloff (#147), MVP killcam without bots (#149), style killstreak factor (#151); pose sync unreliable at 30 Hz (high-ping desync); shot view time + server clock stamp (#105, lag compensation); combo "frozen" state (#89) + RCXD trick (#87): a 0.4.1 peer must be refused
 const REGEN_SYNC := 0.25 # seconds between sync_regen batches
 ## Server-side shot checks. Lenient on purpose: LAN jitter must never eat a legit shot.
 const FIRE_RATE_SLACK := 1.15 # shot credit refills 15% faster than the gun fires
@@ -189,6 +191,7 @@ var test_overdrive := false
 var final_kill: Dictionary = {} # match authority: last real kill of this round, replayed by the killcam
 var flags: Array = [] # #160 CTF: [blue, orange] Objective dicts (authority decides, all mirror)
 var ctf_caps: Array = [0, 0] # #160 CTF: captures per team this round
+var defuse: Dictionary = {} # #161 Defuse: the round, the bomb and the round wins (Defuse decides, all mirror)
 var gun_level: Dictionary = {} # #148 Gun Game: peer_id → 0-based ladder step (authority decides, all mirror)
 var best_trick: Dictionary = {} # match authority: this round's highest-scoring trickshot (same keys + tags/pts/trick_id)
 var _lag_history: Dictionary = {} # server: LagComp samples per player instance id
@@ -458,9 +461,14 @@ func is_ctf(m: int = -1) -> bool:
 	return (mode if m < 0 else m) == MODE_CTF
 
 
-## Modes whose limit is fixed by the rules (menu hides the Kills row): Gun Game, CTF.
+## #161: Defuse.
+func is_defuse(m: int = -1) -> bool:
+	return (mode if m < 0 else m) == MODE_DEFUSE
+
+
+## Modes whose limit is fixed by the rules (menu hides the Kills row): Gun Game, CTF, Defuse.
 func has_fixed_limit(m: int = -1) -> bool:
-	return is_gun_game(m) or is_ctf(m)
+	return is_gun_game(m) or is_ctf(m) or is_defuse(m)
 
 
 ## #148: Gun Game (FFA weapon ladder).
@@ -484,6 +492,8 @@ func score_limit() -> int:
 		return GunGame.LADDER.size()
 	if is_ctf():
 		return CTF.CAPTURES_TO_WIN
+	if is_defuse():
+		return Defuse.ROUNDS_TO_WIN
 	if is_style_mode():
 		return style_limit_for(kill_limit, round_time)
 	return kill_limit
@@ -495,6 +505,8 @@ func score_word() -> String:
 		return "level"
 	if is_ctf():
 		return "captures"
+	if is_defuse():
+		return "rounds"
 	return "style" if is_style_mode() else "kills"
 
 
@@ -530,6 +542,8 @@ static func parse_mode(raw: String) -> int:
 		return MODE_STYLE_FFA
 	if s in ["ctf", "capture-the-flag", "capture_the_flag", "flag", "6"]:
 		return MODE_CTF
+	if s in ["defuse", "bomb", "search", "search-and-destroy", "snd", "s&d", "7"]:
+		return MODE_DEFUSE
 	if s in ["gungame", "gun-game", "gun_game", "gg", "5"]:
 		return MODE_GUN_GAME
 	if s in ["tdm", "team", "teams", "team_deathmatch", "1"]:
@@ -655,6 +669,7 @@ func weapon_def(weapon_id: StringName) -> WeaponDef:
 
 const _KILL_SOURCE_NAMES := {
 	&"grenade": "Grenade", &"knife": "Throwing Knife", &"melee": "Knife", &"rcxd": RCXD_DISPLAY_NAME, &"fall": "Fall",
+	&"bomb": "Bomb",
 }
 
 
@@ -1038,6 +1053,8 @@ const CHARGE_OVERDRIVE := 8
 
 signal flags_changed # #160: flag state or capture score changed
 signal flag_event(kind: String, team: int, by_name: String) # #160: taken / dropped / returned / captured
+signal defuse_changed # #161: the Defuse state changed (any sync or authority change)
+signal defuse_event(kind: String, team: int, peer: int) # #161: see sync_defuse_event
 signal streak_used(peer_id: int, slot: int) # authority: a UAV (0), RC-XD (1) or LOS (2) was spent
 var streak_progress: Dictionary = {} # peer -> kills this life (death clears this)
 var streak_charges: Dictionary = {} # peer -> bitmask of streaks earned and not yet used
@@ -1571,7 +1588,10 @@ func _sort_scores(a: Dictionary, b: Dictionary) -> bool:
 	return MatchRules.sort_scores(self, a, b)
 
 
+## Defuse (#161): the round's own clock, the fuse once the bomb is down.
 func get_round_time_left() -> float:
+	if is_defuse() and not defuse.is_empty():
+		return maxf(float(defuse.fuse if int(defuse.bomb) == Defuse.PLANTED else defuse.time_left), 0.0)
 	return maxf(round_time - _round_timer, 0.0)
 
 
@@ -1630,6 +1650,7 @@ func _physics_process(delta: float) -> void:
 	_tick_lines(delta)
 	_tick_combos(delta)
 	_tick_ctf(delta)
+	Defuse.tick_any(self, delta) # #161
 	if radar_left > 0.0:
 		radar_left = maxf(radar_left - delta, 0.0)
 	if not is_networked() or not multiplayer.is_server():
@@ -1693,6 +1714,37 @@ func sync_flag_event(kind: String, team: int, peer: int) -> void:
 
 func _apply_flag_event(kind: String, team: int, peer: int) -> void:
 	flag_event.emit(kind, team, _display_name_for(peer) if peer != 0 else "")
+
+
+## #161: the Defuse round, bomb and round wins (authority → everyone, on every change, once a second
+## while a round runs, and to late joiners). Defuse.PACK_KEYS is the order.
+@rpc("authority", "call_remote", "reliable", 0)
+func sync_defuse(packed: Array) -> void:
+	if multiplayer.is_server():
+		return
+	Defuse.apply(self, packed)
+
+
+## #161: a Defuse event for the HUD and the world (carrier / picked / dropped / planted / defused /
+## exploded / round / swap). `team` is the team it is about, `peer` who did it (0: nobody).
+@rpc("authority", "call_remote", "reliable", 0)
+func sync_defuse_event(kind: String, team: int, peer: int) -> void:
+	if multiplayer.is_server():
+		return
+	_apply_defuse_event(kind, team, peer)
+
+
+func _apply_defuse_event(kind: String, team: int, peer: int) -> void:
+	defuse_event.emit(kind, team, peer)
+
+
+## #161: client → server, Interact pressed (true) or let go (false). The server decides whether that
+## starts a plant or a defuse; the sender is the only pawn it can be about.
+@rpc("any_peer", "call_remote", "reliable", 1)
+func request_defuse_hold(on: bool) -> void:
+	if not multiplayer.is_server():
+		return
+	Defuse.set_hold(self, multiplayer.get_remote_sender_id(), on)
 
 
 ## #148: a peer's Gun Game step changed (authority → everyone).
@@ -1814,7 +1866,7 @@ const REBIND_ACTIONS := [
 	["fire", "Fire"], ["zoom", "Aim"], ["reload", "Reload"], ["switch_weapon", "Switch weapon"],
 	["weapon_1", "Weapon 1"], ["weapon_2", "Weapon 2"], ["weapon_3", "Weapon 3"], ["weapon_4", "Weapon 4"],
 	["melee", "Melee"], ["grenade", "Grenade"], ["throw_knife", "Throwing knife"],
-	["use_streak", "Use streak"], ["chat", "Chat"],
+	["interact", "Plant / defuse"], ["use_streak", "Use streak"], ["chat", "Chat"],
 ]
 
 

@@ -279,7 +279,13 @@ func physics_tick(delta: float) -> void:
 		_move(delta)
 		return
 	_cover_live = false
+	if BotDefuse.tick(self, enemy, delta): # #161: planting or defusing, standing still
+		_set_state(State.OBJECTIVE)
+		_move(delta)
+		return
 	var goal := CTF.bot_goal(Game, pawn) # #160: Vector3.INF outside CTF
+	if goal == Vector3.INF:
+		goal = BotDefuse.goal(Game, pawn) # #161: the bomb, the site, or the planted bomb
 	if enemy == null or (goal != Vector3.INF and not _can_see(enemy)):
 		_acquire_left = float(Game.bot_profile().acquire)
 		if _stuck_pulse:
