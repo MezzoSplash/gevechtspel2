@@ -138,16 +138,23 @@ func picked() -> Array:
 
 ## Why this tile cannot be picked right now. Empty when it can, and empty when it is already picked:
 ## a press then removes it, which is always allowed.
+## A streak with the same kill cost as a picked one is not blocked: picking it swaps the two
+## (playtest: Overdrive was refused while LOS sat on 7 kills, and the reason was easy to miss).
 func blocked_reason(id: StringName) -> String:
-	if _pick.has(id):
+	if _pick.has(id) or same_cost_as(id) != &"":
 		return ""
 	if _pick.size() >= StreakDefs.MAX_SLOTS:
 		return "%d at most: remove one first." % StreakDefs.MAX_SLOTS
+	return ""
+
+
+## The picked streak that costs the same kills as `id`, or &"" when there is none.
+func same_cost_as(id: StringName) -> StringName:
 	var k := StreakDefs.kills(id)
 	for other in _pick:
-		if StreakDefs.kills(StringName(other)) == k:
-			return "Also costs %d kills, like %s: pick one of the two." % [k, StreakDefs.name_of(StringName(other))]
-	return ""
+		if StringName(other) != id and StreakDefs.kills(StringName(other)) == k:
+			return StringName(other)
+	return &""
 
 
 # --- moving and choosing -----------------------------------------------------------------------
@@ -244,30 +251,35 @@ func _unhandled_input(event: InputEvent) -> void:
 ## reason instead of silently replacing something.
 func _toggle(id: StringName) -> void:
 	var next: Array = _pick.duplicate()
+	var swapped := same_cost_as(id)
 	if next.has(id):
 		next.erase(id)
+	elif swapped != &"":
+		next[next.find(swapped)] = id # same kill cost: the new one takes its place
 	elif next.size() >= StreakDefs.MAX_SLOTS:
 		_info_reason.text = "%d at most: remove one first." % StreakDefs.MAX_SLOTS
-		return
-	elif _cost_taken(next, StreakDefs.kills(id)):
-		_info_reason.text = "%s also costs %d kills. Two streaks on the same kill cannot be picked; choose one." % [
-			StreakDefs.name_of(id), StreakDefs.kills(id)]
 		return
 	else:
 		next.append(id)
 	var saved := StreakSelect.set_local(Game, next)
-	var defaulted := saved != next
+	var defaulted := saved != StreakDefs.sanitize(next)
 	_pick = saved
 	refresh()
+	# Playtest: picking gave no sign that it took. Say what is saved, every time.
 	if defaulted:
 		_info_reason.text = "Pick at least one streak: the default is back."
+	elif swapped != &"" and not _pick.has(swapped):
+		_info_reason.text = "%s replaces %s (both %d kills). Saved." % [StreakDefs.name_of(id), StreakDefs.name_of(swapped), StreakDefs.kills(id)]
+	else:
+		_info_reason.text = saved_text()
 
 
-func _cost_taken(pick: Array, kills: int) -> bool:
-	for id in pick:
-		if StreakDefs.kills(StringName(id)) == kills:
-			return true
-	return false
+## "Saved: UAV · RCXplodie · Overdrive".
+func saved_text() -> String:
+	var names: PackedStringArray = []
+	for s in _pick:
+		names.append(StreakDefs.name_of(StringName(s)))
+	return "Saved: " + "  ·  ".join(names)
 
 
 # --- drawing -----------------------------------------------------------------------------------

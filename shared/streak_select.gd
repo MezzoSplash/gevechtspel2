@@ -47,6 +47,16 @@ static func submit_own(g: GameState, peer_id: int) -> void:
 		g.request_streak_choice.rpc_id(1, g.streak_choice)
 	else:
 		server_submit(g, peer_id, g.streak_choice)
+		show_on_hud(g, g.streak_choice) # authority: no echo comes back, so the HUD hears it here
+
+
+## The HUD's slots follow the pick. It is built once at startup (the menu's background match), so
+## without this a pick made in the menu kept showing the old streaks (playtest: Overdrive picked,
+## LOS on the HUD).
+static func show_on_hud(g: GameState, ids: Array) -> void:
+	var hud := g.get_tree().get_first_node_in_group("hud") as Hud
+	if hud:
+		hud.set_streak_choice(ids)
 
 
 ## Server (request_streak_choice): validate and store the sender's pick, then echo what was accepted.
@@ -64,9 +74,7 @@ static func server_submit(g: GameState, peer_id: int, raw: Variant) -> Array:
 ## Client (sync_streak_choice): the server's accepted pick is what the HUD shows.
 static func on_sync(g: GameState, ids: Array) -> void:
 	g.streak_choice = StreakDefs.sanitize(ids)
-	var hud := g.get_tree().get_first_node_in_group("hud") as Hud
-	if hud:
-		hud.set_streak_choice(g.streak_choice)
+	show_on_hud(g, g.streak_choice)
 
 
 ## New round: keep the pick (it is the player's, not the round's), only the charges go.

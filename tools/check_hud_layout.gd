@@ -32,6 +32,15 @@ func _check_size(sz: Vector2) -> void:
 			_ok(false, "%s exists" % n)
 			continue
 		rects[n] = c.get_global_rect()
+	# Playtest: the round-start countdown sat right on the crosshair. It lives above it, under the
+	# top column, and keeps a gap to the screen centre where you aim.
+	var cd := (hud.get_node("Countdown") as Control).get_global_rect()
+	var mid := sz * 0.5
+	_ok(cd.end.y < mid.y - 60.0, "countdown above the crosshair, with a gap (%s)" % cd)
+	for n in ["Timer", "FfaStanding", "StreakPopup"]:
+		if rects.has(n):
+			_ok(not cd.intersects(rects[n]), "countdown clear of %s (%s / %s)" % [n, cd, rects[n]])
+	_ok(cd.position.y >= 0.0, "countdown inside the screen")
 	# Top-centre column, top to bottom: clock, standing line, streak/flag popup.
 	_ok(not _hit(rects, "Timer", "FfaStanding"), "clock clear of the standing line")
 	_ok(not _hit(rects, "FfaStanding", "StreakPopup"), "standing line clear of the streak popup")

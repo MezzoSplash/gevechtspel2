@@ -186,6 +186,13 @@ func _hud() -> void:
 	hud.set_streak_choice(StreakDefs.default_ids())
 	_ok(_slot_name(hud, 0) == "UAV", "slot 0 names UAV again")
 	_ok(_slot_name(hud, 2) == "LOS", "slot 2 names LOS again")
+	# Playtest: a pick made in the menu did not reach the HUD (built once at startup), so Overdrive
+	# picked still showed LOS. Offline the pick goes straight to the HUD and to the awarding side.
+	var keep: Array = Game.streak_choice.duplicate()
+	StreakSelect.set_local(Game, [&"uav", &"rcxd", &"overdrive"])
+	_ok(_slot_name(hud, 2) == "Overdrive", "a new pick shows on the HUD at once (%s)" % _slot_name(hud, 2))
+	_ok(StreakSelect.id_at(Game, 1, 2) == &"overdrive", "and the awarding side has it for the local player")
+	StreakSelect.set_local(Game, keep)
 
 
 func _slot_name(hud: Hud, slot: int) -> String:

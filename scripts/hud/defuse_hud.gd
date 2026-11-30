@@ -9,6 +9,8 @@ const BAR_SIZE := Vector2(260, 46)
 const BAR_DROP := 86.0 # px under the screen centre
 const BANNER_TIME := Defuse.POST_TIME - 0.4
 const BANNER_TOP := 0.30 # share of the screen height
+const BANNER_TOP_COUNTDOWN := 0.17 # while the round-start countdown (at 0.33) shows: above it
+var countdown_on := false # set by the HUD; the side-swap banner lands during the next freeze
 const DEATH_DIM := 0.14 # the death layer's alpha while spectating (the normal one hides the view)
 
 var bar: PanelContainer
@@ -104,6 +106,9 @@ func banner_text() -> String:
 ## Every frame from the HUD while Defuse runs. `death` is the HUD's death layer, `me` the local pawn,
 ## `watched` the pawn the spectator camera follows (null when not spectating).
 func tick(delta: float, me: Player, death: ColorRect, watched: Player) -> void:
+	var top := BANNER_TOP_COUNTDOWN if countdown_on else BANNER_TOP
+	banner.anchor_top = top
+	banner.anchor_bottom = top
 	var peers: Array = []
 	if me:
 		peers.append(me.peer_id)
