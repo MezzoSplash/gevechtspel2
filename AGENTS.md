@@ -86,16 +86,16 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   `check_defuse_bots` (bots plant within the round clock and the defenders go for the bomb),
   `check_defuse_sites`, and `tools/net_defuse.sh` (two processes, not in `run_checks`: a client plants
   through `request_defuse_hold` and sees the blast and the next round).
-- Townhouses v3 (v0.6.6): the canal bank is a row of Amsterdam houses now. `scripts/townhouses_row.gd`
-  builds one row (per house its own width, height, facade colour and gable; windows with white frames
-  and mullions, doors, stoops, cellars, hoist beams, a pitched roof) and `scripts/kadeblok_detail.gd`
-  dresses the flat quay blocks and the canal banks behind it, plus the alley as rear facades with
+- Townhouses v3 (v0.6.6): `scripts/kadeblok_detail.gd` dresses the flat quay blocks and the canal
+  banks as Amsterdam facades, plus the alley as rear facades with
   small windows, plain doors and drainpipes. Both draw three MultiMeshes only (stone with
   `shaders/brick_paint.gdshader`, trim, glass), so a row costs about +9 draw calls; stone and gables
-  share one material with a per-instance colour. Relief stays inside 10 cm, the row adds colliders
-  (`NET_VERSION` 0.5.23), and the walls of the surf roofs get nothing. The row dodges the four
-  wallrun routes: 2.4 m deep and stopping at z 11.6 keeps `check_bot_routes` at 60/60. Checks:
-  `check_townhouses`, `check_bot_routes`; shots in `gevechtspel2-art/townhouses-v3*`.
+  share one material with a per-instance colour. Relief stays inside 10 cm, and the walls of the surf
+  roofs get nothing. The east canal-house row of v0.6.6 (`townhouses_row.gd`) is gone again: its
+  houses stood under the east surf roof (RoofSurf_O, x 11-14.4) and their colliders rose 3-6 m
+  through the upper half of the ramp (playtest), and moving it back would cut the wallrun route at
+  x 15.1. `check_townhouses` now fails on anything solid sticking out of a surf roof. Shots in
+  `gevechtspel2-art/townhouses-v3*`.
 - #365 sender time on every pose: a remote pose now carries the time its sender stamped it with, so the
   buffer (see #361 below) orders and spaces poses by the sender's clock instead of by when they arrived.
   Bots: a seventh entry in `sync_bot_poses` (`LagComp.now_ms()`). Humans: the ALWAYS-replicated

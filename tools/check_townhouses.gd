@@ -91,6 +91,7 @@ func _ready() -> void:
 		await _ride(k, RIDES[k], -1.0)
 	_lanes()
 	_spawn_sight()
+	_surf_roofs_clear(map)
 
 	# The ground route spawn to spawn must not need the bridges (both routes must exist: the bridge
 	# is a shortcut for players, not the only way for the navmesh).
@@ -241,3 +242,26 @@ func _wait_for_nav(nav_map: RID, region: NavigationRegion3D, nav: NavigationMesh
 			region.navigation_mesh = nav
 			NavigationServer3D.map_force_update(nav_map)
 	return false
+
+
+## Playtest: the v0.6.6 canal-house row stood under the east surf roof and its colliders rose 3-6 m
+## through the upper half of the ramp. Over every surf roof the first solid thing straight down must
+## be the roof itself (the Arena CSG): nothing else may stick out of the ramp.
+func _surf_roofs_clear(map: Node3D) -> void:
+	var space := map.get_world_3d().direct_space_state
+	var arena := map.get_node("Arena")
+	for n in ["RoofSurf_B", "RoofSurf_O"]:
+		var roof := map.get_node("Arena/%s" % n) as GeometryInstance3D
+		var box: AABB = roof.global_transform * roof.get_aabb()
+		var bad: Array = []
+		var samples := 0
+		for i in range(1, 8):
+			for j in range(1, 24):
+				var x := box.position.x + box.size.x * float(i) / 8.0
+				var z := box.position.z + box.size.z * float(j) / 24.0
+				var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, box.end.y + 10.0, z), Vector3(x, box.position.y - 1.0, z)))
+				samples += 1
+				if not h.is_empty() and h.collider != arena:
+					bad.append(Vector3(snappedf(x, 0.1), snappedf(float(h.position.y), 0.1), snappedf(z, 0.1)))
+		_ok(bad.is_empty(), "%s: nothing solid sticks out of the surf roof (%d samples, %d hit something else%s)" % [
+			n, samples, bad.size(), (": " + str(bad.slice(0, 4))) if not bad.is_empty() else ""])
