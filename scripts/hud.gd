@@ -291,6 +291,8 @@ func _on_round_freeze(on: bool) -> void:
 	if on and not Defuse.between_rounds(Game):
 		board.stats.reset() # #324: a new round starts its own card (#161: a Defuse match is one card)
 	_freeze_left = Game.FREEZE_TIME if on else 0.0
+	if defuse_hud:
+		defuse_hud.countdown_on = on
 	if countdown_label:
 		countdown_label.visible = on
 		if on:
@@ -744,6 +746,8 @@ func _process(delta: float) -> void:
 			countdown_label.text = str(n) if n > 0 else "GO"
 			if _freeze_left <= 0.0:
 				countdown_label.visible = false
+				if defuse_hud:
+					defuse_hud.countdown_on = false
 
 	board.local_peer_id = _local_peer_id
 	board.tick(delta, Input.is_key_pressed(KEY_TAB))
