@@ -1,15 +1,16 @@
 extends Node3D
-## #161: every map's Defuse bomb sites must be somewhere a round can be played. Per site: floor under
-## its centre at its height, a body fits there, most of the site is floor you can stand on, it lies on
-## the defenders' (-Z) half, and the navmesh walks to it from both yards; the defenders get there first
-## and the attackers not absurdly later. The two sites are far enough apart to need a rotation.
-##   godot --headless --path . res://tools/check_defuse_sites.tscn
-## Placing a site: `-- --map quay --try x,y,z [--try ...]` prints the same numbers for any point, and
-## `--grid x0,z0,x1,z1,step` prints the defenders' share of the walk for every standable cell.
-const MIN_APART := 20.0 # m between A and B
-const DEF_LEAD := 0.85 # the defenders' walk is at most this share of the attackers'
-const ATT_MAX := 2.6 # and the attackers' at most this many times the defenders'
-const RING_FLOOR := 0.7 # share of the ring at 70% of the radius that must be floor at the site's height
+## #161: every map's Defuse bomb sites must make a fair round, with the bounds of
+## tools/defuse_site_metrics.gd (which measures, and explains the bounds). Per site: floor under its
+## centre at its height with a body's room, most of its ring floor, a radius of 2.5..6 m, on the
+## defenders' (-Z) half, walkable from both yards, the defenders there first by LEAD_MIN..LEAD_MAX s,
+## enough floor to plant on, the attackers coming in over more than one narrow door, no spawn seeing
+## its centre or more than SEEN_MAX of it, and no spawn inside the blast. Per pair: A and B apart, a
+## defender rotation of ROTATE_MIN..ROTATE_MAX s, the same head start on A and on B (LEAD_BALANCE),
+## the attackers' walk to A and to B alike (CHOICE_BALANCE) and about as much to plant on at each.
+##   godot --headless --path . res://tools/check_defuse_sites.tscn [-- --map quay]
+## Placing or moving a site: tools/probe_defuse_sites (any point, a search, a grid) and
+## tools/shot_defuse_sites (a picture with the routes).
+const M := preload("res://tools/defuse_site_metrics.gd")
 var fails := 0
 var space: PhysicsDirectSpaceState3D
 
@@ -24,176 +25,75 @@ func _ready() -> void:
 	space = get_world_3d().direct_space_state
 	var args := OS.get_cmdline_user_args()
 	var only := &""
-	var tries: Array[Vector3] = []
-	var grid := PackedFloat32Array()
 	for i in args.size():
-		if args[i] == "--grid" and i + 1 < args.size():
-			for v in args[i + 1].split(","):
-				grid.append(float(v))
 		if args[i] == "--map" and i + 1 < args.size():
 			only = StringName(args[i + 1])
-		elif args[i] == "--try" and i + 1 < args.size():
-			var p := args[i + 1].split(",")
-			tries.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
 	var with_sites := 0
 	for map_id in Maps.ORDER:
 		if only != &"" and map_id != only:
 			continue
 		var sites: Array = Maps.bomb_sites(map_id)
-		if sites.is_empty() and tries.is_empty() and grid.size() < 5:
+		if sites.is_empty():
 			print("  -- %s has no bomb sites (Defuse not offered there)" % map_id)
 			continue
 		with_sites += 1
-		await _check_map(map_id, sites, tries, grid)
+		await _check_map(map_id, sites)
 	_ok(with_sites > 0 and (only != &"" or Defuse.available(&"quay")), "Defuse is offered on Quay")
 	print("DEFUSE SITES CHECK: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
 
-func _check_map(map_id: StringName, sites: Array, tries: Array[Vector3], grid: PackedFloat32Array) -> void:
+func _check_map(map_id: StringName, sites: Array) -> void:
 	var map := (load(str(Maps.info(map_id).scene)) as PackedScene).instantiate() as Node3D
 	add_child(map)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	await get_tree().process_frame
-	var nav_map := await _bake(map, Maps.team_spawns(map_id, 0)[0])
-	var att_from: Array = _yard(map_id, 0)
-	var def_from: Array = _yard(map_id, 1)
-	for t in tries:
-		var a := _walk_avg(nav_map, att_from, t)
-		var d := _walk_avg(nav_map, def_from, t)
-		print("  TRY %s %s: floor %s, ring %.0f%% (r 4), attackers %.0f m, defenders %.0f m" % [
-			map_id, t, str(_floor_at(t)), _ring_floor(t, 4.0) * 100.0, a, d])
-	if grid.size() >= 5:
-		_print_grid(map_id, nav_map, grid, att_from, def_from)
-	if sites.size() >= 2:
-		var apart := (sites[0].pos as Vector3).distance_to(sites[1].pos)
-		_ok(apart >= MIN_APART, "%s: A and B %.0f m apart" % [map_id, apart])
+	for i in 3:
+		await get_tree().physics_frame
+	var nav := get_world_3d().navigation_map
+	var ready: bool = await M.bake_nav(get_tree(), map, map_id, nav)
+	_ok(ready, "%s: the navmesh walks from yard to yard" % map_id)
+	_ok(sites.size() == 2, "%s: two sites (%d)" % [map_id, sites.size()])
+	var ms: Array = []
 	for s in sites:
-		var at: Vector3 = s.pos
-		var r := float(s.radius)
-		var tag := "%s site %s %s" % [map_id, s.name, at]
-		_ok(_floor_at(at), "%s: floor under the centre at its height" % tag)
-		_ok(_body_fits(at), "%s: a body fits on it" % tag)
-		var ring := _ring_floor(at, r * 0.7)
-		_ok(ring >= RING_FLOOR, "%s: %.0f%% of the ring at 0.7 r is floor" % [tag, ring * 100.0])
-		_ok(r >= 2.5 and r <= 6.0, "%s: radius %.1f m" % [tag, r])
-		_ok(at.z < 5.0, "%s: on the defenders' half" % tag)
-		var a := _walk_avg(nav_map, att_from, at)
-		var d := _walk_avg(nav_map, def_from, at)
-		_ok(a < INF and d < INF, "%s: walkable from both yards (attackers %.0f m, defenders %.0f m)" % [tag, a, d])
-		if a < INF and d < INF:
-			_ok(d <= a * DEF_LEAD and a <= d * ATT_MAX, "%s: defenders there first (%.2f of the attackers' walk)" % [tag, d / a])
+		var m := M.measure(space, nav, map_id, s.pos, float(s.radius))
+		ms.append(m)
+		print("  " + M.line("%s %s" % [map_id, s.name], m))
+		_check_site("%s site %s %s" % [map_id, s.name, s.pos], m)
+	if ms.size() == 2 and bool(ms[0].has("att_arcs")) and bool(ms[1].has("att_arcs")):
+		_check_pair(map_id, ms[0], ms[1])
 	remove_child(map)
 	map.free()
 	await get_tree().process_frame
 
 
-## The middle four spawns of a yard: where a team starts on average, not its corner.
-func _yard(map_id: StringName, side: int) -> Array:
-	var all: Array = Maps.team_spawns(map_id, side)
-	var out: Array = []
-	for i in [1, 2, 3, 4]:
-		out.append(all[mini(i, all.size() - 1)])
-	return out
+func _check_site(tag: String, m: Dictionary) -> void:
+	var at: Vector3 = m.pos
+	var r := float(m.r)
+	_ok(bool(m.floor), "%s: floor under the centre at its height, a body fits" % tag)
+	_ok(float(m.ring) >= M.RING_FLOOR, "%s: %.0f%% of the ring at 0.7 r is floor" % [tag, float(m.ring) * 100.0])
+	_ok(r >= 2.5 and r <= 6.0, "%s: radius %.1f m" % [tag, r])
+	_ok(at.z < 5.0, "%s: on the defenders' half" % tag)
+	_ok(float(m.area) >= M.AREA_MIN, "%s: %.0f m² to plant on (at least %.0f)" % [tag, float(m.area), M.AREA_MIN])
+	var reach := float(m.d_att) < INF and float(m.d_def) < INF
+	_ok(reach, "%s: walkable from both yards (attackers %.0f m, defenders %.0f m)" % [tag, float(m.d_att), float(m.d_def)])
+	if not reach:
+		return
+	var lead := float(m.lead)
+	_ok(lead >= M.LEAD_MIN and lead <= M.LEAD_MAX, "%s: the defenders are there %.1f s first (%.0f..%.0f s)" % [
+		tag, lead, M.LEAD_MIN, M.LEAD_MAX])
+	_ok(not bool(m.seen_centre) and float(m.seen_share) <= M.SEEN_MAX, "%s: no spawn sees it (%.0f%% of it seen, centre %s)" % [
+		tag, float(m.seen_share) * 100.0, "seen" if bool(m.seen_centre) else "hidden"])
+	_ok(float(m.spawn_dist) >= M.SPAWN_CLEAR, "%s: nearest spawn %.0f m, out of the %.0f m blast" % [
+		tag, float(m.spawn_dist), Defuse.BLAST_RADIUS])
+	_ok(float(m.att_deg) >= M.ATT_DEG_MIN, "%s: the attackers come in over %.0f° of its edge" % [tag, float(m.att_deg)])
 
 
-func _walk_avg(nav_map: RID, from: Array, to: Vector3) -> float:
-	var sum := 0.0
-	for f in from:
-		var w := _walk(nav_map, f, to)
-		if w == INF:
-			return INF
-		sum += w
-	return sum / float(from.size())
-
-
-## One character per cell: '.' no floor to stand on, '#' standable but unreachable, else the
-## defenders' share of the walk in tenths (3 = they walk 30% of what the attackers walk).
-func _print_grid(map_id: StringName, nav_map: RID, g: PackedFloat32Array, att: Array, def: Array) -> void:
-	print("  GRID %s x %.0f..%.0f z %.0f..%.0f step %.0f" % [map_id, g[0], g[2], g[1], g[3], g[4]])
-	var z := g[1]
-	while z <= g[3]:
-		var line := ""
-		var x := g[0]
-		while x <= g[2]:
-			var top := _top_floor(Vector3(x, 30, z))
-			if top == Vector3.INF or _ring_floor(top, 3.0) < 0.7:
-				line += "."
-			else:
-				var a := _walk_avg(nav_map, att, top)
-				var d := _walk_avg(nav_map, def, top)
-				line += "#" if a == INF or d == INF else str(clampi(roundi(d / a * 10.0), 0, 9))
-			x += g[4]
-		print("  %6.1f %s" % [z, line])
-		z += g[4]
-
-
-func _top_floor(from: Vector3) -> Vector3:
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 40, 0)))
-	if hit.is_empty() or (hit.normal as Vector3).y < 0.8:
-		return Vector3.INF
-	return hit.position
-
-
-func _floor_at(at: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at - Vector3.UP * 0.6)
-	var hit := space.intersect_ray(q)
-	return not hit.is_empty() and absf((hit.position as Vector3).y - at.y) < 0.35 and (hit.normal as Vector3).y > 0.8
-
-
-func _body_fits(at: Vector3) -> bool:
-	var body := PhysicsShapeQueryParameters3D.new()
-	var sphere := SphereShape3D.new()
-	sphere.radius = 0.5
-	body.shape = sphere
-	body.transform = Transform3D(Basis(), at + Vector3.UP * 1.0)
-	return space.intersect_shape(body, 1).is_empty()
-
-
-## Share of 16 points on a ring of `r` around `at` that are floor at the site's height (± 0.35 m)
-## with headroom: a site is a place to stand, not a ledge with a box in the middle.
-func _ring_floor(at: Vector3, r: float) -> float:
-	var ok := 0
-	for i in 16:
-		var a := TAU * float(i) / 16.0
-		var p := at + Vector3(cos(a) * r, 0, sin(a) * r)
-		if _floor_at(p) and _body_fits(p):
-			ok += 1
-	return float(ok) / 16.0
-
-
-## Path length on the navmesh from `from` to `to`; INF when the path does not end on `to`.
-func _walk(nav_map: RID, from: Vector3, to: Vector3) -> float:
-	var path := NavigationServer3D.map_get_path(nav_map, from, to, true)
-	if path.is_empty():
-		return INF
-	var snap := NavigationServer3D.map_get_closest_point(nav_map, to)
-	if path[path.size() - 1].distance_to(snap) > 0.6 or snap.distance_to(to) > 1.6:
-		return INF
-	var total := 0.0
-	for i in range(1, path.size()):
-		total += path[i - 1].distance_to(path[i])
-	return total
-
-
-## Bakes this map's navmesh the way the game does (NavBaker) and waits until the server has it.
-func _bake(map: Node3D, from: Vector3) -> RID:
-	var nav_map := get_world_3d().navigation_map
-	var region := map.get_node_or_null("NavigationRegion3D") as NavigationRegion3D
-	if region == null:
-		return nav_map
-	NavBaker.bake(map)
-	var nav := region.navigation_mesh
-	var start := Time.get_ticks_msec()
-	var beat := 0
-	while Time.get_ticks_msec() - start < 25000:
-		await get_tree().physics_frame
-		beat += 1
-		if NavigationServer3D.map_get_iteration_id(nav_map) > 0 \
-				and NavigationServer3D.map_get_closest_point(nav_map, from) != Vector3.ZERO:
-			break
-		if beat % 60 == 0:
-			region.navigation_mesh = nav
-			NavigationServer3D.map_force_update(nav_map)
-	return nav_map
+func _check_pair(map_id: StringName, a: Dictionary, b: Dictionary) -> void:
+	var p := M.pair(get_world_3d().navigation_map, a, b)
+	_ok(float(p.apart) >= M.APART_MIN, "%s: A and B %.0f m apart" % [map_id, float(p.apart)])
+	_ok(float(p.rotate) >= M.ROTATE_MIN and float(p.rotate) <= M.ROTATE_MAX, "%s: a defender rotates A-B in %.1f s (%.1f..%.0f)" % [
+		map_id, float(p.rotate), M.ROTATE_MIN, M.ROTATE_MAX])
+	_ok(float(p.lead_gap) <= M.LEAD_BALANCE, "%s: head start A %.1f s, B %.1f s" % [map_id, float(a.lead), float(b.lead)])
+	_ok(float(p.choice_gap) <= M.CHOICE_BALANCE, "%s: the attackers walk to A in %.1f s, to B in %.1f s" % [
+		map_id, float(a.t_att), float(b.t_att)])
+	var ratio := minf(float(a.area), float(b.area)) / maxf(float(a.area), float(b.area))
+	_ok(ratio >= M.AREA_RATIO, "%s: plant area A %.0f m², B %.0f m²" % [map_id, float(a.area), float(b.area)])

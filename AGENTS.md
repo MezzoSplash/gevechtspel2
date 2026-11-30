@@ -65,16 +65,25 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   new `interact` action) held on a site plants in `PLANT_TIME` 3 s; held at the bomb a defender
   defuses in `DEFUSE_TIME` 5 s; moving `HOLD_DRIFT` 0.8 m or (defuse) any damage starts it over. The
   fuse (35 s) is checked before the defuse, so a defuse that ends on the tick it blows is too late; the
-  blast (`BLAST_RADIUS` 12 m, lethal to ~8.8 m, through walls) kills with the kill source `bomb`. A
-  round ends on a wipe-out (all attackers dead only counts before the plant; a team that had nobody
-  at the start is never wiped out, so a solo match can practise the plant), the blast, the defuse, or
-  the clock before a plant. A death waits for the next round (`Defuse.blocks_respawn`), a joiner sits
-  the round out (`on_join`), and a dead player watches a living teammate over the shoulder
-  (`DefuseSpectate`, fire/jump for the next). Attackers always start in `team_spawns` side 0 (+Z) and
-  defenders in side 1 (-Z) (`Defuse.spawn_side` / `spawn_xform`, used by main.gd), so the sites
-  (`Maps.bomb_sites`, A and B) sit on the -Z half: Quay (west quay deck, dock head) and Foundry (both
-  flank lanes). `tools/check_defuse_sites` asserts each site's floor, reach from both yards and that
-  the defenders get there first (`-- --map x --grid ...` prints a placement grid). HUD: the CTF
+  blast (lethal to `LETHAL_RADIUS` 14 m, nothing past `BLAST_RADIUS` 22 m, through walls) kills with
+  the kill source `bomb`. A round ends on a wipe-out (all attackers dead only counts before the plant;
+  a team that had nobody at the start is never wiped out, so a solo match can practise the plant), the
+  blast, the defuse, or the clock before a plant. A death waits for the next round
+  (`Defuse.blocks_respawn`), a joiner sits the round out (`on_join`), and a dead player watches a living
+  teammate over the shoulder (`DefuseSpectate`, fire/jump for the next). Attackers always start in
+  `team_spawns` side 0 (+Z) and defenders in side 1 (-Z) (`Defuse.spawn_side` / `spawn_xform`, used by
+  main.gd), so the sites (`Maps.bomb_sites`, A and B) sit on the -Z half, A west where the attackers'
+  flank surf comes down, B east: Quay A in the west side lane (-41, 0, -26), B at the east end of the
+  dock head (17, 0, -24.5); Foundry A in the west lane by the shed (-28, 0, -24), B at the hall's
+  north-east corner (14, 0, -15).
+  Placed for fairness (site pass after #161): `tools/defuse_site_metrics.gd` measures a site (walk
+  times from both yards at sprint, plant area, spawn sight, blast clearance, entrance arcs, cover) and
+  holds the bounds, and `tools/check_defuse_sites` holds the maps to them: the defenders first by
+  2..6 s on each site and by the same margin on A and B (1 s), the attackers' walk to A and to B
+  within 1.5 s, a rotation of 3.5..9 s, plant areas within 80%, no spawn seeing a site's centre.
+  The old sites failed it (Quay head start 2.3 s vs 4.3 s, Foundry's both seen from the defenders'
+  spawn). Manual tools: `tools/probe_defuse_sites` (any point, a grid, a scored search of the -Z half)
+  and `tools/shot_defuse_sites` (top-down picture with both sides' routes, xvfb). HUD: the CTF
   three-line block under the clock (`DefuseStatus`), the progress shard and the round banner
   (`DefuseHud`), the fuse as a red clock, sites and bomb on the minimap; world: `DefuseProps` (site
   rings, letters, the crystal charge with a beep that speeds up). Bots (`BotDefuse.goal` and `BotDefuse.tick`):
