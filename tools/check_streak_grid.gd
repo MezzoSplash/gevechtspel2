@@ -58,33 +58,36 @@ func _ready() -> void:
 	_key("ui_accept")
 	await get_tree().process_frame
 	_ok(_ed.picked().size() == StreakDefs.MAX_SLOTS, "three picks fill the slots")
-	_ed.focus_index(3) # Overdrive
+	# A full row only refuses a streak that would need a fourth slot. Every catalog streak shares its
+	# cost with one in the default pick, so the refusal is checked on the rule itself.
+	_ed.focus_index(3) # Overdrive: same 7 kills as the picked LOS
 	await get_tree().process_frame
-	_ok(_ed.blocked_reason(&"overdrive") != "", "a fourth tile reports a reason")
-	_ok(not _ed.activate_index(3), "and cannot be picked")
-	_ok(_ed.picked().size() == StreakDefs.MAX_SLOTS, "the pick is unchanged")
-	_ok(is_equal_approx(_ed._tiles[3].panel.modulate.a, 0.45), "the full tile is dimmed")
+	_ok(_ed.same_cost_as(&"overdrive") == &"los" and _ed.blocked_reason(&"overdrive") == "", "on a full row Overdrive can still take LOS's slot")
+	_ok(is_equal_approx(_ed._tiles[3].panel.modulate.a, 1.0), "so its tile is not dimmed")
 
-	# The 7-kill collision: Overdrive stays blocked while LOS is picked, and both stay separable.
+	# The 7-kill collision (playtest): picking Overdrive while LOS is picked swaps them in one press,
+	# and the panel says so. Before, it was refused and the reason was easy to miss.
 	_ed.focus_index(0)
 	_key("ui_accept") # remove UAV, back to RCXplodie + LOS
 	await get_tree().process_frame
 	_ok(_ed.picked().size() == 2 and not _ed.picked().has(&"uav"), "a second press removes the streak")
 	_ed.focus_index(3)
 	await get_tree().process_frame
-	var reason := _ed.blocked_reason(&"overdrive")
-	_ok(reason.contains("7") and reason.contains("LOS"), "Overdrive is blocked by LOS on the same 7 kills (%s)" % reason)
-	_ok(not _ed.activate_index(3) and not _ed.picked().has(&"overdrive"), "and cannot be picked")
-	_ok(_ed._info_reason.text != "", "the info panel shows the reason")
-
-	# Drop LOS and Overdrive becomes available: the collision is the only thing in the way.
+	_ok(_ed.blocked_reason(&"overdrive") == "", "Overdrive is not blocked by LOS: it can take its place")
+	_ok(_ed.activate_index(3) and _ed.picked().has(&"overdrive") and not _ed.picked().has(&"los"), "picking Overdrive swaps out LOS")
+	_ok(_ed._info_reason.text.contains("replaces LOS") and _ed._info_reason.text.contains("Saved"), "the panel confirms the swap (%s)" % _ed._info_reason.text)
+	_ok(Game.streak_choice.has(&"overdrive") and not Game.streak_choice.has(&"los"), "the swap is saved as the pick")
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud:
+		_ok(hud.streaks.choice.has(&"overdrive"), "the HUD slots follow the pick at once")
 	_ed.focus_index(2)
+	_key("ui_accept") # and back: LOS takes Overdrive's place again
+	await get_tree().process_frame
+	_ok(_ed.picked().has(&"los") and not _ed.picked().has(&"overdrive"), "and LOS swaps back the same way")
+	_ed.focus_index(0)
 	_key("ui_accept")
 	await get_tree().process_frame
-	_ed.focus_index(3)
-	await get_tree().process_frame
-	_ok(_ed.blocked_reason(&"overdrive") == "", "with LOS gone Overdrive can be picked")
-	_ok(_ed.activate_index(3) and _ed.picked().has(&"overdrive"), "and picking it works")
+	_ok(_ed._info_reason.text.begins_with("Saved: "), "a plain pick confirms what is saved (%s)" % _ed._info_reason.text)
 
 	# Slots are ordered by kill cost, whatever order they were picked in.
 	var costs: Array = []
