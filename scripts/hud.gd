@@ -287,6 +287,8 @@ func reset_session() -> void:
 
 ## Freeze is the round start: show the countdown (the build-up music starts in Game).
 func _on_round_freeze(on: bool) -> void:
+	if on:
+		board.stats.reset() # #324: a new round starts its own card
 	_freeze_left = Game.FREEZE_TIME if on else 0.0
 	if countdown_label:
 		countdown_label.visible = on
@@ -611,6 +613,7 @@ func show_intermission() -> void:
 
 ## Trickshot by this machine's pawn: big word in the middle, points and combo under it, a sting.
 func _on_trick_scored(killer_peer_id: int, tricks: String, points: int, multiplier: float, _total: int) -> void:
+	board.stats.note_trick(killer_peer_id, Style.label(Style.unpack(tricks)), points) # #324 awards
 	var killer := Game.player_for_peer(killer_peer_id)
 	if killer == null or not killer.is_local():
 		return
@@ -718,6 +721,7 @@ func _on_combo_changed(points: int, multiplier: float, time_left: float, moves: 
 		combo_meter.sfx_log = combo_sfx_log
 		add_child(combo_meter)
 	combo_meter.on_combo_changed(points, multiplier, time_left, moves, state, banked)
+	board.stats.note_combo(points, moves, state) # #324 own round card
 
 
 func _tick_combo_ui(delta: float) -> void:
@@ -750,3 +754,4 @@ func _tick_speed_meter(delta: float) -> void:
 		speed_meter.visible = on
 	if on:
 		speed_meter.show_speed(SpeedMeter.flat_speed(p.velocity), SpeedMeter.state_of(p), delta)
+		board.stats.note_speed(speed_meter.speed) # #324 top speed, as the meter showed it
