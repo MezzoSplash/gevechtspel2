@@ -99,6 +99,7 @@ func _ready() -> void:
 	_ok(Game.speed_lines.intensity() > 0.9,
 		"menu closed: speed lines come back (%.3f)" % Game.speed_lines.intensity())
 	Game.speed_lines.set_intensity(0.0)
+	_ok(Game.speed_lines.accent_color().is_equal_approx(CrystalStyle.ICE), "speed lines: the accent streaks are the HUD's ice, not white")
 	p.velocity = Vector3.ZERO
 
 	# Toggle off: the old plain sprint FOV, and the carry stack on top of it.

@@ -20,9 +20,18 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("intensity", 0.0)
+	# The shader's own defaults are white for both; the accent streaks take the HUD's ice (CrystalStyle)
+	# so they read as part of the crystal HUD. The material is made here, not in a .tres, so this is
+	# the one place to set its colours.
+	_mat.set_shader_parameter("accent_color", CrystalStyle.ICE)
 	_rect.material = _mat
 	_rect.visible = false
 	add_child(_rect)
+
+
+## The accent colour the material uses. For the headless check.
+func accent_color() -> Color:
+	return _mat.get_shader_parameter("accent_color") if _mat else Color.WHITE
 
 
 ## The intensity the shader holds right now (0..1). For the headless check.
