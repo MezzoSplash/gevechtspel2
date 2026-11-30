@@ -10,7 +10,7 @@ signal step_passed(index: int)
 
 const COURSE_SCRIPT := "res://scripts/tutorial_course.gd"
 ## Onder deze hoogte ben je naast de baan gevallen (de baan hangt op 60 m).
-const FALL_Y := 54.0
+const FALL_Y := 50.0 # tien meter onder de baan: de surf en de grapple liggen lager dan de rest
 
 var steps: Array = []
 var done: Array = [] # per stap: techniek gezien sinds het vorige checkpoint
@@ -95,6 +95,13 @@ func _tech_now() -> String:
 	if player.is_wallrunning():
 		return "wallrun"
 	if player.is_surfing():
+		# Which ramp (playtest: left and right are two steps). Running down the course (+z) the left
+		# ramp is on the +x side and faces -x; the right ramp faces +x.
+		var nx: float = (player.get("_surf_normal") as Vector3).x
+		if nx < -0.1:
+			_seen["surf_left"] = true
+		elif nx > 0.1:
+			_seen["surf_right"] = true
 		return "surf"
 	if player.is_grappling():
 		return "grapple"

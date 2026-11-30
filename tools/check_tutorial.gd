@@ -43,13 +43,13 @@ func _test_data() -> void:
 	if lines.is_empty():
 		return
 	var line: Dictionary = lines[0]
-	_ok((line["checkpoints"] as Array).size() == 9, "negen checkpoints (%d)" % (line["checkpoints"] as Array).size())
+	_ok((line["checkpoints"] as Array).size() == 10, "tien checkpoints (%d)" % (line["checkpoints"] as Array).size())
 	var steps: Array = line.get("steps", [])
-	_ok(steps.size() == 9, "negen stappen (%d)" % steps.size())
+	_ok(steps.size() == 10, "tien stappen (%d)" % steps.size())
 	var techs: Array = []
 	for s in steps:
 		techs.append(Tutorial.tech_of(s))
-	var want := ["start", "sprint", "slide", "dive+roll", "wallrun", "walljump", "surf", "grapple", "sprint"]
+	var want := ["start", "sprint", "slide", "dive+roll", "wallrun", "walljump", "surf_left", "surf_right", "grapple", "sprint"]
 	_ok(techs == want, "de technieken staan in de afgesproken orde (%s)" % str(techs))
 	for s in steps:
 		_ok(String(s.get("title", "")) != "", "stap %s heeft een titel" % Tutorial.tech_of(s))
@@ -91,6 +91,33 @@ func _test_course() -> void:
 		gap = float((gate_hit["position"] as Vector3).y) - 60.0
 	_ok(not gate_hit.is_empty(), "boven de slide-poort hangt een balk")
 	_ok(gap >= 1.0, "de slide-poort laat genoeg ruimte om eronder te slidén (%.2f m)" % gap)
+
+	# Playtest: the surf went up. Now a channel that drops toward the finish, with a ramp on each side
+	# that the game counts as surf (normal.y between SURF_MIN and SURF_MAX), facing inward, and a gap
+	# in the middle so the bottom is no walkway.
+	for side in [1.0, -1.0]:
+		var hits: Array = []
+		for z in [72.0, 81.0, 90.0]:
+			var from := Vector3(2.1 * side, 75.0, z)
+			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -30, 0)))
+			if not h.is_empty():
+				hits.append(h)
+		var ok := hits.size() == 3
+		for h in hits:
+			var n: Vector3 = h["normal"]
+			ok = ok and n.y > Player.SURF_MIN_NORMAL_Y and n.y < Player.SURF_MAX_NORMAL_Y and n.x * side < -0.3
+		_ok(ok, "%s ramp: a surf slope facing inward at z 72, 81 and 90" % ("left (+x)" if side > 0.0 else "right (-x)"))
+		if hits.size() == 3:
+			_ok(float((hits[0]["position"] as Vector3).y) > float((hits[2]["position"] as Vector3).y) + 4.0,
+				"%s ramp runs downhill toward the finish" % ("left" if side > 0.0 else "right"))
+	var mid := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 75.0, 81.0), Vector3(0, 40.0, 81.0)))
+	_ok(mid.is_empty(), "the middle of the surf channel is open (no floor to walk)")
+	var sl: Dictionary = lines[0]["steps"][6]
+	var sr: Dictionary = lines[0]["steps"][7]
+	_ok(Tutorial.prompt(Game, sl).contains(Game.binding_text("move_left")) and Tutorial.prompt(Game, sl).contains("left"),
+		"SURF LEFT names the move-left key (%s)" % Tutorial.prompt(Game, sl))
+	_ok(Tutorial.prompt(Game, sr).contains(Game.binding_text("move_right")) and Tutorial.prompt(Game, sr).contains("right"),
+		"SURF RIGHT names the move-right key (%s)" % Tutorial.prompt(Game, sr))
 
 
 func _test_gate() -> void:
@@ -151,37 +178,47 @@ func _test_gate() -> void:
 	await _stand(run, pawn, 5)
 	_ok(run.next_cp == 6, "met een walljump telt checkpoint 5")
 
-	# 6. surf: in de lucht met een ramp-contact
+	# 6-7. surf (playtest): links en rechts zijn twee stappen. Een surf op de verkeerde ramp telt niet.
 	await _stand(run, pawn, 6, 2.0)
 	_ok(run.next_cp == 6, "zonder surf telt checkpoint 6 niet")
 	pawn.set("_surf_t", 0.2)
+	pawn.set("_surf_normal", Vector3(0.8, 0.55, 0.0)) # de rechter ramp
 	await _stand(run, pawn, 6, 2.0)
-	_ok(run.next_cp == 7, "met surf telt checkpoint 6")
-	pawn.set("_surf_t", 0.0)
-
-	# 7. grapple
+	_ok(run.next_cp == 6, "een surf op de rechter ramp telt niet voor SURF LEFT")
+	pawn.set("_surf_normal", Vector3(-0.8, 0.55, 0.0)) # de linker ramp
+	await _stand(run, pawn, 6, 2.0)
+	_ok(run.next_cp == 7, "met een surf op de linker ramp telt checkpoint 6")
 	await _stand(run, pawn, 7, 2.0)
-	_ok(run.next_cp == 7, "zonder grapple telt checkpoint 7 niet")
+	_ok(run.next_cp == 7, "nog op de linker ramp telt SURF RIGHT niet")
+	pawn.set("_surf_normal", Vector3(0.8, 0.55, 0.0))
+	await _stand(run, pawn, 7, 2.0)
+	_ok(run.next_cp == 8, "met een surf op de rechter ramp telt checkpoint 7")
+	pawn.set("_surf_t", 0.0)
+	pawn.set("_surf_normal", Vector3.ZERO)
+
+	# 8. grapple
+	await _stand(run, pawn, 8, 2.0)
+	_ok(run.next_cp == 8, "zonder grapple telt checkpoint 8 niet")
 	pawn.set("_grapple", Grapple.new())
 	(pawn.get("_grapple") as Grapple).active = true
-	await _stand(run, pawn, 7, 2.0)
-	_ok(run.next_cp == 8, "met een grapple telt checkpoint 7")
+	await _stand(run, pawn, 8, 2.0)
+	_ok(run.next_cp == 9, "met een grapple telt checkpoint 8")
 
-	# 8. finish: eerst stilstaan, dan pas sprinten
+	# 9. finish: eerst stilstaan, dan pas sprinten
 	pawn.velocity = Vector3(0, 0, 2.0)
 	run._seen.clear()
-	await _stand(run, pawn, 8, 2.0)
+	await _stand(run, pawn, 9, 2.0)
 	_ok(not run.finished_run, "het laatste checkpoint telt pas met een sprint")
 	pawn.velocity = Vector3(0, 0, Player.SPRINT_SPEED)
-	await _stand(run, pawn, 8, 2.0)
+	await _stand(run, pawn, 9, 2.0)
 	_ok(run.finished_run, "na de laatste stap is de run klaar")
 	_ok(Tutorial.seen(), "de les staat op gezien na het halen")
 	Tutorial.reset_seen()
 	_ok(not Tutorial.seen(), "reset_seen zet de vlag weer uit")
 
-	# Overslaan kan niet: staan bij checkpoint 8 terwijl stap 1 nog moet, doet niets.
+	# Overslaan kan niet: staan bij het laatste checkpoint terwijl stap 1 nog moet, doet niets.
 	run.restart()
-	await _stand(run, pawn, 8, 2.0)
+	await _stand(run, pawn, 9, 2.0)
 	_ok(run.next_cp == 1, "een checkpoint verderop overslaan kan niet (next_cp %d)" % run.next_cp)
 
 

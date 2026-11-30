@@ -10,7 +10,17 @@ extends Node3D
 const BASIS := 60.0
 const FLOOR := 0.0 # bovenkant van de begane vloer, in baancoördinaten
 const LOW := -2.6 # de lagere vloer na de dive
-const HIGH := 1.8 # het platform na de surf
+const SURF_TOP := 3.0 # het startplatform van de surf
+## Het surfkanaal: van z CH_Z0 naar CH_Z1 zakt de binnenrand van HB0 naar HB1. Elke ramp loopt van
+## x INNER (binnenrand) naar x OUTER (bovenrand) en stijgt daarover RISE: 57 graden, zoals de surfdaken.
+const CH_Z0 := 69.0
+const CH_Z1 := 93.0
+const HB0 := -0.2
+const HB1 := -7.2
+const INNER := 0.6
+const OUTER := 3.6
+const RISE := 4.6
+const LOW2 := -7.6 # de vloer na de surf (grapple en finish)
 const WALL_X := 3.2 # binnenkant van de wanden in de wallrun-corridor
 const RAIL_X := 4.6 # buitenrail over de hele baan
 const GROUND_THICK := 1.0
@@ -96,30 +106,94 @@ func _build() -> void:
 	_wall(WALL_X, 39.0, 49.0, LOW, LOW + 4.2, wall_mat) # rechts, voor de wallrun
 	_wall(-WALL_X, 49.0, 57.0, LOW, LOW + 4.2, wall_mat) # links, voor de walljump
 	_wall(WALL_X, 49.0, 57.0, LOW, LOW + 4.2, wall_mat)
-	# 6. surf: een steile plaat omhoog, dan een platform
-	_ramp(57.0, LOW, 61.0, HIGH, WALL_X, wall_mat)
-	_block(Vector3(-WALL_X, 0, 61), Vector3(WALL_X, 0, 70), HIGH, floor_mat)
-	# 7. grapple: een put met een blok erboven als anker
+	# 6. omhoog naar de surfstart: een loopbare helling achter de walljump-wanden, dan een platform
+	_ramp(57.0, LOW, 66.0, SURF_TOP, WALL_X, floor_mat)
+	_block(Vector3(-WALL_X, 0, 66), Vector3(WALL_X, 0, CH_Z0), SURF_TOP, floor_mat)
+	# 7-8. surf (playtest): een dalend kanaal met links en rechts een ramp van 57 graden, zoals de
+	# surfdaken in de maps, en in het midden een gat zodat je niet over de bodem kunt lopen. Links
+	# (+x, met de baan mee) hou je A vast, rechts D.
+	_surf_ramp(1.0, wall_mat)
+	_surf_ramp(-1.0, wall_mat)
+	# 9. grapple: landen onderaan, een put met een blok erboven als anker, dan de finish
+	_block(Vector3(-WALL_X, 0, CH_Z1), Vector3(WALL_X, 0, 102), LOW2, floor_mat)
 	var anchor := CSGBox3D.new()
 	anchor.size = Vector3(6.0, 0.8, 7.0)
-	anchor.position = Vector3(0, BASIS + HIGH + 3.4, 73.5)
+	anchor.position = Vector3(0, BASIS + LOW2 + 3.4, 105.5)
 	anchor.material = gate_mat
 	anchor.use_collision = true
 	add_child(anchor)
 	_meshes += 1
-	_block(Vector3(-WALL_X, 0, 77), Vector3(WALL_X, 0, 86), HIGH, floor_mat)
+	_block(Vector3(-WALL_X, 0, 109), Vector3(WALL_X, 0, 118), LOW2, floor_mat)
 	# buitenrails: je valt niet naast de baan
-	_wall(-RAIL_X, 0.0, 86.0, -6.0, 1.2, rail_mat)
-	_wall(RAIL_X, 0.0, 86.0, -6.0, 1.2, rail_mat)
+	_wall(-RAIL_X, 0.0, 118.0, LOW2 - 4.0, SURF_TOP + RISE, rail_mat)
+	_wall(RAIL_X, 0.0, 118.0, LOW2 - 4.0, SURF_TOP + RISE, rail_mat)
 	# eindring, puur beeld
 	var ring := CSGTorus3D.new()
 	ring.inner_radius = 1.1
 	ring.outer_radius = 1.35
-	ring.position = Vector3(0, BASIS + HIGH + 1.2, 84.0)
+	ring.position = Vector3(0, BASIS + LOW2 + 1.2, 116.0)
 	ring.material = _mat(MAT_HINT, 0.4, 0.9)
 	add_child(ring)
 	_meshes += 1
 	print("TUTORIAL COURSE: %d blokken, basis y=%.1f" % [_meshes, BASIS])
+
+
+## Hoogte van het surfvlak op (x, z) in baancoordinaten, voor de data en de check.
+static func surf_height(x: float, z: float) -> float:
+	var t := clampf((z - CH_Z0) / (CH_Z1 - CH_Z0), 0.0, 1.0)
+	var hb := lerpf(HB0, HB1, t)
+	return hb + (absf(x) - INNER) / (OUTER - INNER) * RISE
+
+
+## Een surframp als massieve wig: dwarsdoorsnede een driehoek (binnenrand laag, buitenrand hoog), over
+## het hele kanaal naar beneden geschoven. `side` +1 is de +x-kant, -1 de -x-kant. Collision als
+## convexe vorm, beeld als eigen mesh met vlakke normalen (geen CSG: een schuine wig in twee richtingen
+## is met een gedraaide doos niet te maken).
+func _surf_ramp(side: float, mat: Material) -> void:
+	var pts: Array[Vector3] = []
+	for zz in [CH_Z0, CH_Z1]:
+		var hb := HB0 if zz == CH_Z0 else HB1
+		pts.append(Vector3(INNER * side, BASIS + hb, zz)) # binnenrand
+		pts.append(Vector3(OUTER * side, BASIS + hb + RISE, zz)) # bovenrand
+		pts.append(Vector3(OUTER * side, BASIS + hb, zz)) # buitenvoet
+	var body := StaticBody3D.new()
+	body.name = "SurfRamp%s" % ("Left" if side > 0.0 else "Right")
+	var cs := CollisionShape3D.new()
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = PackedVector3Array(pts)
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	# 0 binnen z0, 1 boven z0, 2 voet z0, 3 binnen z1, 4 boven z1, 5 voet z1
+	var faces := [[0, 1, 2], [3, 5, 4], [0, 3, 4, 1], [1, 4, 5, 2], [2, 5, 3, 0]]
+	var centre := Vector3.ZERO
+	for p in pts:
+		centre += p
+	centre /= float(pts.size())
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in faces:
+		var tris := [[f[0], f[1], f[2]]]
+		if f.size() == 4:
+			tris.append([f[0], f[2], f[3]])
+		for t in tris:
+			var a: Vector3 = pts[t[0]]
+			var b: Vector3 = pts[t[1]]
+			var c: Vector3 = pts[t[2]]
+			var n := (b - a).cross(c - a).normalized()
+			if n.dot((a + b + c) / 3.0 - centre) < 0.0:
+				n = -n
+				var tmp := b
+				b = c
+				c = tmp
+			for v in [a, c, b]: # Godot: met de klok mee is de voorkant
+				st.set_normal(n)
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	add_child(mi)
+	_meshes += 1
 
 
 func _mat(c: Color, rough: float, glow: float) -> StandardMaterial3D:
