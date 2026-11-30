@@ -15,6 +15,11 @@ const LINE_MAX := 3
 const PICK_M := 2.4
 ## Vertrek uit de start (hier voorbij) start de klok.
 const START_M := 1.6
+## ... en alleen als je ook in de hoogte in de buurt bent: onder een dak door lopen telt niet (playtest).
+const PICK_DY := 2.5
+## Onder deze hoogte ben je gevallen (in het water) en ga je terug naar je laatste checkpoint. Per map
+## in de data ("fall_y"); de grachtbodem van Townhouses ligt op -3, dus daar staat -2.
+const FALL_Y := -4.0
 
 
 static func path_for(map_id: StringName) -> String:
@@ -50,6 +55,7 @@ static func load_lines(map_id: StringName) -> Array:
 			"name": String((raw as Dictionary).get("name", "Line")),
 			"hint": String((raw as Dictionary).get("hint", "")),
 			"checkpoints": cps,
+			"fall_y": float((data as Dictionary).get("fall_y", FALL_Y)),
 			# #429: een tutorial-lijn geeft per checkpoint mee welke techniek erbij hoort.
 			"steps": (raw as Dictionary).get("steps", []),
 		})
@@ -78,8 +84,15 @@ static func best_ghost_path(map_id: StringName, line: int) -> String:
 	return "%s/%s_%d.bin" % [GHOST_DIR, map_id, line]
 
 
+## De tussentijden (ms bij elk checkpoint, de finish als laatste) van de beste run, of leeg.
+static func best_splits(map_id: StringName, line: int) -> PackedInt32Array:
+	var cfg := _open()
+	return PackedInt32Array(cfg.get_value(section(map_id), "splits_%d" % line, PackedInt32Array()))
+
+
 ## Slaat een tijd op als hij sneller is dan de beste. Geeft terug of dat zo was.
-static func save_best(map_id: StringName, line: int, ms: int, ghost: PackedFloat32Array = PackedFloat32Array()) -> bool:
+static func save_best(map_id: StringName, line: int, ms: int, ghost: PackedFloat32Array = PackedFloat32Array(),
+		splits: PackedInt32Array = PackedInt32Array()) -> bool:
 	if ms <= 0:
 		return false
 	var prev := best_ms(map_id, line)
@@ -87,6 +100,7 @@ static func save_best(map_id: StringName, line: int, ms: int, ghost: PackedFloat
 		return false
 	var cfg := _open()
 	cfg.set_value(section(map_id), "best_%d" % line, ms)
+	cfg.set_value(section(map_id), "splits_%d" % line, splits)
 	cfg.save(SAVE_PATH)
 	if not ghost.is_empty():
 		save_ghost(map_id, line, ghost)

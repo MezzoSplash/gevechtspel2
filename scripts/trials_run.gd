@@ -26,6 +26,13 @@ var next_cp := 1
 var run_ms := 0
 var best := 0
 var falls := 0
+var fall_y := Trials.FALL_Y
+var splits := PackedInt32Array() # ms bij elk checkpoint van deze run
+var best_splits := PackedInt32Array() # ... en van de beste run
+var split_delta := 0 # laatste tussentijd min die van de beste run
+var split_shown := 0.0 # s dat die nog in beeld staat (0: niets)
+const SPLIT_SHOW := 3.0
+var _run_s := 0.0 # de klok in seconden; run_ms volgt hieruit (geen afronding per tick)
 
 var _start_point := Vector3.ZERO
 var _last_safe := Vector3.ZERO
@@ -70,6 +77,8 @@ func _load_line() -> bool:
 		push_warning("Trials: lijn %s heeft te weinig bruikbare checkpoints" % String(line.get("id", "?")))
 		return false
 	best = Trials.best_ms(map_id, line_index)
+	best_splits = Trials.best_splits(map_id, line_index)
+	fall_y = float(line.get("fall_y", Trials.FALL_Y))
 	_ghost_data = Trials.load_ghost(map_id, line_index)
 	_build_markers()
 	_place_player()
@@ -99,8 +108,24 @@ func _place_player() -> void:
 		return
 	player.global_position = checkpoints[0]
 	player.velocity = Vector3.ZERO
+	_face(checkpoints[1] if checkpoints.size() > 1 else checkpoints[0])
 	_start_point = checkpoints[0]
 	_last_safe = checkpoints[0]
+
+
+## Kijk naar `at` (alleen draaien, horizontaal): na een start, restart of val sta je richting het
+## volgende checkpoint in plaats van tegen een muur (playtest).
+func _face(at: Vector3) -> void:
+	var d := at - player.global_position
+	d.y = 0.0
+	if d.length() < 0.01:
+		return
+	var yaw := atan2(-d.x, -d.z)
+	player.rotation.y = yaw
+	player._yaw = yaw
+	player._pitch = 0.0
+	if player.head:
+		player.head.rotation.x = 0.0
 
 
 func _reset_run() -> void:
@@ -108,6 +133,10 @@ func _reset_run() -> void:
 	finished_run = false
 	next_cp = 1
 	run_ms = 0
+	_run_s = 0.0
+	splits = PackedInt32Array()
+	split_delta = 0
+	split_shown = 0.0
 	falls = 0
 	_recording = PackedFloat32Array()
 	_rec_accum = 0.0
@@ -157,10 +186,12 @@ func _physics_process(delta: float) -> void:
 				running = true
 				run_started.emit()
 		if running:
-			run_ms += int(roundi(delta * 1000.0))
+			_run_s += delta
+			run_ms = int(roundi(_run_s * 1000.0))
 			_record(delta)
 			_check_fall()
 			_check_checkpoints()
+	split_shown = maxf(split_shown - delta, 0.0)
 	_update_ghost(delta)
 	_update_markers()
 
@@ -178,7 +209,7 @@ func _record(delta: float) -> void:
 
 
 func _check_fall() -> void:
-	if player.global_position.y > -4.0:
+	if player.global_position.y > fall_y:
 		_last_safe = player.global_position
 		return
 	# In het water: terug naar het laatste checkpoint. De klok loopt door en de run blijft geldig; dit is
@@ -187,14 +218,16 @@ func _check_fall() -> void:
 	var back := checkpoints[maxi(0, next_cp - 1)]
 	player.global_position = back + Vector3.UP * 1.2
 	player.velocity = Vector3.ZERO
+	_face(checkpoints[mini(next_cp, checkpoints.size() - 1)])
 	_last_safe = back
 
 
 func _check_checkpoints() -> void:
 	if next_cp >= checkpoints.size():
 		return
-	if _flat_distance(player.global_position, checkpoints[next_cp]) > Trials.PICK_M:
+	if not at_checkpoint(next_cp):
 		return
+	_note_split()
 	if next_cp == checkpoints.size() - 1:
 		_finish()
 		return
@@ -202,13 +235,31 @@ func _check_checkpoints() -> void:
 	_last_safe = checkpoints[next_cp - 1]
 
 
+## Binnen de straal én in de hoogte bij checkpoint `i`. Alleen vlak meten liet een checkpoint op een
+## dak tellen als je eronder door liep.
+func at_checkpoint(i: int) -> bool:
+	var cp := checkpoints[i]
+	return _flat_distance(player.global_position, cp) <= Trials.PICK_M \
+		and absf(player.global_position.y - cp.y) <= Trials.PICK_DY
+
+
+## Tussentijd bij het checkpoint dat net gehaald is, en het verschil met de beste run op dat punt.
+func _note_split() -> void:
+	splits.append(run_ms)
+	var k := splits.size() - 1
+	if k < best_splits.size():
+		split_delta = run_ms - best_splits[k]
+		split_shown = SPLIT_SHOW
+
+
 func _finish() -> void:
 	running = false
 	finished_run = true
 	next_cp = checkpoints.size()
-	var is_best := Trials.save_best(map_id, line_index, run_ms, _recording)
+	var is_best := Trials.save_best(map_id, line_index, run_ms, _recording, splits)
 	if is_best:
 		best = run_ms
+		best_splits = splits.duplicate()
 		_ghost_data = _recording.duplicate()
 	finished.emit(run_ms, is_best)
 	_update_markers()
@@ -344,10 +395,16 @@ func progress_text() -> String:
 	return "%d/%d" % [mini(next_cp, checkpoints.size() - 1), checkpoints.size() - 1]
 
 
+## Het verschil met de beste run bij het laatst gehaalde checkpoint, een paar seconden lang. Het oude
+## getal vergeleek de lopende klok met de eindtijd van de beste run, en dat zegt onderweg niets.
 func delta_vs_best() -> String:
-	if best <= 0 or not running:
+	if split_shown <= 0.0:
 		return ""
-	var d := run_ms - best
-	if absf(float(d)) < 5.0:
-		return "gelijk"
-	return "%s%s" % ["-" if d < 0 else "+", Trials.format_ms(absi(d))]
+	if absi(split_delta) < 5:
+		return "±0.00s"
+	return "%s%s" % ["-" if split_delta < 0 else "+", Trials.format_ms(absi(split_delta))]
+
+
+## Sneller dan de beste run bij het laatste checkpoint? Voor de kleur in de HUD.
+func ahead_of_best() -> bool:
+	return split_delta < 0
