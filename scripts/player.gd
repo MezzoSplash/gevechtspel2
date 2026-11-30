@@ -186,6 +186,7 @@ var since_hurt := 0.0 # match authority only: seconds since the last damage (reg
 var _tag_show := false # nametag allowed (teammate, or enemy in line of sight)
 var _tag_check_t := 0.0
 var _obs_speed := 0.0 # smoothed ground speed from position deltas (server's view of remote humans)
+var _speed_tell: Node3D = null # #326: lokale gloed en trail voor een neerzet-kopie van een ander
 var _jump_buffer := 0.0
 var _surf_normal := Vector3.ZERO # last steep ramp touched (Vector3.ZERO: none)
 var _surf_t := 0.0
@@ -850,6 +851,16 @@ func _smooth_remote(delta: float) -> void:
 
 func _apply_remote_visual() -> void:
 	PawnNet.apply_remote_visual(self)
+	# #326: snelheid van andere spelers is lokaal zichtbaar - gloed op de naden plus een trail.
+	# Alleen op een neerzet-kopie: de eigen pawn en de autoriteit tekenen dit niet.
+	if is_local():
+		return
+	if _speed_tell == null:
+		_speed_tell = Node3D.new()
+		_speed_tell.name = "SpeedTell"
+		_speed_tell.set_script(load("res://scripts/speed_tell.gd"))
+		add_child(_speed_tell)
+	_speed_tell.tick(_obs_speed, global_position, get_physics_process_delta_time())
 
 
 func is_sliding() -> bool:
