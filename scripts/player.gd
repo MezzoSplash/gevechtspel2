@@ -358,6 +358,28 @@ var net_sent_ms: int:
 
 
 ## Bots are never "local" (no camera/input), even in offline 5v5.
+## #326: elke pawn behalve de eigen speler laat zien hoe snel hij gaat - de naden van zijn kristallen
+## lichaam lichten op en er hangt een korte trail achter. Ook bots op de host, want die gaan niet door
+## de remote-visual. Op een dedicated/headless server bouwen we niets.
+func _speed_tell_tick(delta: float) -> void:
+	if is_local():
+		return
+	if Game.display_headless() or DisplayServer.get_name() == "headless":
+		return
+	if _speed_tell == null:
+		_speed_tell = Node3D.new()
+		_speed_tell.name = "SpeedTell"
+		_speed_tell.set_script(load("res://scripts/speed_tell.gd"))
+		add_child(_speed_tell)
+	var spd: float = velocity.length() if is_multiplayer_authority() else _obs_speed
+	_speed_tell.call("tick", spd, global_position, delta, _crystal())
+
+
+func _crystal() -> CrystalBody:
+	var c := body_mesh.get_node_or_null("Crystal")
+	return c as CrystalBody
+
+
 func is_local() -> bool:
 	if is_bot:
 		return false
@@ -684,6 +706,7 @@ func spread_multiplier() -> float:
 ## Server simulates bots. Remote humans/bots on a client only apply visuals + footsteps.
 func _physics_process(delta: float) -> void:
 	_spawn_protect = maxf(_spawn_protect - delta, 0.0)
+	_speed_tell_tick(delta)
 	if Game._is_match_authority():
 		_tick_style_track(delta)
 		_check_kill_y()
@@ -851,16 +874,7 @@ func _smooth_remote(delta: float) -> void:
 
 func _apply_remote_visual() -> void:
 	PawnNet.apply_remote_visual(self)
-	# #326: snelheid van andere spelers is lokaal zichtbaar - gloed op de naden plus een trail.
-	# Alleen op een neerzet-kopie: de eigen pawn en de autoriteit tekenen dit niet.
-	if is_local():
-		return
-	if _speed_tell == null:
-		_speed_tell = Node3D.new()
-		_speed_tell.name = "SpeedTell"
-		_speed_tell.set_script(load("res://scripts/speed_tell.gd"))
-		add_child(_speed_tell)
-	_speed_tell.tick(_obs_speed, global_position, get_physics_process_delta_time())
+
 
 
 func is_sliding() -> bool:

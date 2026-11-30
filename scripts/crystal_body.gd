@@ -32,6 +32,8 @@ var reload_style: StringName = &"mag"
 var grapple_on := false
 var grapple_at := Vector3.ZERO
 var glow: StandardMaterial3D
+var _team_glow := Color(0.3, 0.5, 1.0) # de teamkleur van de naden, om naar ijs te mengen
+var _speed_level := 0.0
 var hands: CrystalHands
 var _torso: Node3D
 var _head: Node3D
@@ -83,10 +85,29 @@ static func mesh_part(parent: Node3D, id: StringName, mat: Material) -> MeshInst
 
 
 ## Team colour change: the seams/visor glow (the torso shares the pawn's body material).
+## #326: de naden lichten op als deze pawn snel gaat. Het eigen seam-materiaal (nek, middel,
+## vizier, enkels) wordt aangedreven, dus er komt geen extra mesh bij. De kleur verschuift naar ijs,
+## zodat een oranje pop niet blauw gaat gloeien en de teamkleuren leesbaar blijven.
+func set_speed_glow(v: float) -> void:
+	var level := clampf(v, 0.0, 1.0)
+	if is_equal_approx(level, _speed_level):
+		return
+	_speed_level = level
+	if glow == null:
+		return
+	var c: Color = _team_glow.lerp(CrystalStyle.ICE, level * 0.8)
+	glow.emission = c
+	glow.emission_energy_multiplier = 3.0 + level * 7.0
+	glow.albedo_color = c.lightened(0.15)
+
+
 func repaint(col: Color) -> void:
+	_team_glow = col
 	if glow:
-		glow.albedo_color = col.lightened(0.15)
-		glow.emission = col
+		# De snelheidsgloed (#326) blijft staan: alleen de teamkleur verandert.
+		var c: Color = _team_glow.lerp(CrystalStyle.ICE, _speed_level * 0.8)
+		glow.albedo_color = c.lightened(0.15)
+		glow.emission = c
 
 
 func _build(body: Node3D) -> void:
@@ -95,6 +116,7 @@ func _build(body: Node3D) -> void:
 	var team_mat := (_torso as MeshInstance3D).get_active_material(0) if _torso is MeshInstance3D else null
 	var col: Color = (team_mat as StandardMaterial3D).albedo_color if team_mat is StandardMaterial3D else Color(0.3, 0.5, 1.0)
 	glow = CrystalMesh.glow_material(col)
+	_team_glow = col
 	var shell := CrystalMesh.shell_material()
 	if _torso is MeshInstance3D:
 		(_torso as MeshInstance3D).mesh = CrystalMesh.part(&"torso")
