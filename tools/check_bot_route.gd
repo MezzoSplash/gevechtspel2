@@ -153,12 +153,13 @@ func _files() -> void:
 				kinds_ok = false
 				continue
 			var d := entry as Dictionary
-			if StringName(str(d.get("kind", ""))) != &"wallrun":
+			# Generated routes are wallruns; #150 adds hand-placed surf rides next to them.
+			if not BotRoutes.KINDS.has(StringName(str(d.get("kind", "")))):
 				kinds_ok = false
 			var pts = d.get("points", [])
 			if typeof(pts) != TYPE_ARRAY or (pts as Array).size() < 2:
 				points_ok = false
-		_ok(kinds_ok, "%s: every route is a wallrun" % m)
+		_ok(kinds_ok, "%s: every route has a known kind" % m)
 		_ok(points_ok, "%s: every route has at least two points" % m)
 
 

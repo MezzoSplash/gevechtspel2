@@ -113,6 +113,8 @@ var los_cache := true
 var style: BotStyle
 ## #270: the authored route being followed, if any - {"kind", "points"} plus a cursor. A route is a
 ## plan (a wallrun alley, a slide chain); it is dropped the moment it stops making progress.
+var _surf_cd := 0.0 # #150: BotHunt only rolls for a surf ride when this is out
+var _surf_lean := false # #150: BotSurf holds the strafe into the ramp while sinking
 var _hint: Dictionary = {}
 var _hint_i := 0
 var _hint_pos := Vector3.ZERO
@@ -139,6 +141,8 @@ var _force_repath := false
 const HINT_ARRIVE := 2.0
 const HINT_STALL := 0.6
 const HINT_STALL_DIST := 0.5
+const SURF_ROLL_CD := 8.0 # s between two looks at a surf ride (#150)
+const APPROACH_MAX := 14.0 # s to reach a surf route's start before giving it up
 const FLANK_ARRIVE := 3.0 # m: close enough to the ring point that standing there is standing still
 const FLANK_POINT_BLANK := 2.5
 const FLANK_TURN := PI * 0.5
@@ -248,6 +252,7 @@ func physics_tick(delta: float) -> void:
 		_move(delta)
 		return
 	_burst_pause = maxf(_burst_pause - delta, 0.0)
+	_surf_cd = maxf(_surf_cd - delta, 0.0)
 	_nade_cd = maxf(_nade_cd - delta, 0.0)
 	if not pawn.is_on_floor():
 		pawn.velocity.y += float(pawn.get_gravity().y) * delta
@@ -339,10 +344,12 @@ func _move(delta: float) -> void:
 		pawn.move_and_slide()
 		return
 	_tick_tricks(delta)
+	BotSurf.before_move(pawn, delta) # #150: the player's surf physics, which a bot's move used to skip
 	var pre := pawn.velocity
 	var was_floor := pawn.is_on_floor()
 	pawn.move_and_slide()
 	StepUp.try_step(pawn, pre, was_floor, delta)
+	BotSurf.after_move(pawn)
 
 
 ## The bot's keys for this tick. Sprint whenever it wants to move; crouch only for a slide or a dive.
@@ -529,7 +536,11 @@ func _on_wall_route() -> bool:
 
 func _reset_hunt() -> void:
 	_flank_wait = 0.0 # a new target has not yet earned a break-off shot
-	BotHunt.clear_hint(self) # a route to the old target says nothing about the new one
+	# A route to the old target says nothing about the new one. A surf ride is the exception (#150):
+	# bots re-pick targets far more often than a ride lasts, so it stays and BotHunt checks on every
+	# tick that it still leads towards whoever the bot is after now.
+	if StringName(_hint.get("kind", &"")) != &"surf":
+		BotHunt.clear_hint(self)
 	_drop_route()
 	_flank_flipped = false
 	_flank_angle = _flank_base

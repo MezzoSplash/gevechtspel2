@@ -101,6 +101,10 @@ static func pick(space: PhysicsDirectSpaceState3D, routes: Array, pos: Vector3, 
 		var start: Vector3 = pts[0]
 		if Vector2(start.x - pos.x, start.z - pos.z).length() > REACH:
 			continue
+		# #150/#270: on the same floor. A route on the deck above was picked from the street under it,
+		# and the bot then "arrived" at its points by flat distance while running underneath.
+		if absf(start.y - pos.y) > SAME_FLOOR:
+			continue
 		var end: Vector3 = pts[pts.size() - 1]
 		if flat_dist(end, goal) > here - 4.0:
 			continue # it does not bring us nearer: walking there normally is fine
@@ -109,6 +113,38 @@ static func pick(space: PhysicsDirectSpaceState3D, routes: Array, pos: Vector3, 
 			len += (pts[i] as Vector3).distance_to(pts[i - 1] as Vector3)
 		if len > best_len:
 			best_len = len
+			best = r
+	return best
+
+
+## #150: a surf route is worth a detour. Its start may be up to SURF_REACH away (the bot walks the navmesh
+## there first) when going there, riding it and walking on from its end is not much longer than the
+## straight way, and the ride ends nearer the goal. The nearest such start wins.
+const SURF_REACH := 30.0
+const SAME_FLOOR := 1.6 # m: a route start this far above or below is on another floor
+const ARRIVE_DY := 3.0 # m: a point counts as reached within this height (a wallrun or surf rides above it)
+const SURF_DETOUR := 1.35
+
+
+static func pick_surf(routes: Array, pos: Vector3, goal: Vector3) -> Dictionary:
+	var here := flat_dist(pos, goal)
+	var best := {}
+	var best_to := INF
+	for r in routes:
+		if StringName(r["kind"]) != &"surf":
+			continue
+		var pts: Array = r["points"]
+		var start: Vector3 = pts[0]
+		var end: Vector3 = pts[pts.size() - 1]
+		var to_start := flat_dist(pos, start)
+		if to_start > SURF_REACH or absf(start.y - pos.y) > 8.0:
+			continue
+		if flat_dist(end, goal) > here - 8.0:
+			continue
+		if to_start + flat_dist(end, goal) > here * SURF_DETOUR:
+			continue
+		if to_start < best_to:
+			best_to = to_start
 			best = r
 	return best
 
@@ -176,7 +212,10 @@ static func _validate_full(space: PhysicsDirectSpaceState3D, raw: Array, path: S
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty():
 				hits += 1
-			if hit.is_empty() or (hit.normal as Vector3).y < WALKABLE_NY:
+			# #150: a surf route starts on walkable floor and then runs on the ramp itself.
+			var ny := (hit.normal as Vector3).y if not hit.is_empty() else 0.0
+			var on_ramp := kind == &"surf" and p != pts[0] and ny >= Player.SURF_MIN_NORMAL_Y and ny < Player.SURF_MAX_NORMAL_Y
+			if hit.is_empty() or (ny < WALKABLE_NY and not on_ramp):
 				_warn(warn, "BotRoutes: %s: %s route has no walkable floor at %s" % [path, kind, p])
 				ok = false
 				break
