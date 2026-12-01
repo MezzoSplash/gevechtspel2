@@ -36,6 +36,9 @@ func _ready() -> void:
 	for shot in [["ffa_bot", Game.MODE_FFA, -3, "Bot 8"], ["ffa_you", Game.MODE_FFA, 1, "Gianni"], ["tdm", Game.MODE_TDM, 1, "Orange"]]:
 		Game.mode = shot[1]
 		hud._on_round_ended(shot[2], shot[3], {})
+		hud.show_death_report("Bot 12", 151, 3, 0, 0, 100, "revolver") # the playtest screen had one
+		hud.death_layer.visible = true
+		hud._process(0.016)
 		await get_tree().create_timer(0.4).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/winner_%s.png" % shot[0])
