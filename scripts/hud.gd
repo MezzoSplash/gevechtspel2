@@ -267,6 +267,7 @@ func _bb_escape(s: String) -> String:
 
 ## Leave to menu: drop streak/radar/death overlay from the old session.
 func reset_session() -> void:
+	set_round_end_calm(false)
 	if combo_meter:
 		combo_meter.reset()
 	_player = null
@@ -589,6 +590,34 @@ func _on_health(hp: float, max_hp: float) -> void:
 var _death_report: DeathReport
 
 
+## Playtest: the round end was too busy - a streak popup through the winner card, the death report and
+## RESPAWNING over the board, the weapon bar over the cards. While the round-end board is up, everything
+## that is about playing on goes see-through: only the clock, the winner card, the board and its cards
+## stay. Alpha, not visible, so each piece keeps its own show/hide logic and comes back as it was.
+var round_end_calm := false
+
+
+func set_round_end_calm(on: bool) -> void:
+	# While on, every frame: a death report or popup made during the round end is hidden too.
+	if on == round_end_calm and not on:
+		return
+	round_end_calm = on
+	for n in calm_nodes():
+		(n as CanvasItem).modulate.a = 0.0 if on else 1.0
+
+
+func calm_nodes() -> Array:
+	var out: Array = []
+	for path in ["Bottom", "StreakSlots", "Minimap", "KillFeed", "PresenceFeed", "Death"]:
+		var n := get_node_or_null(path)
+		if n:
+			out.append(n)
+	for n in [_standing, _notice_layer, _death_report, combo_meter, overlay]:
+		if n != null and is_instance_valid(n):
+			out.append(n)
+	return out
+
+
 func show_death_report(killer: String, taken: int, taken_hits: int, dealt: int, dealt_hits: int, killer_hp: int, weapon: String = "") -> void:
 	if _death_report == null:
 		_death_report = DeathReport.new()
@@ -751,6 +780,7 @@ func _process(delta: float) -> void:
 
 	board.local_peer_id = _local_peer_id
 	board.tick(delta, Input.is_key_pressed(KEY_TAB))
+	set_round_end_calm(board.round_end_timer > 0.0)
 
 	if _intermission_timer > 0.0:
 		_intermission_timer -= delta

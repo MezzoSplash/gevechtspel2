@@ -14,7 +14,8 @@ var local_peer_id := 0
 var winner: PanelContainer # round end: winner card on top of the board
 var style_king: Label # round end, under the team totals
 var round_card: Label # #324 round end, under the style king: this machine's own round
-var awards_card: Label # #324 round end, under the own card: the lobby awards
+var awards_card: Label = null # #324: no longer built; the awards sit in the style king card (playtest)
+var _king_line := "" # the style king line, so the awards can be added under it
 var stats := RoundStats.new() # #324: fed by the HUD, reset when a round's freeze starts
 var round_end_timer := 0.0
 var round_end_winner := ""
@@ -44,10 +45,9 @@ func refresh() -> void:
 	container.add_child(board)
 	if style_king:
 		container.move_child(style_king, board.get_index())
-	# #324: own card and awards right under the style king (or the board), in that order.
-	for c in [awards_card, round_card]:
-		if c:
-			container.move_child(c, board.get_index() + 1)
+	# #324: the own line right under the gold card (style king + awards), or under the board.
+	if round_card:
+		container.move_child(round_card, board.get_index() + 1)
 	if winner:
 		container.move_child(winner, 0)
 
@@ -187,27 +187,30 @@ func show_style_king() -> void:
 		container.add_child(style_king)
 	if king.is_empty():
 		style_king.visible = false
+		_king_line = ""
 		return
 	style_king.text = "STYLE KING  ·  %s  ·  %d STYLE" % [str(king.name).to_upper(), int(king.style)]
 	style_king.visible = true
+	_king_line = style_king.text
 
 
 func style_king_text() -> String:
 	return style_king.text if style_king and style_king.visible else ""
 
 
-## #324 round end, under the style king: this machine's own round (top speed, longest combo, best
-## trick, move counts) on an ice seam, and the lobby awards on a gold one (gold = trick rewards).
-## Both are hidden when there is nothing to show (a round without moves or trick kills).
+## #324 round end. Playtest: the end screen was too busy (three cards and a second line of move counts).
+## Now one gold card - the style king with the lobby awards under it (gold = trick rewards) - and one
+## ice line for this machine's own round. Either hides when it has nothing to say.
 func show_round_stats() -> void:
 	if round_card == null:
 		round_card = _stat_label("RoundCard", CrystalStyle.ICE)
-	if awards_card == null:
-		awards_card = _stat_label("AwardsCard", HudLayout.TRICK)
 	round_card.text = own_round_text()
 	round_card.visible = round_card.text != ""
-	awards_card.text = awards_text()
-	awards_card.visible = awards_card.text != ""
+	var aw := awards_text()
+	if style_king == null or aw == "":
+		return
+	style_king.text = (_king_line + "\n" + aw) if style_king.visible and _king_line != "" else aw
+	style_king.visible = true
 
 
 func own_round_text() -> String:
@@ -221,11 +224,7 @@ func own_round_text() -> String:
 		line.append("BEST TRICK +%d" % int(best.pts))
 	if line.is_empty():
 		return ""
-	var text := "YOUR ROUND  ·  " + "  ·  ".join(line)
-	var moves := stats.top_moves()
-	if not moves.is_empty():
-		text += "\n" + "   ".join(moves)
-	return text
+	return "YOUR ROUND  ·  " + "  ·  ".join(line)
 
 
 func awards_text() -> String:
@@ -240,9 +239,11 @@ func awards_text() -> String:
 
 func round_stats_text() -> String:
 	var parts: PackedStringArray = []
-	for c in [round_card, awards_card]:
-		if c and c.visible:
-			parts.append(c.text)
+	if round_card and round_card.visible:
+		parts.append(round_card.text)
+	var aw := awards_text()
+	if aw != "":
+		parts.append(aw)
 	return "\n".join(parts)
 
 

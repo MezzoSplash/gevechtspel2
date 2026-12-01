@@ -85,18 +85,19 @@ func _through_hud() -> void:
 	_ok(b.round_card != null and b.round_card.visible, "round end shows the own card")
 	_ok(own.contains("TOP SPEED 21.4") and own.contains("LONGEST COMBO 2 MOVES") and own.contains("BEST TRICK +300"),
 		"own card: speed, combo and best trick (%s)" % own.replace("\n", " / "))
-	_ok(own.contains("1 DIVE") and own.contains("1 WALLRUN"), "own card: move counts")
-	var aw := b.awards_card.text if b.awards_card else ""
-	_ok(aw.contains("BEST TRICK  ·  ME  ·  +300") and aw.contains("MOST TRICK KILLS  ·  ME  ·  2"), "awards name the player (%s)" % aw.replace("\n", " / "))
-	_ok(b.round_card.get_parent() == b.container and b.awards_card.get_index() == b.round_card.get_index() + 1,
-		"the cards live in the board, awards under the own card")
+	var aw: String = b.style_king.text if b.style_king else ""
+	_ok(aw.begins_with("STYLE KING") and aw.contains("BEST TRICK  ·  ME  ·  +300") and aw.contains("MOST TRICK KILLS  ·  ME  ·  2"),
+		"one gold card: the style king with the awards under it (%s)" % aw.replace("\n", " / "))
+	_ok(not own.contains("\n"), "the own round is one line, no move counts (playtest: too busy)")
+	_ok(b.round_card.get_parent() == b.container and b.round_card.get_index() == b.style_king.get_index() + 1,
+		"the own line sits right under the gold card")
 	b.refresh()
-	_ok(is_instance_valid(b.round_card) and is_instance_valid(b.awards_card), "a board refresh keeps the cards")
+	_ok(is_instance_valid(b.round_card) and is_instance_valid(b.style_king), "a board refresh keeps the cards")
 	b.tick(HudBoard.ROUND_END_SHOW + 0.1, false)
-	_ok(not b.round_card.visible and not b.awards_card.visible, "they hide with the other round-end cards")
+	_ok(not b.round_card.visible and not b.style_king.visible, "they hide with the other round-end cards")
 	hud._on_round_freeze(true)
 	hud._on_round_ended(1, "Me", {})
-	_ok(not b.round_card.visible and not b.awards_card.visible, "the next round starts clean: nothing to show, no cards")
+	_ok(not b.round_card.visible, "the next round starts clean: no own line")
 
 	hud.queue_free()
 	Game.scores.clear()
