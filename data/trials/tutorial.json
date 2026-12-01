@@ -54,6 +54,21 @@
           0.0,
           42.7,
           158.0
+        ],
+        [
+          0.0,
+          42.7,
+          166.0
+        ],
+        [
+          0.0,
+          42.7,
+          166.0
+        ],
+        [
+          0.0,
+          42.7,
+          175.0
         ]
       ],
       "steps": [
@@ -131,6 +146,30 @@
             "grapple"
           ],
           "tip": "aim at the block, pull"
+        },
+        {
+          "tech": "bomb",
+          "title": "BOMB",
+          "actions": [
+            "move_forward"
+          ],
+          "tip": "walk over it to pick it up"
+        },
+        {
+          "tech": "plant",
+          "title": "PLANT",
+          "actions": [
+            "interact"
+          ],
+          "tip": "hold it in the amber ring"
+        },
+        {
+          "tech": "defuse",
+          "title": "DEFUSE",
+          "actions": [
+            "interact"
+          ],
+          "tip": "hold it at the bomb"
         },
         {
           "tech": "sprint",

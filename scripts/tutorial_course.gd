@@ -28,7 +28,12 @@ const RISE := 6.16
 const RAMP_L := [88.0, 108.0, -1.0, -7.0, 1.0]
 const MID := -7.0 # tussenplatform z 108..113
 const RAMP_R := [113.0, 133.0, -11.0, -17.0, -1.0]
-const LOW2 := -17.5 # de vloer na de surf (grapple en finish)
+const LOW2 := -17.5 # de vloer na de surf (grapple, Defuse en finish)
+## Defuse-les (#429, deel 2): de bom ligt op BOMB_Z, de site is een amberkleurige ring op SITE_Z.
+const BOMB_Z := 158.0
+const SITE_Z := 166.0
+const SITE_R := 2.5
+const END_Z := 178.0
 
 ## Neutraal, geen teamkleur: de baan mag niet als team blauw of oranje lezen. Obstakels en doelen
 ## krijgen de hazard-amber van de maps (DefuseProps.SITE_COLOR), net als de sites in Defuse.
@@ -127,18 +132,29 @@ func _build() -> void:
 	anchor.use_collision = true
 	add_child(anchor)
 	_meshes += 1
-	_block(Vector3(-HALF, 0, 150), Vector3(HALF, 0, 162), LOW2, floor_mat)
+	_block(Vector3(-HALF, 0, 150), Vector3(HALF, 0, END_Z), LOW2, floor_mat)
+	# Defuse: de site als vlakke amberkleurige ring op de vloer, zoals de sites in de maps
+	var site := CSGTorus3D.new()
+	site.inner_radius = SITE_R - 0.25
+	site.outer_radius = SITE_R
+	site.ring_sides = 4
+	site.sides = 40
+	site.position = Vector3(0, BASIS + LOW2 + 0.03, SITE_Z)
+	site.scale = Vector3(1.0, 0.15, 1.0)
+	site.material = _mat(MAT_GATE, 0.5, 0.8)
+	add_child(site)
+	_meshes += 1
 	# buitenrails: je valt niet naast de baan. Na de surf zijn ze laag: na de finish spring je eroverheen
 	# (of van het eind af) en land je vrij in Townhouses (TutorialRun.free_roam).
 	for x in [-RAIL_X, RAIL_X]:
 		_wall(x, 0.0, RAMP_L[0], LOW - 4.0, SURF_TOP + 4.0, rail_mat)
 		_wall(x, RAMP_L[0], RAMP_R[1], LOW2 - 4.0, SURF_TOP + 4.0, rail_mat)
-		_wall(x, RAMP_R[1], 162.0, LOW2 - 1.0, LOW2 + 1.1, rail_mat)
+		_wall(x, RAMP_R[1], END_Z, LOW2 - 1.0, LOW2 + 1.1, rail_mat)
 	# eindring, puur beeld
 	var ring := CSGTorus3D.new()
 	ring.inner_radius = 1.1
 	ring.outer_radius = 1.35
-	ring.position = Vector3(0, BASIS + LOW2 + 1.2, 158.0)
+	ring.position = Vector3(0, BASIS + LOW2 + 1.2, 175.0)
 	ring.material = _mat(MAT_HINT, 0.4, 0.9)
 	add_child(ring)
 	_meshes += 1
