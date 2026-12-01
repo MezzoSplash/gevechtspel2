@@ -41,7 +41,7 @@
       "t": 40
     },
     {
-      "hash": 2691339158,
+      "hash": 1395986096,
       "t": 45
     }
   ],
@@ -75,7 +75,7 @@
         "style": "flanker"
       },
       "-4": {
-        "ammo": 2,
+        "ammo": 1,
         "dist": 18.0,
         "max_s": 0.8,
         "rc": false,
@@ -89,7 +89,7 @@
         "max_s": 0.5,
         "rc": false,
         "spd": 6.2,
-        "state": "FIGHT",
+        "state": "HUNT_FLANK",
         "style": "aggressive"
       }
     },
@@ -132,9 +132,9 @@
   },
   "seed": 1234,
   "stance_pct": {
-    "dive": 2.1,
+    "dive": 2.0,
     "plain": 0.4,
-    "roll": 2.7,
+    "roll": 2.5,
     "slide": 2.4
   },
   "teams": [
