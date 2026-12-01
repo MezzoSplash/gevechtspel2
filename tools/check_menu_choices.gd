@@ -25,6 +25,19 @@ func _check_behaviour() -> void:
 	get_tree().root.add_child.call_deferred(main)
 	await get_tree().create_timer(1.0).timeout
 	var menu = main.get_node("CanvasLayer/Menu")
+	# Playtest: the small captions on the home buttons ran into the titles, and the first-start
+	# tutorial offer lay over the buttons. No captions; the offer stays clear of every button.
+	var home_buttons: Array = []
+	for b in menu.get_node("Center/Home").get_children():
+		if b is Button and b.visible:
+			home_buttons.append(b)
+	_ok(home_buttons.size() >= 6 and home_buttons.all(func(b): return b.get_node_or_null("Hint") == null), "home buttons carry no small caption")
+	var offer := menu.get_node_or_null("TutorialOffer") as Control
+	if offer and offer.visible:
+		var clear := true
+		for b in home_buttons:
+			clear = clear and not offer.get_global_rect().intersects((b as Control).get_global_rect())
+		_ok(clear, "the tutorial offer covers no home button (%s)" % offer.get_global_rect())
 	menu.show_screen("solo")
 	await get_tree().process_frame
 	await get_tree().process_frame
