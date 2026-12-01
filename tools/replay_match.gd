@@ -31,6 +31,7 @@ const IDLE_RANGE := 30.0
 const IDLE_ACT_TICKS := 60 # 1 s: a shot, grenade, stab or slide this recent still counts as acting
 var _idle: Dictionary = {}
 var _dummy: Player = null # peer -> {max, state, style, streak, last_act, ammo, nades, melee}
+var _foreign_maps: Array = [] # #417: map scenes other than the target that entered the tree
 
 
 func _box(pos: Vector3, size: Vector3) -> void:
@@ -68,6 +69,17 @@ func _ready() -> void:
 	get_tree().node_added.connect(func(n: Node) -> void:
 		if n is NavigationRegion3D:
 			NavigationServer3D.region_set_use_async_iterations((n as NavigationRegion3D).get_rid(), false))
+	# #417: main loads the menu's last map first (Townhouses by default) and swaps to the target later.
+	# Those bodies came and went in the same physics space before the match, so a geometry change in
+	# Townhouses changed the replay of Skyline. Start on the target map, and fail if another map loads.
+	Game.last_map = map_id
+	var target_scene := str(Maps.info(map_id).scene)
+	var map_scenes: Array = []
+	for m in MAPS:
+		map_scenes.append(str(Maps.info(StringName(m)).scene))
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n.scene_file_path != "" and n.scene_file_path != target_scene and map_scenes.has(n.scene_file_path):
+			_foreign_maps.append(n.scene_file_path))
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await get_tree().create_timer(1.0).timeout
@@ -129,6 +141,10 @@ func _ready() -> void:
 			_face_nearest(_dummy)
 	var summary := _summary(map_id, seed_v, ticks)
 	Game.kill_feed.disconnect(_on_kill)
+	if not _foreign_maps.is_empty():
+		print("REPLAY CHECK FAIL: another map was loaded before or during the %s match (%s), #417" % [map_id, str(_foreign_maps)])
+		get_tree().quit(1)
+		return
 	var code := _compare(map_id, summary, update)
 	get_tree().quit(code)
 
