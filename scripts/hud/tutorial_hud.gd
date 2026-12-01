@@ -145,6 +145,11 @@ func _process(_delta: float) -> void:
 	if _run == null or not is_instance_valid(_run):
 		return
 	_clock.text = Trials.format_ms(_run.run_ms)
+	# Plant/defuse: de naad van de kaart loopt vol terwijl je X vasthoudt.
+	if _run.has_method("act_progress"):
+		var p: float = _run.act_progress()
+		if p > 0.0:
+			_card.seam_lit = p
 	var hint := _controls_hint()
 	if _hint.text != hint:
 		_hint.text = hint

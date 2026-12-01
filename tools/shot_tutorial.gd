@@ -9,7 +9,8 @@ const SHOTS := [
 	{"name": "wallrun", "eye": Vector3(-3.0, 0.2, 44.0), "look": Vector3(3.0, -0.5, 60.0), "step": 4},
 	{"name": "surf_left", "eye": Vector3(-1.5, 5.0, 85.0), "look": Vector3(2.5, -1.0, 100.0), "step": 6},
 	{"name": "surf_right", "eye": Vector3(1.5, -4.5, 110.0), "look": Vector3(-2.5, -12.0, 125.0), "step": 7},
-	{"name": "finish", "eye": Vector3(4.0, -14.5, 136.0), "look": Vector3(0.0, -16.0, 158.0), "step": 9},
+	{"name": "plant", "eye": Vector3(3.5, -15.3, 157.0), "look": Vector3(0.0, -17.5, 166.0), "step": 10},
+	{"name": "finish", "eye": Vector3(4.0, -14.5, 136.0), "look": Vector3(0.0, -16.0, 175.0), "step": 12},
 ]
 
 

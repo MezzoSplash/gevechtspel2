@@ -46,13 +46,13 @@ func _test_data() -> void:
 	if lines.is_empty():
 		return
 	var line: Dictionary = lines[0]
-	_ok((line["checkpoints"] as Array).size() == 10, "tien checkpoints (%d)" % (line["checkpoints"] as Array).size())
+	_ok((line["checkpoints"] as Array).size() == 13, "dertien checkpoints (%d)" % (line["checkpoints"] as Array).size())
 	var steps: Array = line.get("steps", [])
-	_ok(steps.size() == 10, "tien stappen (%d)" % steps.size())
+	_ok(steps.size() == 13, "dertien stappen (%d)" % steps.size())
 	var techs: Array = []
 	for s in steps:
 		techs.append(Tutorial.tech_of(s))
-	var want := ["start", "sprint", "slide", "dive+roll", "wallrun", "walljump", "surf_left", "surf_right", "grapple", "sprint"]
+	var want := ["start", "sprint", "slide", "dive+roll", "wallrun", "walljump", "surf_left", "surf_right", "grapple", "bomb", "plant", "defuse", "sprint"]
 	_ok(techs == want, "de technieken staan in de afgesproken orde (%s)" % str(techs))
 	for s in steps:
 		_ok(String(s.get("title", "")) != "", "stap %s heeft een titel" % Tutorial.tech_of(s))
@@ -214,27 +214,60 @@ func _test_gate() -> void:
 	await _stand(run, pawn, 8, 2.0)
 	_ok(run.next_cp == 9, "met een grapple telt checkpoint 8")
 
-	# 9. finish: eerst stilstaan, dan pas sprinten
+	# 9-11. Defuse (the HUD no longer explains it, so the lesson does): pick up, plant in the ring with
+	# Interact held, defuse at the bomb with Interact held. Same times as a real round.
+	await _stand(run, pawn, 9, 0.0)
+	_ok(run.next_cp == 9 or run.bomb_state == run.Bomb.CARRIED, "standing on the bomb picks it up")
+	await _stand(run, pawn, 9, 0.0)
+	_ok(run.next_cp == 10 and run.bomb_state == run.Bomb.CARRIED, "with the bomb picked up checkpoint 9 counts")
+	pawn.global_position = run.site_center() + Vector3(0, 1.1, 0)
+	pawn.velocity = Vector3.ZERO
+	run._tick_bomb(Defuse.PLANT_TIME + 0.2)
+	_ok(run.bomb_state == run.Bomb.CARRIED, "standing in the ring without Interact plants nothing")
+	run.test_hold = true
+	run._tick_bomb(Defuse.PLANT_TIME * 0.5)
+	_ok(run.act_progress() > 0.4 and run.act_progress() < 0.6, "holding Interact fills the plant bar (%.2f)" % run.act_progress())
+	pawn.velocity = Vector3(0, 0, 6.0)
+	run._tick_bomb(0.1)
+	_ok(run.act_progress() == 0.0, "moving starts the plant over")
+	pawn.velocity = Vector3.ZERO
+	run._tick_bomb(Defuse.PLANT_TIME + 0.1)
+	_ok(run.bomb_state == run.Bomb.PLANTED, "%.0f s of Interact in the ring plants the bomb" % Defuse.PLANT_TIME)
+	run._tick_bomb(Defuse.DEFUSE_TIME + 0.1)
+	_ok(run.bomb_state == run.Bomb.PLANTED, "the defuse waits for its own step")
+	await _stand(run, pawn, 10, 0.0)
+	_ok(run.next_cp == 11, "with the bomb planted checkpoint 10 counts")
+	run._tick_bomb(Defuse.DEFUSE_TIME + 0.1)
+	_ok(run.bomb_state == run.Bomb.DEFUSED, "%.0f s of Interact at the bomb defuses it" % Defuse.DEFUSE_TIME)
+	await _stand(run, pawn, 11, 0.0)
+	_ok(run.next_cp == 12, "with the bomb defused checkpoint 11 counts")
+	run.test_hold = false
+	var plant_prompt: String = Tutorial.prompt(Game, run.steps[10])
+	_ok(plant_prompt.contains(Game.binding_text("interact")), "PLANT names the Interact key (%s)" % plant_prompt)
+
+	# 12. finish: eerst stilstaan, dan pas sprinten
 	pawn.velocity = Vector3(0, 0, 2.0)
 	run._seen.clear()
-	await _stand(run, pawn, 9, 2.0)
+	await _stand(run, pawn, 12, 2.0)
 	_ok(not run.finished_run, "het laatste checkpoint telt pas met een sprint")
 	pawn.velocity = Vector3(0, 0, Player.SPRINT_SPEED)
-	await _stand(run, pawn, 9, 2.0)
+	await _stand(run, pawn, 12, 2.0)
 	_ok(run.finished_run, "na de laatste stap is de run klaar")
+	_ok(Tutorial.seen(), "de les staat op gezien na het halen")
+	Tutorial.reset_seen()
+	_ok(not Tutorial.seen(), "reset_seen zet de vlag weer uit")
+
 	# Playtest: after the lesson you jump off the course into Townhouses and roam free; R brings you back.
 	pawn.global_position = Vector3(0, run.FALL_Y - 1.0, 160.0)
 	run._physics_process(1.0 / 60.0)
 	_ok(run.free_roam and pawn.global_position.distance_to(run.FREE_ROAM_DROP) < 0.5, "jumping off after the finish drops you into the map (free roam)")
 	run.restart()
 	_ok(not run.free_roam and run.next_cp == 1, "restart from free roam goes back to the lesson")
-	_ok(Tutorial.seen(), "de les staat op gezien na het halen")
-	Tutorial.reset_seen()
-	_ok(not Tutorial.seen(), "reset_seen zet de vlag weer uit")
+	_ok(run.bomb_state == run.Bomb.LYING, "and the bomb lies on the course again")
 
 	# Overslaan kan niet: staan bij het laatste checkpoint terwijl stap 1 nog moet, doet niets.
 	run.restart()
-	await _stand(run, pawn, 9, 2.0)
+	await _stand(run, pawn, 12, 2.0)
 	_ok(run.next_cp == 1, "een checkpoint verderop overslaan kan niet (next_cp %d)" % run.next_cp)
 
 
