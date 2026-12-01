@@ -146,6 +146,8 @@ static func try_jump_ledge(b: BotBrain, wish: Vector3) -> bool:
 
 ## Steer the pawn along the path (or straight at `dest` when the navmesh has nothing useful).
 static func steer_to(b: BotBrain, dest: Vector3, speed: float, delta: float, use_nav: bool = true) -> void:
+	if BotSurf.steer(b, delta): # #150: on a ramp the bot rides it like a player, not walks at the dest
+		return
 	var dir := Vector3.ZERO
 	if use_nav and b.agent and not b.agent.is_navigation_finished():
 		var next := b.agent.get_next_path_position()

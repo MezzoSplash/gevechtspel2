@@ -113,6 +113,7 @@ var los_cache := true
 var style: BotStyle
 ## #270: the authored route being followed, if any - {"kind", "points"} plus a cursor. A route is a
 ## plan (a wallrun alley, a slide chain); it is dropped the moment it stops making progress.
+var _surf_lean := false # #150: BotSurf holds the strafe into the ramp while sinking
 var _hint: Dictionary = {}
 var _hint_i := 0
 var _hint_pos := Vector3.ZERO
@@ -339,10 +340,12 @@ func _move(delta: float) -> void:
 		pawn.move_and_slide()
 		return
 	_tick_tricks(delta)
+	BotSurf.before_move(pawn, delta) # #150: the player's surf physics, which a bot's move used to skip
 	var pre := pawn.velocity
 	var was_floor := pawn.is_on_floor()
 	pawn.move_and_slide()
 	StepUp.try_step(pawn, pre, was_floor, delta)
+	BotSurf.after_move(pawn)
 
 
 ## The bot's keys for this tick. Sprint whenever it wants to move; crouch only for a slide or a dive.
