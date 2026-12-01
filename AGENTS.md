@@ -24,24 +24,6 @@ Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, De
 - No-scoping stays viable. Do not nerf it.
 - Characters are B1: abstract, non-gendered crystal bodies with floating hands and feet (`scripts/crystal_*.gd`, poses in `scripts/body_pose.gd`). Every new move needs a pose; wall run, crouch and dive must keep working.
 
-## UI rules
-
-Gianni's rules for every menu, HUD and overlay. Do not:
-
-- use Inter, Instrument Serif, Geist or any monospace font
-- use em dashes, in UI text or in strings a player can see
-- add pills
-- add borders all over the place
-- animate UI
-- create complex line art
-- add micro text below UI components
-- use more than the Regular and Bold cuts
-- use more than 4 type sizes
-- use more than 2 colors and 3 shades
-- use dividers
-
-New UI follows these from the start. When you touch existing UI that breaks them, bring that piece in line or say in the PR which rule it still breaks and why.
-
 ## Feel rules
 
 - TTK target ~0.4–0.8s on body. Headshots matter.
