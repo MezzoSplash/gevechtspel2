@@ -2,6 +2,20 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.6.7** — Defuse, een tutorial die je de movement leert, en een eindscherm met je eigen cijfers.
+
+Er is een nieuwe modus: **Defuse**. Twee teams, één bom. De aanvallers pakken de bom op, kiezen een site en planten hem; de verdedigers houden de sites en ontmantelen wat er ligt. De ontploffing is groot genoeg om te voelen, en de tekst in beeld is teruggebracht tot wat je op dat moment moet weten.
+
+Nieuw is ook de **tutorial**, onder Singleplayer en één keer aangeboden bij de eerste start. Eén techniek per stap — sprint, slide, dive met een rol, wallrun, wall jump, surf, grapple — en een checkpoint telt pas als je de techniek echt deed. De prompt toont je eigen toetsen, dus als je herbindt leest hij mee. Aan het eind leer je in twee schermen hoe Defuse werkt, en daarna mag je vrij rondlopen om te oefenen.
+
+Aan het eind van een ronde zie je nu je **eigen kaart**: top speed, je langste combo met de tricknamen, je beste trick en hoeveel wallruns, surfs, duiks en rolls je deed. De lobby krijgt daarnaast drie awards.
+
+De **HUD-speedlines** komen van Sqorchtech (PR #420) en kregen het ijsaccent van de HUD; spelers die hard gaan lichten op met een gloed langs de naden van hun kristallen lichaam en laten een korte trail achter, zodat je van verre ziet wie er op snelheid is.
+
+**Trials** is nagelopen: de lijnen kloppen weer, de klok telt eerlijk en je ziet tussentijden. De toetsen zijn herbindbaar geworden — `R` opnieuw en `N` volgende lijn — en `T` is weer chat. De killstreak-keuze wisselt nu bij gelijke kosten en laat zich op de HUD zien, de rondecountdown staat boven het richtkruis, en de grachtenrij is uit het surfdak van Townhouses gehaald zodat de surfroute weer vrij ligt. Het hoofdmenu is opgeschoond.
+
+**Let op: iedereen moet updaten.** Het protocol gaat van 0.5.23 naar 0.5.24: Defuse heeft een nieuwe modus, nieuwe rondes en de bom op de lijn, en de tutorial gebruikt de nieuwe instellingen. Een 0.6.6-client wordt daarom geweigerd in plaats van een modus te zien die hij niet kan spelen.
+
 **v0.6.6** — Townhouses heeft nu echte grachtenpanden.
 
 De kade langs het water was een rechte baksteenmuur met een paar ramen erop. Nu staat er een rij losse Amsterdamse panden: elk met zijn eigen breedte, hoogte, gevelkleur en geveltop — trap-, hals-, klok- of lijstgevel — met zadeldaken, kroonlijsten, deuren met stoepjes, keldergangen en hijsbalken. De ramen zijn hoog en smal, met witte kozijnen, middenstijl en tussenlat; een deel brandt 's avonds warm.

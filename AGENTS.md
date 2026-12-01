@@ -244,6 +244,15 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   ~1620 lines. Checks: 19 checks on hits, deaths, pickups, killcam, speed FX and movement; the movement
   trace (`tools/probe_move_trace`) still matches main byte for byte; `check_death_report -- --net` against
   a local 8-bot server, no script errors on either side. No behaviour or protocol change.
+- v0.6.7 (released): Defuse (#435, #436, #441) - a new mode with a planted bomb, its own rounds and
+  a bigger blast; the movement tutorial (#429, #439, #442, #443, #444) as a Trials line with one
+  technique per step, real bindings in the prompt, surf ramps left and right, a short Defuse lesson
+  and free roam at the end; the round card and lobby awards (#424); the Sqorchtech speed-lines
+  shader (#422) with the HUD ice accent (#438); speed glow and trail on fast players (#433, #437);
+  Trials line, clock and split fixes with rebindable R/N (#440); equal-cost killstreak picks that
+  swap and show on the HUD, the round countdown above the crosshair, and the canal row taken out of
+  the Townhouses surf roof (#442); the menu cleaned up (#447). `NET_VERSION` moved to 0.5.24: a 0.6.6
+  client is refused and everyone must update.
 - v0.6.6 (released): Townhouses v3 - the canal row of Amsterdam houses (#416) with its scene-node
   fix (#418), and the whole canal bank plus the alley dressed as facades in the same style (#419).
   A row is a single set of three MultiMeshes (stone, trim, glass), so it costs about +9 draw calls.
