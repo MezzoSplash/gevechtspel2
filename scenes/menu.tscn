@@ -81,7 +81,7 @@ text = "5V5 ARENA  ·  SURF  ·  WALLRUN  ·  DIVE"
 layout_mode = 2
 theme_type_variation = &"HintLabel"
 theme_override_font_sizes/font_size = 15
-text = "Singleplayer, LAN, or settings."
+text = ""
 autowrap_mode = 3
 
 [node name="SoloButton" type="Button" parent="Center/Home"]

@@ -45,11 +45,18 @@ const HINT_GRID := "←↑↓→  Navigate      Enter / A  Select      Esc / B  
 
 ## #429: de eenmalige aanbieding. Overslaan mag en wordt onthouden in user://tutorial.cfg.
 func _offer_tutorial() -> void:
+	# On the right half of the screen, beside the menu column: centred it lay over Trials, Tutorial
+	# and Multiplayer (playtest).
 	var panel := Control.new()
 	panel.name = "TutorialOffer"
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(520, 200)
-	panel.position = Vector2(-260, -100)
+	panel.anchor_left = 0.66
+	panel.anchor_right = 0.66
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -260
+	panel.offset_right = 260
+	panel.offset_top = -100
+	panel.offset_bottom = 100
 	var card_box := CrystalStyle.new()
 	card_box.fill = Color(0.05, 0.07, 0.10, 0.92)
 	card_box.seam_side = CrystalStyle.Side.BOTTOM
@@ -100,7 +107,7 @@ func _offer_tutorial() -> void:
 	later.pressed.connect(func() -> void:
 		Tutorial.mark_seen() # niet meer spontaan aanbieden
 		panel.visible = false)
-	$Center.add_child(panel)
+	add_child(panel)
 
 
 func _ready() -> void:
@@ -213,14 +220,14 @@ func _crystal_home() -> void:
 	streak_btn.pressed.connect(func() -> void: show_screen("streaks"))
 	var buttons := [$Center/Home/SoloButton, $Center/Home/MpButton, $Center/Home/ClassesButton,
 		streak_btn, $Center/Home/SettingsButton, $Center/Home/QuitButton]
-	var hints := ["PLAY AGAINST BOTS", "HOST  ·  JOIN  ·  LAN", "LOADOUTS", "3 KILLS  ·  5 KILLS  ·  7 KILLS", "", ""]
+	# Playtest: the small caption on the right of each button ran into the title (KILLSTREAKS over
+	# "3 KILLS · 5 KILLS · 7 KILLS") and only repeated what the button says. The buttons carry their
+	# title only.
 	for i in buttons.size():
 		(buttons[i] as Button).custom_minimum_size.y = 60 if i == 0 else 54
-		if hints[i] != "":
-			CrystalUi.button_hint(buttons[i], hints[i])
 	CrystalUi.stagger(buttons, [560, 500, 440, 430, 410, 340])
 	CrystalUi.seam_color($Center/Home/QuitButton, CrystalUi.DANGER)
-	# Status (connection errors, "Singleplayer, LAN, or settings.") under the buttons, not inside
+	# Status (connection errors; empty when there is nothing to say) under the buttons, not inside
 	# the hero block.
 	home.move_child(status_label, home.get_child_count() - 1)
 	CrystalUi.footer($Footer)
