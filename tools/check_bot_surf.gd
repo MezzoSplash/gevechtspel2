@@ -41,6 +41,9 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	for sign in [1.0, -1.0]:
 		await _ride(sign)
+	_routes_file()
+	for r in _surf_routes():
+		await _route(r)
 	print("BOT SURF CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAIL", fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -72,8 +75,6 @@ func _ride(sign: float) -> void:
 		await get_tree().physics_frame
 		if bot.is_surfing():
 			ride += dt
-		if OS.has_environment("RIDE_TRACE") and f % 6 == 0 and sign > 0.0:
-			print("    bot t=%.2f pos=%s vel=%s surf=%s floor=%s lean=%s state=%s" % [f * dt, bot.global_position.snapped(Vector3.ONE * 0.1), bot.velocity.snapped(Vector3.ONE * 0.1), bot.is_surfing(), bot.is_on_floor(), brain._surf_lean, brain.state])
 		top = maxf(top, Vector2(bot.velocity.x, bot.velocity.z).length())
 		landed = landed + 1 if bot.is_on_floor() else 0
 		if landed > 20 and f > 30:
@@ -83,6 +84,69 @@ func _ride(sign: float) -> void:
 	_ok(ride >= MIN_RIDE and end.z * sign <= REACH_Z and top >= STRIP_SPEED,
 		"%s roof ride: the bot surfs %.1f s, ends at z %.1f, top %.1f m/s (player bar: %.1f s, z <= %.0f, %.1f m/s)" % [
 			team, ride, end.z * sign, top, MIN_RIDE, REACH_Z, STRIP_SPEED])
+	bot.queue_free()
+	enemy.queue_free()
+	await get_tree().physics_frame
+
+
+## Townhouses ships its two roof rides as surf routes, and the loader keeps them: the first point is
+## walkable deck, the rest lie on the ramp (a surf slope, which a wallrun route may never have).
+func _routes_file() -> void:
+	var space := get_viewport().world_3d.direct_space_state
+	var all := BotRoutes.from_file(space, "res://data/bot_routes/townhouses.json")
+	var surf := all.filter(func(r: Dictionary) -> bool: return StringName(r["kind"]) == &"surf")
+	_ok(surf.size() == 2, "the loader keeps both Townhouses surf routes (%d)" % surf.size())
+	# Same floor (#150/#270): a route that starts on the deck is not picked from the street under it.
+	var deck_start: Vector3 = surf[0]["points"][0] if not surf.is_empty() else Vector3.ZERO
+	var under := Vector3(deck_start.x, 0.0, deck_start.z)
+	var far_goal := Vector3(deck_start.x, 0.0, deck_start.z - 60.0 * signf(deck_start.z))
+	_ok(BotRoutes.pick(space, surf, under, far_goal).is_empty(), "a route on the deck is not picked from the street below it")
+	_ok(not BotRoutes.pick(space, surf, deck_start + Vector3(0, 0.2, 0), far_goal).is_empty(), "but it is from the deck")
+	_ok(not BotRoutes.pick_surf(surf, deck_start + Vector3(-8.0 * signf(deck_start.x) * -1.0, 0.2, 0), far_goal).is_empty(),
+		"and a hunt a few metres away walks to it for the ride")
+
+
+func _surf_routes() -> Array:
+	var space := get_viewport().world_3d.direct_space_state
+	return BotRoutes.from_file(space, "res://data/bot_routes/townhouses.json").filter(
+		func(r: Dictionary) -> bool: return StringName(r["kind"]) == &"surf")
+
+
+## The whole ride from the deck: the bot runs to the edge, jumps onto the ramp's low edge, holds on
+## and surfs it down. Routes are pinned on the brain, as in check_bot_route.
+func _route(r: Dictionary) -> void:
+	var pts: Array = r["points"]
+	var start: Vector3 = pts[0]
+	var dir := signf(start.z)
+	var bot := _pawn(start + Vector3(0, 0.3, 0))
+	var enemy := _pawn(Vector3(0.0, 0.5, -44.0 * dir))
+	enemy.weapon.ammo = 0
+	var brain := BotBrain.new()
+	brain.setup(bot, null)
+	for i in 4:
+		await get_tree().physics_frame
+	bot.weapon.equip_loadout(0)
+	bot.global_position = start + Vector3(0, 0.3, 0)
+	bot.velocity = Vector3.ZERO
+	brain._target = enemy
+	brain._retarget_t = 1.0
+	brain._hint = r.duplicate(true)
+	brain._hint_i = 1
+	brain._hint_pos = bot.global_position
+	brain._hint_t = 0.0
+	var dt := 1.0 / 60.0
+	var ride := 0.0
+	var best_z := start.z * dir
+	for f in 420:
+		bot.hp = Player.MAX_HP
+		enemy.hp = Player.MAX_HP
+		brain.physics_tick(dt)
+		await get_tree().physics_frame
+		if bot.is_surfing():
+			ride += dt
+		best_z = minf(best_z, bot.global_position.z * dir)
+	var side := "blue" if dir > 0.0 else "orange"
+	_ok(ride >= 1.5 and best_z <= 0.0, "%s surf route from the deck: %.1f s on the ramp, down to z %.1f (needs 1.5 s and z <= 0)" % [side, ride, best_z])
 	bot.queue_free()
 	enemy.queue_free()
 	await get_tree().physics_frame

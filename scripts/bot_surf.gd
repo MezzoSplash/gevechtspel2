@@ -11,6 +11,9 @@ extends RefCounted
 ## so a bot has no surf a player could not have.
 const SINK_HOLD := 3.0 # m/s down: lean into the face (check_townhouses.SINK_HOLD)
 const SINK_LET_GO := SINK_HOLD * 0.3
+## Sliding off: moving away from the face faster than this. A player who lands near a ramp's low edge
+## holds the strafe straight away, or the slope pushes them off before they ever start sinking.
+const SLIP_OFF := 1.0 # m/s
 
 
 ## Before move_and_slide: the ramp memory runs out, and on a ramp the velocity is clipped to its plane.
@@ -41,7 +44,8 @@ static func steer(b: BotBrain, delta: float) -> bool:
 	if into.length() < 0.05:
 		return false
 	into = into.normalized()
-	if p.velocity.y < -SINK_HOLD:
+	var away := Vector3(p.velocity.x, 0.0, p.velocity.z).dot(-into)
+	if p.velocity.y < -SINK_HOLD or away > SLIP_OFF:
 		b._surf_lean = true
 	elif p.velocity.y > -SINK_LET_GO:
 		b._surf_lean = false

@@ -14,10 +14,19 @@ static func try_pick_hint(b: BotBrain, enemy: Player) -> void:
 	if routes.is_empty():
 		return
 	var h := BotRoutes.pick(space, routes, b.pawn.global_position, b._goal_pos(enemy))
+	var start_i := 1
+	if h.is_empty() and b._surf_cd <= 0.0:
+		# #150: a ride worth walking to. The difficulty's trick chance decides, once per SURF_ROLL_CD.
+		h = BotRoutes.pick_surf(routes, b.pawn.global_position, b._goal_pos(enemy))
+		if not h.is_empty():
+			b._surf_cd = BotBrain.SURF_ROLL_CD
+			if b.rng.randf() >= float(Game.bot_profile().trick):
+				return
+			start_i = 0 # walk the navmesh to the start first
 	if h.is_empty():
 		return
 	b._hint = h.duplicate(true)
-	b._hint_i = 1
+	b._hint_i = start_i
 	b._hint_pos = b.pawn.global_position
 	b._hint_t = 0.0
 	b._hint_pressed = false
@@ -32,7 +41,11 @@ static func follow_hint(b: BotBrain, enemy: Player, delta: float) -> void:
 		clear_hint(b)
 		return
 	var dest: Vector3 = pts[b._hint_i]
-	if Vector2(dest.x - b.pawn.global_position.x, dest.z - b.pawn.global_position.z).length() < BotBrain.HINT_ARRIVE:
+	if b._hint_i == 0:
+		approach(b, enemy, dest, delta)
+		return
+	if Vector2(dest.x - b.pawn.global_position.x, dest.z - b.pawn.global_position.z).length() < BotBrain.HINT_ARRIVE \
+			and absf(dest.y - b.pawn.global_position.y) < BotRoutes.ARRIVE_DY:
 		b._hint_i += 1
 		b._hint_pos = b.pawn.global_position
 		b._hint_t = 0.0
@@ -57,6 +70,20 @@ static func follow_hint(b: BotBrain, enemy: Player, delta: float) -> void:
 		b._hint_pressed = true
 		b._crouch_press = true
 		b._crouch_hold = BotBrain.BOT_SLIDE_HOLD
+	# #150: a surf route's first ramp point is up on the ramp, past the deck's edge: jump onto it once,
+	# the way a player does (walking into the ramp's end face just stalls).
+	if (StringName(b._hint.get("kind", &"")) == &"surf" and b._hint_i >= 2 and not b._hint_pressed
+			and b.pawn.is_on_floor()):
+		b._hint_pressed = true
+		b.pawn.velocity.y = Player.JUMP_SPEED
+		# Aimed, like a player's jump: all the run-up's speed goes at the ramp point. Sideways drift
+		# from the approach carried the bot over the ramp's low edge and onto the street.
+		var aim := Vector3(dest.x - b.pawn.global_position.x, 0.0, dest.z - b.pawn.global_position.z)
+		var sp := maxf(Vector2(b.pawn.velocity.x, b.pawn.velocity.z).length(), Player.SPRINT_SPEED)
+		if aim.length() > 0.1:
+			aim = aim.normalized() * sp
+			b.pawn.velocity.x = aim.x
+			b.pawn.velocity.z = aim.z
 	b._tick_aim_wobble(enemy, delta)
 	b._face_travel(dest - b.pawn.global_position)
 	b._steer_to(dest, Player.SPRINT_SPEED, delta, false)
@@ -64,6 +91,34 @@ static func follow_hint(b: BotBrain, enemy: Player, delta: float) -> void:
 
 static func on_wall_route(b: BotBrain) -> bool:
 	return StringName(b._hint.get("kind", &"")) == &"wallrun"
+
+
+## #150: walk the navmesh to a surf route's start. Arriving starts the route proper; taking longer than
+## APPROACH_MAX drops it (a path round a building, a fight that pulled the bot away).
+static func approach(b: BotBrain, enemy: Player, dest: Vector3, delta: float) -> void:
+	b._hint_t += delta
+	var pts: Array = b._hint.get("points", [])
+	var goal := b._goal_pos(enemy)
+	if BotRoutes.flat_dist(pts[pts.size() - 1], goal) > BotRoutes.flat_dist(b.pawn.global_position, goal) - 4.0:
+		clear_hint(b) # the target moved: this ride no longer brings us nearer
+		return
+	if b._hint_t >= BotBrain.APPROACH_MAX:
+		clear_hint(b)
+		return
+	if Vector2(dest.x - b.pawn.global_position.x, dest.z - b.pawn.global_position.z).length() < BotBrain.HINT_ARRIVE \
+			and absf(dest.y - b.pawn.global_position.y) < 1.5:
+		b._hint_i = 1
+		b._hint_pos = b.pawn.global_position
+		b._hint_t = 0.0
+		return
+	if b.agent and (b.agent.target_position.distance_to(dest) > 0.5):
+		b.agent.target_position = dest
+	var travel := dest - b.pawn.global_position
+	if b.agent and not b.agent.is_navigation_finished():
+		travel = b.agent.get_next_path_position() - b.pawn.global_position
+	b._tick_aim_wobble(enemy, delta)
+	b._face_travel(travel)
+	b._steer_to(dest, Player.SPRINT_SPEED, delta, true)
 
 
 static func clear_hint(b: BotBrain) -> void:
