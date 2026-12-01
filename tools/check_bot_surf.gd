@@ -113,7 +113,9 @@ func _surf_routes() -> Array:
 
 
 ## The whole ride from the deck: the bot runs to the edge, jumps onto the ramp's low edge, holds on
-## and surfs it down. Routes are pinned on the brain, as in check_bot_route.
+## and surfs it down. The route is pinned on the brain, as in check_bot_route, and the tick is the
+## route-following part only (gravity, follow_hint, the move): whether a bot fights or rides first is
+## the brain's call and depends on its gun, which a fresh user:// hands out differently.
 func _route(r: Dictionary) -> void:
 	var pts: Array = r["points"]
 	var start: Vector3 = pts[0]
@@ -138,12 +140,26 @@ func _route(r: Dictionary) -> void:
 	var ride := 0.0
 	var best_z := start.z * dir
 	for f in 420:
-		bot.hp = Player.MAX_HP
-		enemy.hp = Player.MAX_HP
-		brain.physics_tick(dt)
+		if brain._hint.is_empty():
+			break
+		if not bot.is_on_floor():
+			bot.velocity.y += float(bot.get_gravity().y) * dt
+		else:
+			bot.velocity.y = 0.0
+		BotHunt.follow_hint(brain, enemy, dt)
+		brain._move(dt)
 		await get_tree().physics_frame
 		if bot.is_surfing():
 			ride += dt
+		best_z = minf(best_z, bot.global_position.z * dir)
+	for f in 120: # the route may end mid-ramp: the ride goes on under the bot's own steering
+		if not bot.is_surfing():
+			break
+		bot.velocity.y += float(bot.get_gravity().y) * dt
+		BotSurf.steer(brain, dt)
+		brain._move(dt)
+		await get_tree().physics_frame
+		ride += dt
 		best_z = minf(best_z, bot.global_position.z * dir)
 	var side := "blue" if dir > 0.0 else "orange"
 	_ok(ride >= 1.5 and best_z <= 0.0, "%s surf route from the deck: %.1f s on the ramp, down to z %.1f (needs 1.5 s and z <= 0)" % [side, ride, best_z])
