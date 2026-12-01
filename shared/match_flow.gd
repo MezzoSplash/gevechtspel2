@@ -77,6 +77,10 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 	if not game.is_networked() or not game.multiplayer.is_server():
 		return
 	game.sync_match_config.rpc_id(peer_id, String(game.map_id), game.mode, game.kill_limit, game.round_time)
+	# #250 late-join test: the config above makes the client rebuild its pads (all ready), which wiped
+	# the pad state the join had just sent. Send the pads again, after it, on the same channel.
+	Pickups.sync_to_peer(game, peer_id)
+	send_vitals(game, peer_id)
 	var scores_arr := get_scores(game)
 	if scores_arr.size() > 0:
 		game.sync_all_scores.rpc_id(peer_id, scores_arr)
@@ -91,6 +95,16 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 		game.killcam.send_lock_to(peer_id)
 	if game._round_active:
 		game.sync_round_time.rpc_id(peer_id, game.get_round_time_left())
+
+
+## Every pawn's HP and armour to one peer. A late joiner only ever heard hurt events after it came,
+## so a bot that took damage before the join read 100 HP and no armour on its screen (#250 late-join
+## test). Pawns the joiner has not got yet are skipped there; main sends this again a beat later.
+static func send_vitals(game: GameState, peer_id: int) -> void:
+	if not game.is_networked() or not game.multiplayer.is_server():
+		return
+	for p in game.players():
+		game.sync_vitals.rpc_id(peer_id, p.peer_id, game.hp_of(p), p.armour)
 
 
 ## Leave to menu: nothing from the old session may leak into the next one.

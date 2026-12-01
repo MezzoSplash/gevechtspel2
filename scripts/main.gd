@@ -846,6 +846,7 @@ func _after_join_spawn(id: int) -> void:
 	broadcast_pawns()
 	get_tree().create_timer(0.3).timeout.connect(broadcast_pawns)
 	get_tree().create_timer(1.0).timeout.connect(broadcast_pawns)
+	get_tree().create_timer(1.1).timeout.connect(func() -> void: MatchFlow.send_vitals(Game, join_id))
 
 
 func _pawn_snapshot() -> Array:
