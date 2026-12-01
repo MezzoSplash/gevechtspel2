@@ -10,20 +10,25 @@ extends Node3D
 const BASIS := 60.0
 const FLOOR := 0.0 # bovenkant van de begane vloer, in baancoördinaten
 const LOW := -2.6 # de lagere vloer na de dive
+## Ruim (playtest: "veel te krap"): de baan is 10 m breed, de rails staan op 6,5 m.
+const HALF := 5.0
+const RAIL_X := 6.5
+const WALLRUN_X := 4.5 # de wallrun-muur rechts
+const WALLJUMP_X := 3.5 # de walljump-wanden, 7 m uit elkaar
 const SURF_TOP := 3.0 # het startplatform van de surf
-## Het surfkanaal: van z CH_Z0 naar CH_Z1 zakt de binnenrand van HB0 naar HB1. Elke ramp loopt van
-## x INNER (binnenrand) naar x OUTER (bovenrand) en stijgt daarover RISE: 57 graden, zoals de surfdaken.
-const CH_Z0 := 69.0
-const CH_Z1 := 93.0
-const HB0 := -0.2
-const HB1 := -7.2
-const INNER := 0.6
-const OUTER := 3.6
-const RISE := 4.6
-const LOW2 := -7.6 # de vloer na de surf (grapple en finish)
-const WALL_X := 3.2 # binnenkant van de wanden in de wallrun-corridor
-const RAIL_X := 4.6 # buitenrail over de hele baan
 const GROUND_THICK := 1.0
+## De surf (playtest): je kunt niet springen vanaf een surf, dus de ramps liggen achter elkaar, niet
+## naast elkaar. Eerst een ramp links (+x, met de baan mee), dan een tussenplatform, dan een ramp
+## rechts (-x). Elke ramp loopt van x INNER (binnenrand, laag) naar OUTER (bovenrand) en stijgt daarover
+## RISE: 57 graden, zoals de surfdaken. Naast elke ramp is het open.
+const INNER := 0.5
+const OUTER := 4.5
+const RISE := 6.16
+## [z_van, z_tot, binnenrand_hoogte_begin, binnenrand_hoogte_eind, kant]
+const RAMP_L := [88.0, 108.0, -1.0, -7.0, 1.0]
+const MID := -7.0 # tussenplatform z 108..113
+const RAMP_R := [113.0, 133.0, -11.0, -17.0, -1.0]
+const LOW2 := -17.5 # de vloer na de surf (grapple en finish)
 
 ## Neutraal, geen teamkleur: de baan mag niet als team blauw of oranje lezen. Obstakels en doelen
 ## krijgen de hazard-amber van de maps (DefuseProps.SITE_COLOR), net als de sites in Defuse.
@@ -89,70 +94,73 @@ func _build() -> void:
 	var gate_mat := _mat(MAT_GATE, 0.55, 0.35)
 
 	# 1-2. start en sprintbaan
-	_block(Vector3(-4, 0, 0), Vector3(4, 0, 20), FLOOR, floor_mat)
+	_block(Vector3(-HALF, 0, 0), Vector3(HALF, 0, 24), FLOOR, floor_mat)
 	# 3. slide: een balk op 1,15 m met poten, zodat je er alleen onderdoor kunt
-	_block(Vector3(-4, 0, 20), Vector3(4, 0, 28), FLOOR, floor_mat)
+	_block(Vector3(-HALF, 0, 24), Vector3(HALF, 0, 34), FLOOR, floor_mat)
 	var beam := CSGBox3D.new()
-	beam.size = Vector3(8.0, 1.4, 4.0)
-	beam.position = Vector3(0, BASIS + FLOOR + 1.15 + 0.7, 24.0)
+	beam.size = Vector3(HALF * 2.0, 1.4, 4.0)
+	beam.position = Vector3(0, BASIS + FLOOR + 1.15 + 0.7, 30.0)
 	beam.material = gate_mat
 	beam.use_collision = true
 	add_child(beam)
 	_meshes += 1
 	# 4. dive: de vloer stopt, eronder ligt een lagere vloer
-	_block(Vector3(-4, 0, 28), Vector3(4, 0, 38), LOW, floor_mat)
-	# 5. wallrun-corridor en walljump-wanden
-	_block(Vector3(-4, 0, 38), Vector3(4, 0, 57), LOW, floor_mat)
-	_wall(WALL_X, 39.0, 49.0, LOW, LOW + 4.2, wall_mat) # rechts, voor de wallrun
-	_wall(-WALL_X, 49.0, 57.0, LOW, LOW + 4.2, wall_mat) # links, voor de walljump
-	_wall(WALL_X, 49.0, 57.0, LOW, LOW + 4.2, wall_mat)
-	# 6. omhoog naar de surfstart: een loopbare helling achter de walljump-wanden, dan een platform
-	_ramp(57.0, LOW, 66.0, SURF_TOP, WALL_X, floor_mat)
-	_block(Vector3(-WALL_X, 0, 66), Vector3(WALL_X, 0, CH_Z0), SURF_TOP, floor_mat)
-	# 7-8. surf (playtest): een dalend kanaal met links en rechts een ramp van 57 graden, zoals de
-	# surfdaken in de maps, en in het midden een gat zodat je niet over de bodem kunt lopen. Links
-	# (+x, met de baan mee) hou je A vast, rechts D.
-	_surf_ramp(1.0, wall_mat)
-	_surf_ramp(-1.0, wall_mat)
+	_block(Vector3(-HALF, 0, 34), Vector3(HALF, 0, 46), LOW, floor_mat)
+	# 5. wallrun langs een lange muur rechts, dan de walljump tussen twee wanden
+	_block(Vector3(-HALF, 0, 46), Vector3(HALF, 0, 72), LOW, floor_mat)
+	_wall(WALLRUN_X, 47.0, 61.0, LOW, LOW + 4.2, wall_mat) # +x, zoals voorheen
+	_wall(-WALLJUMP_X, 62.0, 72.0, LOW, LOW + 4.2, wall_mat)
+	_wall(WALLJUMP_X, 62.0, 72.0, LOW, LOW + 4.2, wall_mat)
+	# 6. omhoog naar de surfstart: een loopbare helling, dan een platform
+	_ramp(72.0, LOW, 84.0, SURF_TOP, HALF, floor_mat)
+	_block(Vector3(-HALF, 0, 84), Vector3(HALF, 0, RAMP_L[0]), SURF_TOP, floor_mat)
+	# 7. surf links, een tussenplatform, 8. surf rechts
+	_surf_ramp(RAMP_L, wall_mat)
+	_block(Vector3(-HALF, 0, RAMP_L[1]), Vector3(HALF, 0, RAMP_R[0]), MID, floor_mat)
+	_surf_ramp(RAMP_R, wall_mat)
 	# 9. grapple: landen onderaan, een put met een blok erboven als anker, dan de finish
-	_block(Vector3(-WALL_X, 0, CH_Z1), Vector3(WALL_X, 0, 102), LOW2, floor_mat)
+	_block(Vector3(-HALF, 0, RAMP_R[1]), Vector3(HALF, 0, 142), LOW2, floor_mat)
 	var anchor := CSGBox3D.new()
-	anchor.size = Vector3(6.0, 0.8, 7.0)
-	anchor.position = Vector3(0, BASIS + LOW2 + 3.4, 105.5)
+	anchor.size = Vector3(8.0, 0.8, 8.0)
+	anchor.position = Vector3(0, BASIS + LOW2 + 3.6, 146.0)
 	anchor.material = gate_mat
 	anchor.use_collision = true
 	add_child(anchor)
 	_meshes += 1
-	_block(Vector3(-WALL_X, 0, 109), Vector3(WALL_X, 0, 118), LOW2, floor_mat)
-	# buitenrails: je valt niet naast de baan
-	_wall(-RAIL_X, 0.0, 118.0, LOW2 - 4.0, SURF_TOP + RISE, rail_mat)
-	_wall(RAIL_X, 0.0, 118.0, LOW2 - 4.0, SURF_TOP + RISE, rail_mat)
+	_block(Vector3(-HALF, 0, 150), Vector3(HALF, 0, 162), LOW2, floor_mat)
+	# buitenrails: je valt niet naast de baan. Na de surf zijn ze laag: na de finish spring je eroverheen
+	# (of van het eind af) en land je vrij in Townhouses (TutorialRun.free_roam).
+	for x in [-RAIL_X, RAIL_X]:
+		_wall(x, 0.0, RAMP_L[0], LOW - 4.0, SURF_TOP + 4.0, rail_mat)
+		_wall(x, RAMP_L[0], RAMP_R[1], LOW2 - 4.0, SURF_TOP + 4.0, rail_mat)
+		_wall(x, RAMP_R[1], 162.0, LOW2 - 1.0, LOW2 + 1.1, rail_mat)
 	# eindring, puur beeld
 	var ring := CSGTorus3D.new()
 	ring.inner_radius = 1.1
 	ring.outer_radius = 1.35
-	ring.position = Vector3(0, BASIS + LOW2 + 1.2, 116.0)
+	ring.position = Vector3(0, BASIS + LOW2 + 1.2, 158.0)
 	ring.material = _mat(MAT_HINT, 0.4, 0.9)
 	add_child(ring)
 	_meshes += 1
 	print("TUTORIAL COURSE: %d blokken, basis y=%.1f" % [_meshes, BASIS])
 
 
-## Hoogte van het surfvlak op (x, z) in baancoordinaten, voor de data en de check.
-static func surf_height(x: float, z: float) -> float:
-	var t := clampf((z - CH_Z0) / (CH_Z1 - CH_Z0), 0.0, 1.0)
-	var hb := lerpf(HB0, HB1, t)
+## Hoogte van het surfvlak van ramp `r` (RAMP_L of RAMP_R) op (x, z), in baancoordinaten.
+static func surf_height(r: Array, x: float, z: float) -> float:
+	var t := clampf((z - float(r[0])) / (float(r[1]) - float(r[0])), 0.0, 1.0)
+	var hb := lerpf(float(r[2]), float(r[3]), t)
 	return hb + (absf(x) - INNER) / (OUTER - INNER) * RISE
 
 
 ## Een surframp als massieve wig: dwarsdoorsnede een driehoek (binnenrand laag, buitenrand hoog), over
-## het hele kanaal naar beneden geschoven. `side` +1 is de +x-kant, -1 de -x-kant. Collision als
-## convexe vorm, beeld als eigen mesh met vlakke normalen (geen CSG: een schuine wig in twee richtingen
-## is met een gedraaide doos niet te maken).
-func _surf_ramp(side: float, mat: Material) -> void:
+## de lengte van de ramp naar beneden geschoven. Collision als convexe vorm, beeld als eigen mesh met
+## vlakke normalen (een schuine wig in twee richtingen is met een gedraaide doos niet te maken).
+func _surf_ramp(r: Array, mat: Material) -> void:
+	var side := float(r[4])
 	var pts: Array[Vector3] = []
-	for zz in [CH_Z0, CH_Z1]:
-		var hb := HB0 if zz == CH_Z0 else HB1
+	for k in 2:
+		var zz := float(r[k])
+		var hb := float(r[2 + k])
 		pts.append(Vector3(INNER * side, BASIS + hb, zz)) # binnenrand
 		pts.append(Vector3(OUTER * side, BASIS + hb + RISE, zz)) # bovenrand
 		pts.append(Vector3(OUTER * side, BASIS + hb, zz)) # buitenvoet

@@ -102,6 +102,8 @@ func bind(run: Node) -> void:
 		run.step_passed.connect(func(_i: int) -> void: refresh())
 	if run.has_signal("finished"):
 		run.finished.connect(func(_ms: int, _best: bool) -> void: refresh())
+	if run.has_signal("free_roam_started"):
+		run.free_roam_started.connect(refresh)
 	refresh()
 
 
@@ -126,7 +128,10 @@ func refresh() -> void:
 	_prompt.text = _run.current_prompt() if _run.has_method("current_prompt") else ""
 	if _run.finished_run:
 		_step.text = "FINISHED"
-		_prompt.text = "Every technique done. Now take it into a match."
+		_prompt.text = "Every technique done. Jump off the edge to free roam."
+	if bool(_run.get("free_roam")):
+		_step.text = "FREE ROAM"
+		_prompt.text = "Try anything  ·  %s back to the lesson" % String(Game.binding_text("trials_restart"))
 
 
 ## De hint gebruikt de acties uit Settings, zodat hij meeschuift als de speler ze herbindt.
