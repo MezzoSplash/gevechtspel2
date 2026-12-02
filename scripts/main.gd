@@ -35,6 +35,7 @@ var _killcam_sent := false
 var _menu_match := true
 var trials: Node3D # #325: de lopende Trials-run, als die er is
 var trials_hud: CanvasLayer
+var _port_forward: PortForward # #425: open poorten zolang wij host zijn
 var tutorial: Node3D # #429: de lopende tutorial, als die er is
 var tutorial_hud: CanvasLayer
 
@@ -574,6 +575,26 @@ func _host_game() -> void:
 	_start_server(menu.host_port(), false, menu.selected_map(), menu.selected_mode())
 
 
+## #425: opent de poorten op de router zodat een vriend kan joinen zonder zelf te forwarden. Lukt het
+## niet (router zonder UPnP), dan noemt de statusregel wat je moet forwarden. Op een dedicated server
+## slaan we het over: die hoort echte forwarding te hebben.
+func _maybe_open_ports(port: int, dedicated: bool) -> void:
+	if not PortForward.wants_upnp(dedicated, port):
+		return
+	if _port_forward == null:
+		_port_forward = PortForward.new()
+	var result := _port_forward.open(port)
+	_set_status(PortForward.status_text(result))
+	print("UPNP: ", PortForward.status_text(result))
+
+
+func _close_ports() -> void:
+	if _port_forward == null:
+		return
+	_port_forward.close()
+	_port_forward = null
+
+
 func _start_server(port: int, dedicated: bool, map_id: StringName, mode: int) -> void:
 	_reset_match_state()
 	_menu_match = false
@@ -588,6 +609,7 @@ func _start_server(port: int, dedicated: bool, map_id: StringName, mode: int) ->
 	Game.is_offline = false
 	Game.is_dedicated = dedicated
 	Game.hosted_port = port # ServerQuery answers info on port + 1
+	_maybe_open_ports(port, dedicated) # #425: router-poorten open via UPnP, of eerlijk zeggen dat het niet kan
 	print("SERVER: Server started on port %d, dedicated=%s, %s on %s" % [
 		port, dedicated, Game.mode_name(), Maps.display_name(Game.map_id)
 	])
@@ -763,6 +785,7 @@ func _reset_match_state() -> void:
 		players_root.remove_child(c) # gone at once: no team counts or names shared with the new pawns
 		c.queue_free()
 	Game.hosted_port = 0
+	_close_ports() # #425: de router-poorten weer dicht als wij geen host meer zijn
 	_stop_trials()
 	Game.reset_session() # also ends a running killcam replay and clears killcam_active / round_frozen
 	Game.stop_round_sting()
