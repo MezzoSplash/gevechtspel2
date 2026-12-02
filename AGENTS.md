@@ -16,6 +16,9 @@ Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, De
 - Shared weapon stats live in `data/weapons/` + `shared/weapon_def.gd`. Do not duplicate numbers in client and server scripts.
 - Bots are server pawns using the same simulation as players. They are not client puppets.
 - Hitscan first. No projectiles until the three guns feel good.
+- A listen host opens UDP `port` and `port + 1` on the router over UPnP (`shared/port_forward.gd`, #425)
+  and closes them when it stops hosting; a dedicated server skips it. If the router refuses, the host
+  line says which ports to forward - never pretend it worked.
 
 ## Direction
 
