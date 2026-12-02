@@ -2,148 +2,149 @@
   "bots": 6,
   "deaths": {
     "grenade": 1,
-    "melee": 3,
-    "pistol": 2,
-    "shotgun": 4,
+    "lmg": 4,
+    "melee": 2,
+    "pistol": 1,
+    "revolver": 2,
+    "rifle": 1,
+    "shank": 3,
     "slug": 1,
-    "smg": 2,
-    "sniper": 3
+    "smg": 6
   },
   "hashes": [
     {
-      "hash": 2695006874,
+      "hash": 2924301217,
       "t": 5
     },
     {
-      "hash": 1067085878,
+      "hash": 4025033497,
       "t": 10
     },
     {
-      "hash": 2434149463,
+      "hash": 1017684395,
       "t": 15
     },
     {
-      "hash": 345477618,
+      "hash": 2968318464,
       "t": 20
     },
     {
-      "hash": 670022789,
+      "hash": 1397097234,
       "t": 25
     },
     {
-      "hash": 4047076008,
+      "hash": 311534368,
       "t": 30
     },
     {
-      "hash": 359551992,
+      "hash": 1521124210,
       "t": 35
     },
     {
-      "hash": 3173637509,
+      "hash": 4223671067,
       "t": 40
     },
     {
-      "hash": 803057828,
+      "hash": 4106685329,
       "t": 45
     }
   ],
   "idle": {
     "bots": {
       "-1": {
-        "ammo": 7,
-        "dist": 11.0,
-        "max_s": 0.5,
+        "ammo": 9,
+        "dist": 14.0,
+        "max_s": 0.4,
         "rc": false,
-        "spd": 6.2,
+        "spd": 5.3,
         "state": "FIGHT",
         "style": "aggressive"
       },
       "-2": {
-        "ammo": 5,
-        "dist": 6.0,
-        "max_s": 0.6,
+        "ammo": 4,
+        "dist": 10.0,
+        "max_s": 0.7,
         "rc": false,
-        "spd": 11.4,
-        "state": "RETREAT",
+        "spd": 0.0,
+        "state": "FIGHT",
         "style": "holder"
       },
       "-3": {
-        "ammo": 18,
-        "dist": 22.0,
-        "max_s": 0.7,
+        "ammo": 2,
+        "dist": 24.0,
+        "max_s": 1.0,
         "rc": false,
-        "spd": 12.1,
+        "spd": 5.5,
         "state": "HUNT_FLANK",
         "style": "flanker"
       },
       "-4": {
-        "ammo": 6,
-        "dist": 13.0,
-        "max_s": 0.6,
+        "ammo": 30,
+        "dist": 1.0,
+        "max_s": 0.4,
         "rc": false,
-        "spd": 12.3,
-        "state": "HUNT_FLANK",
+        "spd": 14.5,
+        "state": "FIGHT",
         "style": "chaos"
       },
       "-5": {
-        "ammo": 10,
-        "dist": 18.0,
-        "max_s": 0.4,
+        "ammo": 15,
+        "dist": 13.0,
+        "max_s": 1.1,
         "rc": false,
         "spd": 11.4,
-        "state": "FIGHT",
+        "state": "HUNT_FLANK",
         "style": "aggressive"
       }
     },
     "by_state": {
-      "aggressive/COVER": 0.1,
-      "aggressive/FIGHT": 0.5,
-      "aggressive/HUNT_FLANK": 0.4,
-      "aggressive/RETREAT": 0.3,
-      "chaos/COVER": 0.3,
+      "aggressive/FIGHT": 0.7,
+      "aggressive/HUNT_FLANK": 0.5,
+      "aggressive/RETREAT": 1.1,
       "chaos/FIGHT": 0.4,
-      "chaos/HUNT_FLANK": 0.6,
-      "chaos/RETREAT": 0.3,
-      "flanker/FIGHT": 0.3,
+      "chaos/HUNT_FLANK": 0.3,
+      "flanker/FIGHT": 1.0,
       "flanker/HUNT_FLANK": 0.7,
-      "holder/COVER": 0.4,
-      "holder/FIGHT": 0.5,
-      "holder/HUNT_FLANK": 0.3,
-      "holder/RETREAT": 0.6
+      "holder/COVER": 0.7,
+      "holder/FIGHT": 0.3,
+      "holder/HUNT_FLANK": 0.4,
+      "holder/RETREAT": 0.3
     },
     "styles": {
-      "aggressive": 0.5,
-      "chaos": 0.6,
-      "flanker": 0.7,
-      "holder": 0.6
+      "aggressive": 1.1,
+      "chaos": 0.4,
+      "flanker": 1.0,
+      "holder": 0.7
     }
   },
   "kills": {
     "grenade": 1,
-    "melee": 3,
-    "pistol": 2,
-    "shotgun": 4,
+    "lmg": 4,
+    "melee": 2,
+    "pistol": 1,
+    "revolver": 2,
+    "rifle": 1,
+    "shank": 3,
     "slug": 1,
-    "smg": 2,
-    "sniper": 3
+    "smg": 6
   },
   "map": "rooftops",
   "mode": "Team Deathmatch",
   "moves": {
     "dive": 0,
     "roll": 0,
-    "slide": 11,
+    "slide": 17,
     "wallrun": 0
   },
   "seed": 1234,
   "stance_pct": {
-    "dive": 2.5,
-    "plain": 0.4,
-    "roll": 2.6,
-    "slide": 2.6
+    "dive": 2.1,
+    "plain": 1.0,
+    "roll": 2.0,
+    "slide": 4.4
   },
   "teams": [
-    8,
+    13,
     8
   ],
   "ticks": 2700
