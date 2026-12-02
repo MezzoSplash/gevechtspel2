@@ -115,6 +115,8 @@ var _thread: Thread
 var _renew_in := RENEW_S
 var _pending_port := 0
 var _last_result := {} # laatste uitkomst, zodat de check erop kan wachten
+var _free_when_done := false # gevraagd om te stoppen terwijl de thread nog bezig is
+var _renew_thread: Thread
 
 
 ## Start het openen in een thread. `gw` is alleen voor de check; zonder gateway ontdekt de thread zelf
@@ -148,12 +150,16 @@ func _apply(gen: int, gw: Gateway, opened: Array, ip: String, ports: Array) -> v
 	_reap_thread()
 	var status_port := _pending_port + Game.QUERY_PORT_OFFSET
 	if gen != _gen:
-		# Gestopt terwijl de thread bezig was: niets open laten staan.
+		# Gestopt terwijl de thread bezig was: niets open laten staan, en daarna onszelf opruimen.
+		# Dit is waarom main.gd de node niet zelf mag vrijgeven: die ruil gebeurt hier.
 		for p in opened:
 			gw.remove(int(p), PROTO)
 		_opening = false
 		_last_result = {"ok": false, "reason": "closed", "port": _pending_port, "status_port": status_port, "ip": ""}
 		finished.emit(_last_result)
+		if _free_when_done:
+			_free_when_done = false
+			queue_free()
 		return
 	_gw = gw
 	_ports.assign(ports)
@@ -177,7 +183,9 @@ func _reap_thread() -> void:
 	_thread = null
 
 
-## Sluit de poorten weer. Mag tijdens het openen: de thread ruimt dan zelf op wat hij maakte.
+## Sluit de poorten weer. Mag tijdens het openen: dan zet deze vlag de node klaar om zichzelf op te
+## ruimen zodra `_apply` het opruimen heeft gedaan (de thread kan nog midden in een mapping zitten).
+## De aanroeper mag de node daarna niet meer vrijgeven.
 func close() -> void:
 	_gen += 1
 	_pending_port = 0
@@ -186,11 +194,17 @@ func close() -> void:
 			_gw.remove(p, PROTO)
 		_gw = null
 	_ports.clear()
-	if not _opening:
-		_reap_thread()
+	if _opening:
+		_free_when_done = true
+		return
+	_reap_thread()
+	_reap_renew()
+	queue_free()
 
 
-## Vernieuwt de lease zolang wij host zijn, zodat de mapping niet na een uur verdwijnt.
+## Vernieuwt de lease zolang wij host zijn, zodat de mapping niet na een uur verdwijnt. Ook dit is een
+## blokkerende HTTP-call naar de router, dus het gebeurt in een thread: midden in een match mag de host
+## niet een halve seconde stilvallen, want dan hapert iedereen.
 func _process(delta: float) -> void:
 	if _gw == null or _ports.is_empty():
 		return
@@ -198,13 +212,44 @@ func _process(delta: float) -> void:
 	if _renew_in > 0.0:
 		return
 	_renew_in = RENEW_S
-	for p in _ports:
-		_gw.add(p, PROTO, LEASE_S)
+	if _renew_thread != null and _renew_thread.is_started():
+		return # vorige vernieuwing loopt nog; volgende ronde opnieuw
+	var gen := _gen
+	var gw := _gw
+	var ports := _ports.duplicate()
+	_renew_thread = Thread.new()
+	_renew_thread.start(func() -> void:
+		for p in ports:
+			gw.add(int(p), PROTO, LEASE_S)
+		call_deferred("_renew_done", gen, gw, ports))
+
+
+## Op de main thread: is de host intussen gestopt, dan kan een vernieuwing die net klaar was de poorten
+## weer hebben geopend - die gaan dan alsnog dicht.
+func _renew_done(gen: int, gw: Gateway, ports: Array) -> void:
+	_reap_renew()
+	if gen != _gen:
+		for p in ports:
+			gw.remove(int(p), PROTO)
+
+
+func _reap_renew() -> void:
+	if _renew_thread != null and _renew_thread.is_started():
+		_renew_thread.wait_to_finish()
+	_renew_thread = null
 
 
 ## Venster dicht of het spel stopt: de mappings horen niet te blijven staan.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		if _opening:
+			# Bij het afsluiten is er geen frame meer om in op te ruimen: wacht op de thread en ruim
+			# hier zelf op. Dit is de enige plek waar blokkeren beter is dan een poort open laten.
+			if _thread != null and _thread.is_started():
+				_thread.wait_to_finish()
+			_thread = null
+			_opening = false
+			_free_when_done = false
 		close()
 
 

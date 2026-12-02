@@ -601,8 +601,9 @@ func _on_ports_finished(result: Dictionary) -> void:
 func _close_ports() -> void:
 	if _port_forward == null:
 		return
+	# De node ruimt zichzelf op: loopt de thread nog, dan doet hij dat pas nadat hij de poorten die hij
+	# net opende weer heeft verwijderd. Hier vrijgeven zou die opruiming wegvallen.
 	_port_forward.close()
-	_port_forward.queue_free()
 	_port_forward = null
 
 

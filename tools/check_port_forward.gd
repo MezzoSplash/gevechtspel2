@@ -27,6 +27,7 @@ class FakeGateway:
 	var allow := true
 	var accept_only_first := false
 	var slow_ms := 0
+	var add_ms := 0
 	var ip := "203.0.113.9"
 	var added: Array[int] = []
 	var removed: Array[int] = []
@@ -38,6 +39,8 @@ class FakeGateway:
 		return allow
 
 	func add(port: int, _proto: String, lease: int) -> bool:
+		if add_ms > 0:
+			OS.delay_msec(add_ms)
 		if not allow:
 			return false
 		if accept_only_first and not added.is_empty():
@@ -62,6 +65,12 @@ func _ready() -> void:
 	await _test_renew()
 	await _test_quit_closes()
 	print("PORT FORWARD CHECK: %s (%d failures, %d checks)" % ["OK" if failures == 0 else "FAIL", failures, checks])
+	# Netjes afsluiten: geen testnodes of threads achterlaten bij het stoppen.
+	for c in get_children():
+		remove_child(c)
+		c.free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0 if failures == 0 else 1)
 
 
@@ -143,35 +152,53 @@ func _test_partial() -> void:
 	fwd.queue_free()
 
 
-## De host stopt terwijl de router nog gezocht wordt: wat de thread opende mag niet blijven staan.
+## Het echte pad: main._close_ports() roept close() aan terwijl de thread nog mapt. De node mag zich
+## pas daarna opruimen, en de poorten moeten weg zijn - ook al opende de thread ze na de close.
 func _test_close_while_opening() -> void:
 	var fake := FakeGateway.new()
-	fake.slow_ms = 300
+	fake.slow_ms = 200
+	fake.add_ms = 150 # de thread is nog bezig met mappen als main al stopt
 	var fwd := _new_forward()
 	fwd.open_async(7777, fake)
 	_ok(not fwd.is_open(), "meteen na het starten staat er nog niets open")
-	fwd.close() # nog voordat de thread klaar is
-	var result: Dictionary = await fwd.wait_result()
-	_ok(String(result["reason"]) == "closed", "de uitslag is closed (%s)" % String(result["reason"]))
+	# precies wat main.gd _close_ports doet: alleen close(), geen queue_free
+	fwd.close()
+	var freed := false
+	# Headless draait geen vaste 60 fps: wacht op tijd, niet op een aantal frames.
+	var deadline := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		if not is_instance_valid(fwd):
+			freed = true
+			break
+	_ok(freed, "de node ruimt zichzelf op nadat de thread klaar is")
+	_ok(fake.added.size() >= 2, "de thread had de poorten inmiddels geopend (%s)" % str(fake.added))
 	_ok(fake.removed.size() == fake.added.size(),
 		"alles wat de thread opende, is weer dicht (%s open, %s dicht)" % [str(fake.added), str(fake.removed)])
 	_ok(fake.removed.has(7777) and fake.removed.has(7778), "beide poorten zijn opgeruimd")
-	_ok(not fwd.is_open(), "de map staat na deze race dicht")
-	fwd.queue_free()
 
 
-## Zolang wij host zijn moet de lease vernieuwd worden, anders valt de mapping na een uur weg.
+## Zolang wij host zijn moet de lease vernieuwd worden, en dat mag de main thread niet ophouden: de
+## router-call van 150 ms per poort hoort in een thread te zitten.
 func _test_renew() -> void:
 	var fake := FakeGateway.new()
 	var fwd := _new_forward()
 	fwd.open_async(7777, fake)
 	await fwd.wait_result()
+	fake.add_ms = 150 # een router die traag antwoordt
 	var before := fake.added.size()
+	var t := Time.get_ticks_msec()
 	fwd._process(PortForward.RENEW_S + 0.1)
+	var spent := Time.get_ticks_msec() - t
+	_ok(spent < 60, "de vernieuwing blokkeert de main thread niet (%d ms)" % spent)
+	var renew_deadline := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < renew_deadline:
+		await get_tree().process_frame
+		if fake.added.size() >= before + 2:
+			break
 	_ok(fake.added.size() == before + 2, "na %d s wordt de lease van beide poorten vernieuwd (%d -> %d)" % [int(PortForward.RENEW_S), before, fake.added.size()])
 	_ok(not fake.leases.is_empty() and fake.leases.back() == PortForward.LEASE_S, "de vernieuwing gebruikt dezelfde lease")
 	fwd.close()
-	fwd.queue_free()
 
 
 ## Venster dicht of get_tree().quit(): de mappings gaan dicht in plaats van een uur te blijven staan.
