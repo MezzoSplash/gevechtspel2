@@ -575,15 +575,25 @@ func _host_game() -> void:
 	_start_server(menu.host_port(), false, menu.selected_map(), menu.selected_mode())
 
 
-## #425: opent de poorten op de router zodat een vriend kan joinen zonder zelf te forwarden. Lukt het
-## niet (router zonder UPnP), dan noemt de statusregel wat je moet forwarden. Op een dedicated server
-## slaan we het over: die hoort echte forwarding te hebben.
+## #425: opent de poorten op de router zodat een vriend kan joinen zonder zelf te forwarden. Het
+## zoeken naar de router en het mappen gebeuren in een thread: het spel blijft draaien en de statusregel
+## zegt eerst dat we bezig zijn. Lukt het niet, dan noemt de melding wat je moet forwarden. Op een
+## dedicated server slaan we het over: die hoort echte forwarding te hebben.
 func _maybe_open_ports(port: int, dedicated: bool) -> void:
 	if not PortForward.wants_upnp(dedicated, port):
 		return
+	_close_ports()
+	_port_forward = PortForward.new()
+	_port_forward.name = "PortForward"
+	add_child(_port_forward)
+	_port_forward.finished.connect(_on_ports_finished)
+	_set_status("Opening router ports...")
+	_port_forward.open_async(port)
+
+
+func _on_ports_finished(result: Dictionary) -> void:
 	if _port_forward == null:
-		_port_forward = PortForward.new()
-	var result := _port_forward.open(port)
+		return # intussen gestopt; de poorten zijn dan al opgeruimd
 	_set_status(PortForward.status_text(result))
 	print("UPNP: ", PortForward.status_text(result))
 
@@ -591,6 +601,8 @@ func _maybe_open_ports(port: int, dedicated: bool) -> void:
 func _close_ports() -> void:
 	if _port_forward == null:
 		return
+	# De node ruimt zichzelf op: loopt de thread nog, dan doet hij dat pas nadat hij de poorten die hij
+	# net opende weer heeft verwijderd. Hier vrijgeven zou die opruiming wegvallen.
 	_port_forward.close()
 	_port_forward = null
 
