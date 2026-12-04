@@ -30,6 +30,12 @@ var _state_timer := 0.0
 var _bot_id_counter := -1 # bots use negative peer_ids: -1, -2, …
 var _version_mismatch := "" # server's NET_VERSION when the auth step refused us
 var _killcam_sent := false
+## Join-log voor de dedicated server: peer-id -> ticks bij binnenkomst. De regel in
+## server.log toont peer-id, naam, duur en het aantal verbonden clients. Let op:
+## Godot 4.7 stelt het IP-adres van een ENet-peer niet bloot (geen get_peer_address;
+## get_peer() geeft een ENetPacketPeer zonder adres), dus dat staat hier bewust niet
+## in — dat is hostwerk (conntrack op UDP 7777), geen gamecode.
+var _peer_joined: Dictionary = {}
 ## True while the home menu is up: the offline match clock then runs a bot-only background match.
 ## It loops on its own (no final killcam) and every Play / Host / Join tears it down first.
 var _menu_match := true
@@ -704,11 +710,42 @@ func _reset_to_offline() -> void:
 	_menu_match = true
 
 
+## Naam van een peer, of "-" als de lobby die nog niet kent.
+func _peer_label(id: int) -> String:
+	var n := Game._display_name_for(id)
+	return n if n != "" else "-"
+
+
+## Eén regel per binnenkomende verbinding: tijd, peer-id, naam en het aantal
+## verbonden clients. Doel is forensisch: server.log moet laten zien wie er kwam.
+func _log_join(id: int) -> void:
+	_peer_joined[id] = {"t": Time.get_ticks_msec()}
+	print("SERVER: JOIN %s peer %d name=%s (clients: %d)" % [
+		Time.get_datetime_string_from_system(), id, _peer_label(id),
+		multiplayer.get_peers().size(),
+	])
+
+
+## En één per vertrek, met hoe lang de peer bleef. Wordt ook gelogd als er geen
+## join-record is (bijvoorbeeld een verbinding die nooit een level haalde).
+func _log_leave(id: int) -> void:
+	var rec: Dictionary = _peer_joined.get(id, {})
+	var dur := ""
+	if rec.has("t"):
+		dur = " after %.0f s" % (float(Time.get_ticks_msec() - int(rec["t"])) / 1000.0)
+	_peer_joined.erase(id)
+	print("SERVER: LEAVE %s peer %d name=%s%s (clients: %d)" % [
+		Time.get_datetime_string_from_system(), id, _peer_label(id),
+		dur, maxi(multiplayer.get_peers().size() - 1, 0),
+	])
+
+
 ## Late join: defer so MultiplayerSpawner can replicate existing pawns first.
 func _on_peer_connected(id: int) -> void:
 	if not multiplayer.is_server():
 		print("CLIENT: Peer connected: %d" % id) # 1 is the host; others are fellow clients
 		return
+	_log_join(id)
 	print("SERVER: Peer connected: %d" % id)
 	if id == 1:
 		return
@@ -813,6 +850,8 @@ func _reset_match_state() -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if _leaving:
 		return
+	if multiplayer.is_server():
+		_log_leave(id)
 	if Game.in_lobby:
 		Game.remove_lobby_member(id)
 		return
