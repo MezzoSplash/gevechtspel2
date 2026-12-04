@@ -7,6 +7,21 @@ extends RefCounted
 ## Een regel per gebeurtenis, geen JSON: server.log wordt met de hand en met grep gelezen.
 
 
+## Een veld dat de client aanleverde mag nooit een tweede regel of een nep-veld maken: geen
+## controltekens, geen spaties of '=' (die zouden key=value breken), en afgekapt op 32 tekens.
+static func safe(value: String, max_len := 32) -> String:
+	var out := ""
+	for i in value.length():
+		var c := value.unicode_at(i)
+		if c < 0x20 or c == 0x7f:
+			continue                      # \n, \r, \t en alle andere controltekens
+		if c == 32 or c == 61:            # spatie en '='
+			out += "_"
+			continue
+		out += String.chr(c)
+	return out.substr(0, max_len)
+
+
 ## Tijd in UTC, seconden nauwkeurig: genoeg om een reeks pogingen te herkennen.
 static func stamp(unix_time := -1.0) -> String:
 	var t := unix_time if unix_time >= 0.0 else Time.get_unix_time_from_system()
@@ -15,16 +30,19 @@ static func stamp(unix_time := -1.0) -> String:
 
 
 static func join_line(peer_id: int, addr: String, build: String, protocol: String) -> String:
-	return "[net] %s join peer=%d addr=%s build=%s protocol=%s" % [stamp(), peer_id, addr, build, protocol]
+	return "[net] %s join peer=%d addr=%s build=%s protocol=%s" % [
+		stamp(), peer_id, safe(addr, 48), safe(build, 16), safe(protocol, 16)]
 
 
 static func leave_line(peer_id: int, addr: String, seconds: float, name: String) -> String:
-	return "[net] %s leave peer=%d addr=%s after=%ds name=%s" % [stamp(), peer_id, addr, int(round(seconds)), name]
+	return "[net] %s leave peer=%d addr=%s after=%ds name=%s" % [
+		stamp(), peer_id, safe(addr, 48), int(round(seconds)), safe(name, 32)]
 
 
 ## Waarom een verbinding geweigerd werd: version mismatch, fout wachtwoord, flood, of geen level gehaald.
+## De reden stellen we zelf samen, dus die gaat er onbewerkt in; alleen velden van de client saneren we.
 static func reject_line(peer_id: int, addr: String, reason: String) -> String:
-	return "[net] %s reject peer=%d addr=%s reason=%s" % [stamp(), peer_id, addr, reason]
+	return "[net] %s reject peer=%d addr=%s reason=%s" % [stamp(), peer_id, safe(addr, 48), reason]
 
 
 ## De duur van een verbinding in hele seconden, uit de tijd dat hij begon.

@@ -44,6 +44,14 @@ func _init() -> void:
 	_ok(NetLog.duration_s(1000.0, 1005.0) == 5.0, "de duur is het verschil tussen twee tijdstippen")
 	_ok(NetLog.duration_s(1005.0, 1000.0) == 0.0, "en nooit negatief")
 
+	# Een kwaadaardige naam mag geen tweede regel maken: log-injectie.
+	var evil := NetLog.leave_line(7, "198.51.100.7:50000", 5.0, "x\n[net] 2026-01-01T00:00:00Z join peer=1")
+	print("  ", evil)
+	_ok(evil.count("\n") == 0, "een naam met een newline levert precies één regel")
+	_ok(not evil.contains("join peer=1"), "en geen nep-regel erin")
+	_ok(NetLog.safe("a b=c\td") == "a_b_cd", "spaties en = worden _, controltekens vallen weg (%s)" % NetLog.safe("a b=c\td"))
+	_ok(NetLog.safe("abcdefghij".repeat(10)).length() == 32, "lange invoer wordt op 32 tekens afgekapt")
+
 	print("--- netlog check: %d checks, %d failures ---" % [checks, fails])
 	print("NET LOG CHECK: %s" % ("OK" if fails == 0 else "FAILED"))
 	quit(0 if fails == 0 else 1)
