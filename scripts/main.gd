@@ -29,6 +29,7 @@ var _match_state := MatchState.WARMUP
 var _state_timer := 0.0
 var _bot_id_counter := -1 # bots use negative peer_ids: -1, -2, …
 var _version_mismatch := "" # server's NET_VERSION when the auth step refused us
+var _join_at := {}          # peer id -> unix time it connected, for the leave line in server.log
 var _killcam_sent := false
 ## True while the home menu is up: the offline match clock then runs a bot-only background match.
 ## It loops on its own (no final killcam) and every Play / Host / Join tears it down first.
@@ -175,7 +176,7 @@ func _on_auth_data(id: int, data: PackedByteArray) -> void:
 	if theirs == Game.NET_VERSION:
 		sm.complete_auth(id)
 		return
-	print("NET: version mismatch with peer %d: theirs %s, ours %s (build %s)" % [id, theirs, Game.NET_VERSION, Game.build_version()])
+	print(NetLog.reject_line(id, _peer_addr(id), "version mismatch: theirs %s, ours %s (build %s)" % [theirs, Game.NET_VERSION, Game.build_version()]))
 	if not multiplayer.is_server():
 		_version_mismatch = theirs
 	# Not right away: our own version packet must still reach them, so they can show the mismatch too.
@@ -705,11 +706,20 @@ func _reset_to_offline() -> void:
 
 
 ## Late join: defer so MultiplayerSpawner can replicate existing pawns first.
+## Het adres van een peer, voor het logbestand: één keer opzoeken bij join en leave.
+func _peer_addr(id: int) -> String:
+	var p := multiplayer.multiplayer_peer
+	if p is ENetMultiplayerPeer and id != 1:
+		return "%s:%d" % [p.get_peer_address(id), p.get_peer_port(id)]
+	return "local"
+
+
 func _on_peer_connected(id: int) -> void:
 	if not multiplayer.is_server():
 		print("CLIENT: Peer connected: %d" % id) # 1 is the host; others are fellow clients
 		return
-	print("SERVER: Peer connected: %d" % id)
+	_join_at[id] = Time.get_unix_time_from_system()
+	print(NetLog.join_line(id, _peer_addr(id), Game.build_version(), Game.NET_VERSION))
 	if id == 1:
 		return
 	# Map + mode first, so the client loads the right arena before its pawn and the bots arrive.
@@ -819,7 +829,11 @@ func _on_peer_disconnected(id: int) -> void:
 	# Clients only mirror: the spawner despawns the pawn and the server syncs the score removal.
 	if not multiplayer.is_server():
 		return
-	print("SERVER: Peer disconnected: %d" % id)
+	var secs := 0.0
+	if _join_at.has(id):
+		secs = NetLog.duration_s(float(_join_at[id]))
+		_join_at.erase(id)
+	print(NetLog.leave_line(id, _peer_addr(id), secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)
 	var node := players_root.get_node_or_null(str(id))
