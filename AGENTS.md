@@ -58,6 +58,14 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Join-log: de dedicated server schrijft per binnenkomende en vertrekkende peer een
+  `SERVER: JOIN/LEAVE`-regel in `server.log` met tijdstempel, peer-id, naam, duur en het
+  aantal verbonden clients — de eerste keer dat een verbinding in het log zichtbaar is,
+  want daarvoor stonden er nul verbindingsregels en was een join-flood onzichtbaar. Het
+  IP-adres van een ENet-peer is in Godot 4.7 niet op te vragen (`get_peer()` geeft een
+  `ENetPacketPeer` zonder adres), dus adressen horen op de host (conntrack op UDP 7777),
+  niet in de gamecode. Alleen server-zijde, geen protocol- of netcodeverandering.
+
 - #161 Defuse: plant or defuse one bomb, rounds without respawn, first to `Defuse.ROUNDS_TO_WIN` (6)
   rounds, sides swap after 5. `shared/defuse.gd` (static on Game, like CTF) runs the rounds inside one
   Game round: `_round_active` stays on for the whole match, so the final killcam, the board and the
