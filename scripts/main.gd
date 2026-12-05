@@ -710,7 +710,10 @@ func _reset_to_offline() -> void:
 func _peer_addr(id: int) -> String:
 	var p := multiplayer.multiplayer_peer
 	if p is ENetMultiplayerPeer and id != 1:
-		return "%s:%d" % [p.get_peer_address(id), p.get_peer_port(id)]
+		var peer := (p as ENetMultiplayerPeer).get_peer(id)
+		if peer == null:
+			return "unknown"  # al weg na een disconnect: de leave-regel moet niet crashen
+		return "%s:%d" % [peer.get_remote_address(), peer.get_remote_port()]
 	return "local"
 
 
@@ -719,7 +722,8 @@ func _on_peer_connected(id: int) -> void:
 		print("CLIENT: Peer connected: %d" % id) # 1 is the host; others are fellow clients
 		return
 	_join_at[id] = Time.get_unix_time_from_system()
-	print(NetLog.join_line(id, _peer_addr(id), Game.build_version(), Game.NET_VERSION))
+	print(NetLog.join_line(id, _peer_addr(id), Game.build_version(), Game.NET_VERSION,
+		multiplayer.get_peers().size() + 1))
 	if id == 1:
 		return
 	# Map + mode first, so the client loads the right arena before its pawn and the bots arrive.

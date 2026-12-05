@@ -29,9 +29,9 @@ static func stamp(unix_time := -1.0) -> String:
 	return "%04d-%02d-%02dT%02d:%02d:%02dZ" % [d.year, d.month, d.day, d.hour, d.minute, d.second]
 
 
-static func join_line(peer_id: int, addr: String, build: String, protocol: String) -> String:
-	return "[net] %s join peer=%d addr=%s build=%s protocol=%s" % [
-		stamp(), peer_id, safe(addr, 48), safe(build, 16), safe(protocol, 16)]
+static func join_line(peer_id: int, addr: String, build: String, protocol: String, clients := 0) -> String:
+	return "[net] %s join peer=%d addr=%s build=%s protocol=%s clients=%d" % [
+		stamp(), peer_id, safe(addr, 48), safe(build, 16), safe(protocol, 16), clients]
 
 
 static func leave_line(peer_id: int, addr: String, seconds: float, name: String) -> String:
