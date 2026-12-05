@@ -19,6 +19,7 @@ var save_path := PlayerClasses.SAVE_PATH
 var _current: Dictionary = {} # server: peer_id → loadout in use
 var _pending: Dictionary = {} # server: peer_id → loadout for the next spawn
 var _chosen: Dictionary = {} # server: peer_id → true after the first pick
+var _reject_logged: Dictionary = {} # server: peer_id → last msec we logged a bad loadout (#457)
 
 
 func _ready() -> void:
@@ -129,7 +130,20 @@ func request_loadout(raw: Variant) -> void:
 func server_submit(peer: int, raw: Variant) -> bool:
 	var l := PlayerClasses.parse_loadout(raw)
 	if l.is_empty():
-		print("SERVER: rejected loadout from %d: %s" % [peer, str(raw)])
+		# Never log the payload: a client can send arbitrary data and would flood the
+		# dedicated-server log (#457). One line per peer per 30 s, shape and size only.
+		var now := Time.get_ticks_msec()
+		if now - int(_reject_logged.get(peer, -60000)) >= 30000:
+			_reject_logged[peer] = now
+			if _reject_logged.size() > 64: # vergeten peers geven we hun regel terug
+				_reject_logged.clear()
+				_reject_logged[peer] = now
+			var shape := "other"
+			if raw is Dictionary:
+				shape = "dict with %d keys" % raw.size()
+			elif raw is Array:
+				shape = "array of %d" % raw.size()
+			print("SERVER: rejected loadout from %d (%s)" % [peer, shape])
 		return false
 	var p := Game.player_for_peer(peer)
 	var first := not _chosen.has(peer)
