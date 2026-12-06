@@ -61,6 +61,15 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Netchecks op een vrije poort (#141): elke `tools/net_*.sh` vraagt de kernel om een vrije UDP-poort
+  (`tools/net_port.sh`), start zijn server daarop, geeft de client dezelfde poort mee (`-- port=NNNN`,
+  gelezen door `_port()` in elke client-check) en houdt zijn eigen `mktemp`-log dat via de trap wordt
+  opgeruimd. Voorheen stonden 7797/7798/7799 hard in de scripts plus een vast `/tmp/net_*_server.log`,
+  dus twee checks die tegelijk liepen konden elkaars server raken of elkaars log lezen — een client
+  verbonden met de verkeerde run, en "server did not start" was niets anders dan een bezette poort.
+  Bewijs: twee `net_claim.sh` tegelijk, beide OK, elk op een eigen poort en met een eigen log. Geen
+  protocolwijziging: `NET_VERSION` blijft 0.5.24.
+
 - End-split (#317): hoe een RC-XD eindigt (een schot, de 25 s-timer, de klik van de bestuurder, een
   dood of een rondewissel, en de camera die na een blast `VIEW_HOLD` blijft hangen) is uit
   `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_end.gd`, als pure verhuizing met de auto als
