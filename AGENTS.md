@@ -58,6 +58,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Drive-split (#317): het rijden van de RC-XD (gas en sturen naar de wens, grijs, de wandkalf, de
+  hellingsstok en de invoer) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_drive.gd`, als
+  pure verhuizing: de vier methodes staan daar met de auto als parameter, `rc_xd.gd` houdt de
+  getallen als aliassen naar `RcXdDrive` en `_step`/`_bump`/`_keep_slope_speed`/`_read_controls` als
+  dunne wrappers, zodat de tiks onveranderd blijven. `rc_xd.gd` 889 -> 739. Geen gedragswijziging;
+  `check_rcxd` en de replay dragen het bewijs. `NET_VERSION` blijft 0.5.24.
+
 - Motor-split (#317): de motorklink van de RC-XD (één loop per auto, toonhoogte en volume volgen
   snelheid en gas) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_motor.gd`, als pure
   verhuizing: de state (de speler en de afgevlakte pitch/dB) staat daar, `rc_xd.gd` houdt de
