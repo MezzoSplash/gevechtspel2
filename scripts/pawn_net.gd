@@ -302,11 +302,15 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
 	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
 		return
-	var dt := claim_window(p, now)
+	var wall := float(now - p._net_pos_ms) / 1000.0
+	var dt := clampf(wall, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
 	if sent_ms > 0 and p._claim_sent_ms > 0:
-		# The sender's own clock: a burst of packets in one frame then still describes the movement
-		# between them, instead of four poses a couple of ms apart.
-		dt = clampf(float(sent_ms - p._claim_sent_ms) / 1000.0, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
+		# The sender's own clock spaces the packets: a burst in one frame then still describes the
+		# movement between them, instead of four poses a couple of ms apart. It may only SPACE them,
+		# never run faster than real time here — otherwise a client that adds 500 ms to each stamp buys
+		# a full window per packet and moves many times the speed cap (a speedhack).
+		var stamp_dt := float(sent_ms - p._claim_sent_ms) / 1000.0
+		dt = clampf(minf(stamp_dt, wall + p.NET_CLAIM_CLOCK_TOLERANCE), p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
 	if p.is_dead or p._claim_reachable(v, dt):
 		p.position = v
 		p._net_pos_ms = now

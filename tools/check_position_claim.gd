@@ -65,13 +65,21 @@ func _ready() -> void:
 	p._accept_claim(Vector3(50.0, 0.0, 50.0), 4000)
 	_ok(p.position.distance_to(stale_at) < 0.01, "a packet older than the last claim is ignored")
 
-	# #141: the window comes from the sender's clock. 9 m over 500 ms of the sender's time is 18 m/s and
-	# must pass, even when the arrival times say the packets came in one burst.
+	# #141: the sender's clock spaces the packets inside the real time that passed. 500 ms of real time,
+	# a stamp 500 ms later, and 9 m of travel (18 m/s): accepted.
 	p._claim_sent_ms = 10000
-	p._net_pos_ms = Time.get_ticks_msec() # an arrival-time window here would be a few ms wide
+	p._net_pos_ms = Time.get_ticks_msec() - 500
 	var via_stamp := p.position + Vector3(0.4, 0.0, 9.0)
 	p._accept_claim(via_stamp, 10500)
-	_ok(p.position.distance_to(via_stamp) < 0.01, "the window comes from the sender's clock, not the arrival time")
+	_ok(p.position.distance_to(via_stamp) < 0.01, "the sender's clock spaces packets inside the real time")
+
+	# #141: but it may not run ahead of it. The same 9 m with a 500 ms stamp while only 33 ms of real
+	# time passed is a speedhack: refused.
+	p._claim_sent_ms = 20000
+	p._net_pos_ms = Time.get_ticks_msec() - 33
+	var before_cheat := p.position
+	p._accept_claim(before_cheat + Vector3(9.0, 0.0, 0.0), 20500)
+	_ok(p.position.distance_to(before_cheat) < 0.01, "a stamp that runs ahead of real time is refused")
 
 	# A correction from the server is taken as the truth: it glides (#141), so the body arrives on the
 	# server's copy within CORRECTION_GLIDE_S instead of jumping there.

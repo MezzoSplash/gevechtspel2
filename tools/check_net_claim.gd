@@ -18,6 +18,15 @@ var _pos_trace: PackedStringArray = []
 var _trace_t0 := 0
 
 
+
+## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
+## the same time without ever meeting on one port.
+func _port(default_port: int) -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("port="):
+			return int(a.substr(5))
+	return default_port
+
 func _ok(c: bool, msg: String) -> void:
 	print("  %s %s" % ["PASS" if c else "FAIL", msg])
 	if not c:
@@ -110,6 +119,25 @@ func _ready() -> void:
 		print("-- client position every 100 ms (the run that failed) --")
 		for line in _pos_trace:
 			print(line)
+	# Phase 5: a client that inflates its own clock (#141). Every packet carries +500 ms while it really
+	# sends every 50 ms and claims 13 m of travel (390 m/s). The sender's clock may space packets, never
+	# run faster than real time, so the server must refuse these and the body may not run away.
+	var c5 := me.corrections
+	var cheat_from := me.position
+	var cheat_dir := Vector3(1.0, 0.0, 0.0)
+	for _i in 40: # 2 s at 20 Hz
+		await get_tree().create_timer(0.05).timeout
+		me._clock_cheat_ms += 500
+		me.position = me.position + cheat_dir * 13.0
+	var claimed := 40.0 * 13.0
+	await get_tree().create_timer(1.0).timeout
+	me._clock_cheat_ms = 0
+	var cheat_corr := me.corrections - c5
+	var cheat_kept := cheat_from.distance_to(me.position)
+	print("  cheat-clock: %.0f m claimed in 2 s, %d correction(s), body %.1f m from the start" % [claimed, cheat_corr, cheat_kept])
+	_ok(cheat_corr >= 1, "a client that inflates its clock is corrected (%d)" % cheat_corr)
+	_ok(cheat_kept < 60.0, "and it cannot keep the 390 m/s (%.1f m)" % cheat_kept)
+
 	print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
 	print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)

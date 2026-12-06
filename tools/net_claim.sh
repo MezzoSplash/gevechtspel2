@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two-process network check for #141: a dedicated server on port 7799 plus the client half that claims
+# Two-process network check for #141: a dedicated server on a free port plus the client half that claims
 # a position it could not have reached. The server must refuse it, correct the client once, and the
 # correction must glide instead of cutting.
 #   tools/net_claim.sh
@@ -17,11 +17,13 @@ elif command -v godot >/dev/null; then GODOT="$(command -v godot)"
 else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
 # A per-run log: a leftover server from an earlier run holding the same file open would append at its
 # own offset and its correction lines would silently double the server count below.
+source "$(dirname "$0")/net_port.sh"
+PORT="$(net_free_port)"
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_claim_server.XXXXXX.log")"
 : > "$LOG"
 SRV=""
 for _try in 1 2 3 4 5; do
-	"$GODOT" --headless --path "$ROOT" -- --server --port 7799 --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
+	"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
 	SRV=$!
 	for _i in $(seq 1 60); do
 		grep -q "Server started on port" "$LOG" && break
@@ -32,7 +34,7 @@ for _try in 1 2 3 4 5; do
 	kill "$SRV" 2>/dev/null
 	wait "$SRV" 2>/dev/null
 	SRV=""
-	echo "port 7799 busy, retry $_try" >&2
+	echo "port $PORT busy, retry $_try" >&2
 	sleep 2
 done
 KEEP="${TMPDIR:-/tmp}/net_claim_fail_server.log"
@@ -46,7 +48,7 @@ if ! grep -q "Server started on port" "$LOG"; then
 	exit 2
 fi
 OUT="$(mktemp)"
-"$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn 2>&1 | tee "$OUT"
+"$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" 2>&1 | tee "$OUT"
 rc=${PIPESTATUS[0]}
 sleep 0.5 # the server writes its last lines after the client leaves
 if grep -qE "SCRIPT ERROR" "$LOG"; then

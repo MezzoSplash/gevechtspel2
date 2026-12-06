@@ -322,6 +322,10 @@ const NET_CLAIM_MIN_DT := 0.05 # s: never judge against a window smaller than th
 ## the same 26 m — and 40 m from a client that simply stops sending, which is a free teleport instead
 ## of a lag spike. The cap costs an honest player the distance he hid beyond it (a short glide back);
 ## no cap costs the match.
+## Tolerance on the sender's clock: its spacing may be a little ahead of the real time between two
+## judged packets (jitter, one frame), but never much. Anything more is a client inflating its stamps
+## to buy a bigger budget per packet.
+const NET_CLAIM_CLOCK_TOLERANCE := 0.03
 const NET_CLAIM_MAX_DT := 0.5
 ## #141: a correction is followed by a quiet window. The client glides back to the server's copy, and
 ## that glide is itself a movement the claim rule would refuse (40 m in 0.2 s), so a correction sent
@@ -347,6 +351,10 @@ var _pose_rx_pos := Vector3.ZERO # last net_pos a client received, waiting for i
 var _pose_rx_sent := 0 # last net_sent_ms received
 var _pose_rx_dirty := false # a packet landed: push it on the next tick, once both halves are in
 var _net_sent := 0 # owner side: our clock at the last movement tick, sent with net_pos
+## Testhaak (#141): alleen tools/check_net_claim.gd zet dit, om een client na te bootsen die zijn eigen
+## klok opblaast. Een echte client kan zijn stempel niet vervalsen zonder de code te wijzigen, en dat is
+## precies wat de regel moet afvangen.
+var _clock_cheat_ms := 0
 var _net_pos_ms := 0 # server: when we last accepted a position claim (#B1)
 var _corr_ms := 0 # server: when we last sent a correction (rate limit)
 var _claim_dist := 0.0 # server: distance of the last refused claim to our copy (is the client closing in?)
@@ -770,7 +778,7 @@ func _physics_process(delta: float) -> void:
 		_tick_feet(delta)
 		return
 	# The owner stamps its own clock with each pose, so every receiver has the send time (#365).
-	_net_sent = Time.get_ticks_msec()
+	_net_sent = Time.get_ticks_msec() + _clock_cheat_ms
 	# #141: a correction pulls the body toward the server's copy over a few frames; the movement tick
 	# below runs from where it lands.
 	_tick_correction(delta)

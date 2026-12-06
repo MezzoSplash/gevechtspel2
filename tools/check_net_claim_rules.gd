@@ -55,5 +55,43 @@ func _ready() -> void:
 	p._net_pos_ms = now # the refusal does exactly this
 	_ok(PawnNet.claim_window(p, now) < w1, "a refusal shrinks the next window back to the floor")
 
+	# A client that inflates its stamps: +500 ms per packet while it really sends every 33 ms. The
+	# sender's clock may space packets, never run ahead of real time, so the budget stays ~one frame.
+	p._claim_sent_ms = 0
+	p._net_pos_ms = Time.get_ticks_msec()
+	p.position = Vector3.ZERO
+	var stamp := 1000
+	var accepted := 0.0
+	var refused := 0
+	for _i in 60: # 2 s of real time at 30 Hz
+		p._net_pos_ms = Time.get_ticks_msec() - 33
+		stamp += 500 # the cheat: half a second of "movement" per packet
+		var want := p.position + Vector3(13.0, 0.0, 0.0)
+		var before := p.position
+		p._accept_claim(want, stamp)
+		if p.position.distance_to(before) > 0.5:
+			accepted += p.position.distance_to(before)
+		else:
+			refused += 1
+	var bound := p.claim_h_cap() * 2.0 * 1.2
+	print("  cheat-clock: %d of 60 claims refused, %.1f m accepted of 780 m claimed (bound %.1f m)" % [
+		refused, accepted, bound])
+	_ok(accepted <= bound, "a client that inflates its stamps cannot outrun the speed cap (%.1f m <= %.1f m)" % [accepted, bound])
+
+	# An honest burst is not punished: four packets that arrive in one frame still describe 50 ms each.
+	p.position = Vector3.ZERO
+	p._claim_sent_ms = 0
+	var stamp2 := 5000
+	var burst_ok := 0
+	for _i in 4:
+		p._net_pos_ms = Time.get_ticks_msec() - 10 # the frame only just started
+		stamp2 += 50
+		var burst_step := p.position + Vector3(0.4, 0.0, 0.0)
+		var was := p.position
+		p._accept_claim(burst_step, stamp2)
+		if p.position.distance_to(was) > 0.01:
+			burst_ok += 1
+	_ok(burst_ok == 4, "an honest burst is accepted (%d of 4)" % burst_ok)
+
 	print("NET CLAIM RULES CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(0 if fails == 0 else 1)
