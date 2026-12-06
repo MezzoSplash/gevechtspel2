@@ -68,13 +68,13 @@ FLOOD_OUT="$(mktemp)"
 GSP_CLAIM_FLOOD_ONLY=1 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$FLOOD_OUT" 2>&1
 fl=$(sed -n 's/^FLOOD secs=\([0-9.]*\) cap=\([0-9.]*\).*peer=\([0-9]*\)/\1 \2 \3/p' "$FLOOD_OUT" | tail -1)
 sleep 0.5
-moved=$(sed -n "s/.*claim_accepted peer=${fpeer:-0} metres=\\([0-9.]*\\).*/\\1/p" "$LOG" | tail -1)
 if [[ -n "$fl" ]]; then
 	read -r fsecs fcap fpeer <<< "$fl"
+moved=$(sed -n "s/.*claim_accepted peer=${fpeer} metres=\\([0-9.]*\\).*/\\1/p" "$LOG" | tail -1)
 	bound=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
 	echo "flood: server accepted ${moved:-0} m in ${fsecs}s (bound ${bound} m)"
 	if [[ -z "$moved" ]]; then
-		echo "WARN no claim_accepted line for the flood peer yet (peer matching is the open point)"
+		echo "FAIL the server logged no accepted metres for the flood peer"; rc=1
 	elif awk -v m="$moved" -v b="$bound" 'BEGIN{exit !(m>b)}'; then
 		echo "FAIL the server accepted $moved m, over the $bound m bound"; rc=1
 	fi
