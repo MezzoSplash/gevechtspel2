@@ -58,6 +58,14 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Body-split (#317): het lijf van de RC-XD (het GLB op de hitbox geschaald, de dakbalk die de teams
+  uit elkaar houdt, en de animatie die de auto laat hellen, rollen en na een landing laten stuiteren)
+  is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_body.gd`, als pure verhuizing: de vier
+  methodes staan daar met de auto als parameter en `rc_xd.gd` houdt `_build_body`/`_mesh_bounds`/
+  `_add_team_mark`/`_animate_body` als dunne wrappers. De animatiestate blijft op de auto, want de
+  rijstap schrijft erin. `rc_xd.gd` 739 -> 659, onder de grens. Geen gedragswijziging; `check_rcxd`
+  en de replay dragen het bewijs. `NET_VERSION` blijft 0.5.24.
+
 - Drive-split (#317): het rijden van de RC-XD (gas en sturen naar de wens, grijs, de wandkalf, de
   hellingsstok en de invoer) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_drive.gd`, als
   pure verhuizing: de vier methodes staan daar met de auto als parameter, `rc_xd.gd` houdt de

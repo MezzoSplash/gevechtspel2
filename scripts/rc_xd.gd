@@ -36,11 +36,6 @@ const WALL_BOUNCE := RcXdDrive.WALL_BOUNCE
 const WALL_KEEP := RcXdDrive.WALL_KEEP
 const WALL_MIN := RcXdDrive.WALL_MIN
 # Body (visual only: the hitbox stays upright)
-const TILT_PITCH := 0.010 # rad of nose up per m/s² of forward accel
-const TILT_ROLL := 0.012 # rad of roll per m/s² of sideways accel
-const TILT_MAX := 0.16
-const SPRING := 140.0
-const DAMP := 13.0
 const SMOOTH := 18.0 # 1/s: how fast other clients' copies chase the synced pose
 const CORRECT_M := 0.6 # driver copy: blend toward the server above this
 const LIFE := 25.0
@@ -55,7 +50,6 @@ const HEIGHT := 0.45
 const LENGTH := 1.1
 const PITCH_MIN := -0.45
 const PITCH_MAX := 0.40
-const BODY_SCENE := preload("res://assets/gadgets/RCExplody.glb")
 const DRIVE_SFX := preload("res://assets/sounds/rcxd_drive.wav")
 const INPUT_STALE := 0.25 # s without a packet: the remote car coasts to a stop
 # Gear whine. Pitch follows speed; a bit of throttle revs it before the car rolls.
@@ -74,6 +68,7 @@ var yaw := 0.0 # heading of the car (what is synced)
 var _wish := 0.0 # driver's aim: mouse + A/D. The camera looks here; the car turns toward it.
 var _turn := 0.0 # current yaw rate, rad/s
 var _drive := RcXdDrive.new() # #317: the driving step lives in scripts/rc_xd_drive.gd
+var _body := RcXdBody.new() # #317: the body and its animation live in scripts/rc_xd_body.gd
 var _tilt := Vector2.ZERO # pitch, roll (body only)
 var _tilt_v := Vector2.ZERO
 var _bob := 0.0 # body height offset after a landing
@@ -496,40 +491,10 @@ func _follow(delta: float) -> void:
 	velocity = (global_position - prev) / maxf(delta, 0.0001)
 
 
-## Pitch on throttle and brake, roll in a turn, a bob after landing. Body only.
+## Body and animation (#317): the model, the team bar and the lean/roll/bob live in
+## `scripts/rc_xd_body.gd`; these are the wrappers the car's own lifecycle already calls.
 func _animate_body(delta: float) -> void:
-	if _tilt_node == null or delta <= 0.0:
-		return
-	var accel := (velocity - _prev_body_vel) / delta
-	_prev_body_vel = velocity
-	var basis_now := Basis(Vector3.UP, rotation.y)
-	var fwd := -basis_now.z
-	var right := basis_now.x
-	var a_long := clampf(accel.dot(fwd), -40.0, 40.0)
-	var a_side := clampf(accel.dot(right), -40.0, 40.0)
-	var target := Vector2(
-		clampf(a_long * TILT_PITCH, -TILT_MAX, TILT_MAX),
-		clampf(a_side * TILT_ROLL, -TILT_MAX, TILT_MAX))
-	_tilt_v += ((target - _tilt) * SPRING - _tilt_v * DAMP) * delta
-	_tilt += _tilt_v * delta
-	_bob_v += (-_bob * SPRING - _bob_v * DAMP) * delta
-	_bob = clampf(_bob + _bob_v * delta, -0.12, 0.12)
-	# Lie on the floor under the car (ramps), in the car's own yaw frame.
-	var up := Vector3.UP
-	if authority_sim or predict:
-		if is_on_floor():
-			up = get_floor_normal()
-	else:
-		var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * (HEIGHT * 0.5 + 0.35))
-		q.collision_mask = 1
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty():
-			up = hit.normal
-	var local_up := basis_now.inverse() * up
-	_floor_up = _floor_up.lerp(local_up, 1.0 - exp(-12.0 * delta)).normalized()
-	var align := Basis(Quaternion(Vector3.UP, _floor_up))
-	_tilt_node.basis = align * Basis.from_euler(Vector3(_tilt.x, 0.0, _tilt.y))
-	_tilt_node.position.y = _bob
+	_body.animate(self, delta)
 
 
 func _send_input(delta: float) -> void:
@@ -642,61 +607,16 @@ func _show_hud() -> void:
 
 
 ## RCExplody faces +Z. The car and its camera look down -Z, so the mesh is turned around.
-## Scaled onto the existing hitbox: shots still use WIDTH / HEIGHT / LENGTH.
 func _build_body() -> void:
-	_tilt_node = Node3D.new()
-	_tilt_node.name = "Tilt"
-	add_child(_tilt_node)
-	var model := BODY_SCENE.instantiate() as Node3D
-	model.name = "Body"
-	model.rotation.y = PI
-	_tilt_node.add_child(model)
-	var bounds := _mesh_bounds(model)
-	var span := maxf(bounds.size.z, 0.05)
-	model.scale = Vector3.ONE * (LENGTH / span)
-	bounds = _mesh_bounds(model)
-	var mid := bounds.get_center()
-	model.position -= Vector3(mid.x, bounds.position.y + HEIGHT * 0.5, mid.z)
-	_add_team_mark(-HEIGHT * 0.5 + bounds.size.y)
+	_body.build(self)
 
 
 func _mesh_bounds(model: Node3D) -> AABB:
-	var acc := AABB()
-	var has := false
-	var stack: Array = [[model, model.transform]]
-	while not stack.is_empty():
-		var item: Array = stack.pop_back()
-		var node: Node = item[0]
-		var xf: Transform3D = item[1]
-		if node is MeshInstance3D and (node as MeshInstance3D).mesh:
-			var box: AABB = xf * (node as MeshInstance3D).mesh.get_aabb()
-			acc = box if not has else acc.merge(box)
-			has = true
-		for child in node.get_children():
-			if child is Node3D:
-				stack.append([child, xf * (child as Node3D).transform])
-			else:
-				stack.append([child, xf])
-	return acc if has else AABB(Vector3.ZERO, Vector3.ONE)
+	return _body.mesh_bounds(model)
 
 
-## The GLB uses one paint for both teams. The roof bar is how you tell them apart.
 func _add_team_mark(top_y: float) -> void:
-	var mark := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.08, 0.02, 0.36)
-	mark.mesh = box
-	var paint := Player.team_color(owner_team)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = paint
-	mat.emission_enabled = true
-	mat.emission = paint
-	mat.emission_energy_multiplier = 0.8
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mark.material_override = mat
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mark.position = Vector3(0.0, top_y - 0.005, 0.0)
-	_tilt_node.add_child(mark)
+	_body.team_mark(self, top_y)
 
 
 func _local_driver() -> bool:
