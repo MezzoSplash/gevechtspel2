@@ -900,6 +900,9 @@ func _on_peer_disconnected(id: int) -> void:
 	else:
 		leave_addr = _peer_addr(id)
 	NetGuard.note_leave(id, _live_per_ip, _ip_of_peer)
+	var corr_line := CorrectionLog.flush(id)
+	if corr_line != "":
+		print(corr_line)
 	var meter := ClaimMeter.take(id)
 	if not meter.is_empty():
 		var win := maxf(float(int(meter["t1"]) - int(meter["t0"])) / 1000.0, 0.001)
@@ -919,12 +922,6 @@ func _on_peer_disconnected(id: int) -> void:
 	Game.clear_peer_hp(id)
 	# Bots are not in the spawner's replication (Sync visibility off): send the new roster.
 	broadcast_pawns.call_deferred()
-	# #141: flush the correction summary only after the pawn is freed. Flushing before let a correction
-	# that was still in flight for that frame land after the summary, which made the client count one
-	# more than the server logged ("client saw 5, the server logged 4").
-	var corr_line := CorrectionLog.flush(id)
-	if corr_line != "":
-		print(corr_line)
 
 
 func _spawn_player(peer_id: int, team: int = -1) -> void:

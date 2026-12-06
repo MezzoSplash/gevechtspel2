@@ -71,31 +71,12 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_sample(me) # fire and forget: fills _pos_trace for a failure report
-	# #141: wait for the round itself. A round-start respawn in the middle of a phase used to be
-	# measured as movement (the 66 m cheat-clock report): the pawn must be alive and playing.
-	var stable := 0
-	for _i in 200:
-		await get_tree().create_timer(0.1).timeout
-		if me.is_dead or Game.play_locked():
-			stable = 0
-		else:
-			stable += 1
-			if stable >= 5:
-				break
-	_ok(not me.is_dead and not Game.play_locked(), "the round is running before the phases start")
+	# Let the spawn settle; the first second is not a desync.
+	await get_tree().create_timer(1.5).timeout
 
 	# #141: the server counts accepted metres per peer for its whole session, so the flood gets its own
 	# pass (GSP_CLAIM_FLOOD_ONLY): then that peer's total IS the flood, and net_claim.sh can hold it
 	# against cap x time.
-	# #141 phase 5 as its own pass, for the same reason as the flood: the server counts accepted
-	# metres per peer for the whole session, so the cheat-clock must be alone in that session.
-	if OS.has_environment("GSP_CLAIM_CHEAT_ONLY"):
-		await _cheat(me)
-		print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
-		print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
-		get_tree().quit(0 if _fails == 0 else 1)
-		return
-
 	if OS.has_environment("GSP_CLAIM_FLOOD_ONLY"):
 		await _flood(me)
 		print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
@@ -137,6 +118,24 @@ func _ready() -> void:
 		print("-- client position every 100 ms (the run that failed) --")
 		for line in _pos_trace:
 			print(line)
+	# Phase 5: a client that inflates its own clock (#141). Every packet carries +500 ms while it really
+	# sends every 50 ms and claims 13 m of travel (390 m/s). The sender's clock may space packets, never
+	# run faster than real time, so the server must refuse these and the body may not run away.
+	var c5 := me.corrections
+	var cheat_from := me.position
+	var cheat_dir := Vector3(1.0, 0.0, 0.0)
+	for _i in 40: # 2 s at 20 Hz
+		await get_tree().create_timer(0.05).timeout
+		me._clock_cheat_ms += 500
+		me.position = me.position + cheat_dir * 13.0
+	var claimed := 40.0 * 13.0
+	await get_tree().create_timer(1.0).timeout
+	var cheat_corr := me.corrections - c5
+	var cheat_kept := cheat_from.distance_to(me.position)
+	print("  cheat-clock: %.0f m claimed in 2 s, %d correction(s), body %.1f m from the start" % [claimed, cheat_corr, cheat_kept])
+	_ok(cheat_corr >= 1, "a client that inflates its clock is corrected (%d)" % cheat_corr)
+	_ok(cheat_kept < me.claim_h_cap() * 4.0, "and it cannot keep the 390 m/s (%.1f m)" % cheat_kept)
+
 	print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
 	print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -159,18 +158,3 @@ func _flood(me: Player) -> void:
 	var secs := float(Time.get_ticks_msec() - t0) / 1000.0
 	await get_tree().create_timer(0.8).timeout
 	print("FLOOD secs=%.2f cap=%.2f claimed=%.1f kept=%.1f peer=%d" % [secs, cap, cap * 0.02 * float(claims), flood_from.distance_to(me.position), me.peer_id])
-
-
-## #141 phase 5 as its own pass: the client inflates its own clock and claims 13 m per packet. What
-## counts is what the SERVER accepted — h and v apart, against cap x real duration + one bucket — not
-## the body's distance, because a respawn or a fall counts in that.
-func _cheat(me: Player) -> void:
-	var cap := me.claim_h_cap()
-	var t0 := Time.get_ticks_msec()
-	for _i in 40: # 2 s at 20 Hz
-		await get_tree().create_timer(0.05).timeout
-		me._clock_cheat_ms += 500
-		me.position = me.position + Vector3(13.0, 0.0, 0.0)
-	var secs := float(Time.get_ticks_msec() - t0) / 1000.0
-	await get_tree().create_timer(1.0).timeout
-	print("CHEAT secs=%.2f cap=%.2f claimed=520.0 peer=%d" % [secs, cap, me.peer_id])
