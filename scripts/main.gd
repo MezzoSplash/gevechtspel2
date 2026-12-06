@@ -30,6 +30,8 @@ var _state_timer := 0.0
 var _bot_id_counter := -1 # bots use negative peer_ids: -1, -2, …
 var _version_mismatch := "" # server's NET_VERSION when the auth step refused us
 var _join_at := {}          # peer id -> unix time it connected, for the leave line in server.log
+var _live_per_ip := {}      # ip -> aantal verbonden peers (begrenzing per adres)
+var _attempts := {}         # ip -> tijden van pogingen, voor de cooldown
 var _killcam_sent := false
 ## True while the home menu is up: the offline match clock then runs a bot-only background match.
 ## It loops on its own (no final killcam) and every Play / Host / Join tears it down first.
@@ -721,8 +723,22 @@ func _on_peer_connected(id: int) -> void:
 	if not multiplayer.is_server():
 		print("CLIENT: Peer connected: %d" % id) # 1 is the host; others are fellow clients
 		return
-	_join_at[id] = Time.get_unix_time_from_system()
-	print(NetLog.join_line(id, _peer_addr(id), Game.build_version(), Game.NET_VERSION,
+	var addr := _peer_addr(id)
+	var ip := NetGuard.ip_of(addr)
+	var now := Time.get_unix_time_from_system()
+	NetGuard.note_attempt(ip, _attempts, now)
+	var refuse := NetGuard.reason_to_refuse(ip, _live_per_ip, _attempts, now)
+	if refuse != "":
+		print(NetLog.reject_line(id, addr, refuse))
+		var link := multiplayer.multiplayer_peer
+		get_tree().create_timer(0.15).timeout.connect(func() -> void:
+			if multiplayer.multiplayer_peer == link and link.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
+				link.disconnect_peer(id)
+		)
+		return
+	_live_per_ip[ip] = int(_live_per_ip.get(ip, 0)) + 1
+	_join_at[id] = now
+	print(NetLog.join_line(id, addr, Game.build_version(), Game.NET_VERSION,
 		multiplayer.get_peers().size() + 1))
 	if id == 1:
 		return
@@ -837,7 +853,11 @@ func _on_peer_disconnected(id: int) -> void:
 	if _join_at.has(id):
 		secs = NetLog.duration_s(float(_join_at[id]))
 		_join_at.erase(id)
-	print(NetLog.leave_line(id, _peer_addr(id), secs, Game._display_name_for(id)))
+	var leave_addr := _peer_addr(id)
+	var leave_ip := NetGuard.ip_of(leave_addr)
+	if _live_per_ip.has(leave_ip):
+		_live_per_ip[leave_ip] = maxi(0, int(_live_per_ip[leave_ip]) - 1)
+	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)
 	var node := players_root.get_node_or_null(str(id))
