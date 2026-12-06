@@ -70,6 +70,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   anders, dus de traces van vóór deze wijziging verschillen per definitie. Geen protocolwijziging:
   `NET_VERSION` blijft 0.5.24.
 
+- Weapon-split (#317): de reload-rig (de losse delen van een reload — magazijn, huls, LMG-feed-deksel —
+  en de poses die ze aansturen) is uit `scripts/weapon.gd` verplaatst naar
+  `scripts/weapon_reload_rig.gd`, als pure verhuizing: de functielichamen zijn de oude
+  Weapon-methodes met de wapen-node als parameter, en `weapon.gd` houdt alleen dunne wrappers met de
+  namen die de checks al gebruiken. Geen gedragswijziging; `check_weapon_kits` en de replay dragen het
+  bewijs. `NET_VERSION` blijft 0.5.24.
+
 - RPC-validatie (#457 stap 3): elke `@rpc("any_peer")` in `shared/game.gd` controleert nu eerst zijn
   argumenten via `shared/rpc_guard.gd` — één module, geen tweede systeem naast de bestaande
   `_claim_backed`- en eigendomschecks in Combat/Throwables/Streaks/Lobby. Nieuw: NaN/INF in origin,
