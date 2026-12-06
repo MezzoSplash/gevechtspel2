@@ -58,8 +58,18 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- RPC-validatie (#457 stap 3): elke `@rpc("any_peer")` in `shared/game.gd` controleert nu eerst zijn
+  argumenten via `shared/rpc_guard.gd` — één module, geen tweede systeem naast de bestaande
+  `_claim_backed`- en eigendomschecks in Combat/Throwables/Streaks/Lobby. Nieuw: NaN/INF in origin,
+  richting en stuurwaarden wordt geweigerd (NaN glipte door elke clamp en elke vergelijking), een
+  wapennaam en een killstreak-lijst krijgen een lengteplafond, `request_reload` weigert een index
+  buiten de armory, en de RPC's die naar alle clients worden doorgegeven (chat, naam, team, streak,
+  Defuse-hold) hebben een tokenbucket per peer: een flooder krijgt geen antwoord in plaats van een
+  broadcast. `tools/check_rpc_validation.gd` bewijst per RPC normale argumenten tegenover een absurde
+  waarde, test de teller met een eigen klok, en leest `game.gd` als tekst zodat een nieuwe
+  any_peer-RPC zonder guard de check laat falen. Geen protocolwijziging: `NET_VERSION` blijft 0.5.24.
 - IP-limiet (#457 stap 2): de dedicated server begrenst verbindingen per **publiek** adres —
-  maximaal `NetGuard.MAX_PER_IP` (4) gelijktijdig en hooguit `MAX_ATTEMPTS` (6) pogingen per
+  maximaal `NetGuard.MAX_PER_IP` (4) gelijktijdig en hooguit `MAX_ATTEMPTS` (12) pogingen per
   `WINDOW_S` (60 s), waarna het adres `COOLDOWN_S` (120 s) geweigerd blijft. LAN (10/8, 172.16/12,
   192.168/16), loopback, link-local en de Tailscale-range (100.64/10) worden nooit begrensd: vrienden
   in één huis of een groep in de loods achter één router moeten samen kunnen spelen. De boekhouding
@@ -67,7 +77,7 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   geaccepteerde join, zodat een geweigerde peer geen slot vrijmaakt) en `scripts/main.gd` roept die
   aan bij `peer_connected`/`peer_disconnected`; een weigering is een `reject`-regel in `server.log`.
   `tools/check_ip_limit.gd` bewijst de teller en het venster zonder netwerk, `tools/net_ip_limit.sh`
-  doet hetzelfde met twee processen (een gewone client komt binnen, de zesde poging wordt geweigerd).
+  doet hetzelfde met twee processen (clients komen binnen tot de limiet, daarna weigert de server).
   Geen protocolwijziging: `NET_VERSION` blijft 0.5.24.
 
 - #161 Defuse: plant or defuse one bomb, rounds without respawn, first to `Defuse.ROUNDS_TO_WIN` (6)
