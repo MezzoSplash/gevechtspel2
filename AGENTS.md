@@ -58,6 +58,17 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Menu-split (#317), eerste snede: de match-rijen van het menu (de map- en mode-chips, de kills-/
+  time-/bots-/skill-pickers, de handlers die de Solo- en Host-tweeling gelijk houden, en wat
+  `set_match_choice` terugleest) zijn uit `scripts/menu.gd` verplaatst naar
+  `scripts/menu_match_rows.gd`, als pure verhuizing met het menu als parameter: de state (de
+  optie-arrays en `_filling_match`) blijft op het menu, want de rest van het menu en
+  `check_menu_choices` lezen die. `menu.gd` 1209 -> 969 regels en houdt alle 24 namen als dunne
+  wrappers, dus geen aanroep en geen check verandert. Nieuw bewijs: `tools/menu_state.sh
+  <andere-checkout>` dumpt per map × mode elke waarde die de matchflow leest, de zichtbaarheid van
+  de rijen, de chip-standen en de blurb, en vergelijkt twee checkouts: 41 regels byte-identiek met
+  main. Geen gedragswijziging; `NET_VERSION` blijft 0.5.24.
+
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
   aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als

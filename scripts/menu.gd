@@ -244,353 +244,113 @@ static func _crystal_back(b: Button) -> void:
 
 ## Map, mode, kills, time and bots (singleplayer, and host settings under Multiplayer).
 ## Built here so both screens share one list (Maps.ORDER) and stay in sync.
+## Match rows (#317): the map/mode chips, the kills/time/bots/skill pickers and the handlers that
+## keep the Solo and Host twins in step live in `scripts/menu_match_rows.gd`; these are thin
+## wrappers, so the rest of the menu and every check call the same names as before. The option
+## arrays and `_filling_match` stay on the menu, because the rest of it and the checks read them.
+var _rows: MenuMatchRows
+
+
+func _match_rows() -> MenuMatchRows:
+	if _rows == null:
+		_rows = MenuMatchRows.new(self)
+	return _rows
+
+
 func _build_match_rows(screen: VBoxContainer, at: int) -> void:
-	# Every map and mode is a chip on screen: one click, and the current pick is the pale chip.
-	# A dropdown hid the other options and its popup was still the stock one from the early builds.
-	var map_opt := ChoiceRow.new()
-	map_opt.name = "MapOption"
-	map_opt.setup("Map", 3)
-	for id in Maps.ORDER:
-		map_opt.add_item(Maps.display_name(id), Maps.info(id).blurb)
-	var mode_opt := ChoiceRow.new()
-	mode_opt.name = "ModeOption"
-	mode_opt.setup("Mode", 3)
-	for m in Game.MODE_NAMES.size():
-		mode_opt.add_item(Game.mode_short_name(m), "%s  ·  %s" % [Game.mode_name(m), Game.mode_hint(m)])
-	var kill_box := _make_spin(Game.KILLS_MIN, Game.KILLS_MAX, 1, "")
-	var time_box := _make_spin(Game.TIME_MIN_MINUTES, Game.TIME_MAX_MINUTES, 1, "min")
-	var bot_box := _make_spin(0, Game.BOT_COUNT_MAX, 1, "")
-	var ally_box := _make_spin(0, Game.BOT_COUNT_MAX, 1, "")
-	var enemy_box := _make_spin(0, Game.BOT_COUNT_MAX, 1, "")
-	# Team modes pick a side each instead of one total: you (and whoever joins you) against a
-	# number of enemy bots. FFA keeps the single row, because it has no sides.
-	var skill_opt := OptionButton.new()
-	skill_opt.name = "BotSkillOption"
-	skill_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for n in Game.BOT_DIFFICULTY_NAMES:
-		skill_opt.add_item(n)
-	skill_opt.tooltip_text = "Bot aim, reaction and accuracy. Hard is how bots played up to v0.4.1."
-	var blurb := Label.new()
-	blurb.name = "MapBlurb"
-	blurb.add_theme_font_size_override("font_size", 14)
-	blurb.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
-	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var rows: Array = [
-		map_opt,
-		mode_opt,
-		_labeled_row("KillsRow", "Kills", kill_box),
-		_labeled_row("TimeRow", "Time", time_box),
-		_labeled_row("BotsRow", "Bots", bot_box),
-		_labeled_row("BotsAllyRow", "Bots with you", ally_box),
-		_labeled_row("BotsEnemyRow", "Bots against you", enemy_box),
-		_labeled_row("BotSkillRow", "Bot skill", skill_opt),
-		blurb,
-	]
-	for i in rows.size():
-		screen.add_child(rows[i])
-		screen.move_child(rows[i], at + i)
-	_map_opts.append(map_opt)
-	_mode_opts.append(mode_opt)
-	_kill_boxes.append(kill_box)
-	_time_boxes.append(time_box)
-	_bot_boxes.append(bot_box)
-	_ally_boxes.append(ally_box)
-	_enemy_boxes.append(enemy_box)
-	_skill_opts.append(skill_opt)
-	skill_opt.item_selected.connect(func(i: int) -> void:
-		_sync_opts(_skill_opts, i)
-		_on_choice_changed())
-	_map_blurbs.append(blurb)
-	map_opt.item_selected.connect(func(i: int) -> void:
-		_sync_opts(_map_opts, i)
-		_on_choice_changed())
-	mode_opt.item_selected.connect(func(i: int) -> void:
-		_sync_opts(_mode_opts, i)
-		_on_mode_changed())
-	kill_box.value_changed.connect(func(v: float) -> void: _on_spin_changed(_kill_boxes, v))
-	time_box.value_changed.connect(func(v: float) -> void: _on_spin_changed(_time_boxes, v))
-	bot_box.value_changed.connect(func(v: float) -> void: _on_bots_total_changed(v))
-	ally_box.value_changed.connect(func(_v: float) -> void: _on_bot_split_changed())
-	enemy_box.value_changed.connect(func(_v: float) -> void: _on_bot_split_changed())
+	_match_rows().build_match_rows(screen, at)
 
 
 func _labeled_row(row_name: String, label_text: String, field: Control) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = row_name
-	row.add_theme_constant_override("separation", 10)
-	var l := Label.new()
-	l.text = label_text
-	l.custom_minimum_size = Vector2(70, 0)
-	row.add_child(l)
-	row.add_child(field)
-	return row
+	return _match_rows().labeled_row(row_name, label_text, field)
 
 
 func _make_spin(lo: float, hi: float, step: float, suffix: String) -> SpinBox:
-	var box := SpinBox.new()
-	box.min_value = lo
-	box.max_value = hi
-	box.step = step
-	box.rounded = true
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.select_all_on_focus = true
-	if suffix != "":
-		box.suffix = suffix
-	return box
+	return _match_rows().make_spin(lo, hi, step, suffix)
 
 
 func _on_mode_changed() -> void:
-	if _filling_match:
-		return
-	var mo := selected_mode()
-	var old := Game.last_mode
-	if mo != old and selected_kills() == Game.default_kills_for(old):
-		_on_spin_changed(_kill_boxes, Game.default_kills_for(mo))
-		return
-	_on_choice_changed()
+	_match_rows().on_mode_changed()
 
 
-## The picker the player touched wins: copy it to the twin on the other screen before anything
-## reads selected_map()/selected_mode() (those read the first picker, the Solo one).
 func _sync_opts(opts: Array, i: int) -> void:
-	if _filling_match:
-		return
-	_filling_match = true
-	for o in opts:
-		o.select(i)
-	_filling_match = false
+	_match_rows().sync_opts(opts, i)
 
 
 func _on_spin_changed(boxes: Array[SpinBox], v: float) -> void:
-	if _filling_match:
-		return
-	_filling_match = true
-	for b in boxes:
-		b.set_value_no_signal(v)
-	_filling_match = false
-	_on_choice_changed()
+	_match_rows().on_spin_changed(boxes, v)
 
 
-## The total row (FFA, or a check that just wants a small match): split it evenly over the two
-## sides, so switching to a team mode still starts from that number.
 func _on_bots_total_changed(v: float) -> void:
-	if _filling_match:
-		return
-	var n := clampi(int(v), 0, Game.BOT_COUNT_MAX)
-	var ally := int(ceil(n / 2.0))
-	_filling_match = true
-	for b in _bot_boxes:
-		b.set_value_no_signal(n)
-	for b in _ally_boxes:
-		b.set_value_no_signal(ally)
-	for b in _enemy_boxes:
-		b.set_value_no_signal(n - ally)
-	_filling_match = false
-	_on_choice_changed()
+	_match_rows().on_bots_total_changed(v)
 
 
-## One of the two side boxes: the pair together is the bot total, so clamp the other one and keep
-## the (hidden) total row in step.
 func _on_bot_split_changed() -> void:
-	if _filling_match or _ally_boxes.is_empty():
-		return
-	var ally := clampi(int(_ally_boxes[0].value), 0, Game.BOT_COUNT_MAX)
-	var enemy := clampi(int(_enemy_boxes[0].value), 0, Game.BOT_COUNT_MAX)
-	if ally + enemy > Game.BOT_COUNT_MAX:
-		enemy = Game.BOT_COUNT_MAX - ally
-	_filling_match = true
-	for b in _ally_boxes:
-		b.set_value_no_signal(ally)
-	for b in _enemy_boxes:
-		b.set_value_no_signal(enemy)
-	for b in _bot_boxes:
-		b.set_value_no_signal(ally + enemy)
-	_filling_match = false
-	_on_choice_changed()
+	_match_rows().on_bot_split_changed()
 
 
-## Sets the bot total from one number (a balanced split), the way the Bots row does it.
-## Used by the checks that only want a small match, in any mode.
 func set_bots_total(n: int) -> void:
-	_on_bots_total_changed(float(clampi(n, 0, Game.BOT_COUNT_MAX)))
+	_match_rows().set_bots_total(n)
 
 
 func selected_bot_allies() -> int:
-	if _ally_boxes.is_empty():
-		return Game.last_bot_allies
-	return clampi(int(_ally_boxes[0].value), 0, Game.BOT_COUNT_MAX)
+	return _match_rows().selected_bot_allies()
 
 
 func selected_bot_enemies() -> int:
-	if _enemy_boxes.is_empty():
-		return Game.last_bot_enemies
-	return clampi(int(_enemy_boxes[0].value), 0, Game.BOT_COUNT_MAX)
+	return _match_rows().selected_bot_enemies()
 
 
 func _on_choice_changed() -> void:
-	if _filling_match:
-		return
-	Game.remember_match_choice(selected_map(), selected_mode(), selected_kills(), selected_time_min(), selected_bots(),
-		selected_bot_difficulty(), selected_bot_allies(), selected_bot_enemies())
-	set_match_choice(selected_map(), selected_mode())
-	match_choice_changed.emit(selected_map(), selected_mode())
+	_match_rows().on_choice_changed()
 
 
 func set_match_choice(map_id: StringName, mode: int) -> void:
-	var mi := maxi(Maps.ORDER.find(map_id), 0)
-	var mo := clampi(mode, Game.MODE_TDM, Game.MODE_LAST)
-	_filling_match = true
-	for o in _map_opts:
-		o.select(mi)
-	# #160: CTF only where the map has flag bases; picking such a map falls back to TDM.
-	var ctf_ok := CTF.available(Maps.ORDER[mi])
-	if mo == Game.MODE_CTF and not ctf_ok:
-		mo = Game.MODE_TDM
-	# #161: Defuse only where the map has bomb sites; picking another map falls back to TDM too.
-	var defuse_ok := Defuse.available(Maps.ORDER[mi])
-	if mo == Game.MODE_DEFUSE and not defuse_ok:
-		mo = Game.MODE_TDM
-	for o in _mode_opts:
-		o.set_item_disabled(Game.MODE_CTF, not ctf_ok)
-		o.set_item_tooltip(Game.MODE_CTF, "" if ctf_ok else "This map has no flag bases yet (Quay has).")
-		o.set_item_disabled(Game.MODE_DEFUSE, not defuse_ok)
-		o.set_item_tooltip(Game.MODE_DEFUSE, "" if defuse_ok else "This map has no bomb sites (Defuse maps: %s)." % _defuse_maps())
-		o.select(mo)
-	for b in _kill_boxes:
-		b.set_value_no_signal(Game.last_kills)
-	for b in _time_boxes:
-		b.set_value_no_signal(Game.last_time_min)
-	var total := Game.last_bots
-	var ally := Game.last_bot_allies
-	var enemy := Game.last_bot_enemies
-	if ally < 0 or enemy < 0 or ally + enemy != total:
-		# A total was set from outside (CLI, a check, an older settings file): split it evenly.
-		ally = int(ceil(total / 2.0))
-		enemy = total - ally
-	for b in _bot_boxes:
-		b.set_value_no_signal(total)
-	for b in _ally_boxes:
-		b.set_value_no_signal(ally)
-	for b in _enemy_boxes:
-		b.set_value_no_signal(enemy)
-	for o in _skill_opts:
-		o.select(Game.last_bot_difficulty)
-	_filling_match = false
-	_refresh_match_blurb(mi, mo)
-	$Center/Solo/TeamRow.visible = not Game.is_ffa(mo)
-	_refresh_bot_rows(mo)
-	_refresh_limit_labels(mo)
+	_match_rows().set_match_choice(map_id, mode)
 
 
-## #161: the maps with bomb sites, for the greyed-out Defuse chip ("Quay, Foundry").
 func _defuse_maps() -> String:
-	var names: PackedStringArray = []
-	for id in Maps.ORDER:
-		if Defuse.available(id):
-			names.append(Maps.display_name(id))
-	return ", ".join(names)
+	return _match_rows().defuse_maps()
 
 
-## #82: style modes reuse the Kills box as the style limit in hundreds (30 → 3000 style).
-## Gun Game, CTF and Defuse hide the row: their rules fix the limit. Defuse also hides Time: its
-## rounds have their own clock and the match ends on rounds won.
 func _refresh_limit_labels(mo: int) -> void:
-	var style := Game.is_style_mode(mo)
-	for b in _time_boxes:
-		_show_match_row(b, not Game.is_defuse(mo))
-	for b in _kill_boxes:
-		b.suffix = "×100 style/min" if style else ""
-		_show_match_row(b, not Game.has_fixed_limit(mo)) # Gun Game: the ladder; CTF: CTF.CAPTURES_TO_WIN
-		var row := b.get_parent()
-		if row and row.get_child_count() > 0 and row.get_child(0) is Label:
-			(row.get_child(0) as Label).text = "Style" if style else "Kills"
+	_match_rows().refresh_limit_labels(mo)
 
 
-## FFA: one Bots row (no sides). Team modes: bots with you and bots against you.
 func _refresh_bot_rows(mo: int) -> void:
-	var teams := not Game.is_ffa(mo)
-	for b in _bot_boxes:
-		_show_match_row(b, not teams)
-	for b in _ally_boxes:
-		_show_match_row(b, teams)
-	for b in _enemy_boxes:
-		_show_match_row(b, teams)
+	_match_rows().refresh_bot_rows(mo)
 
 
-## A match row exists on both screens; the Multiplayer copies belong to the Host tab, so a row the
-## mode wants visible must still not appear on the Join tab (it did: Kills and the two bot rows
-## leaked through and pushed the server list down).
 func _show_match_row(field: Control, on: bool) -> void:
-	var row := field.get_parent() as Control
-	if row == null:
-		return
-	if row.get_parent() == $Center/Mp:
-		on = on and _mp_tab == 0
-	row.visible = on
+	_match_rows().show_match_row(field, on)
 
 
 func _refresh_match_blurb(mi: int = -1, mo: int = -1) -> void:
-	if mi < 0:
-		mi = maxi(Maps.ORDER.find(selected_map()), 0)
-	if mo < 0:
-		mo = selected_mode()
-	var info := Maps.info(Maps.ORDER[mi])
-	var rule := "first to %d kills" % selected_kills()
-	if Game.is_ctf(mo):
-		rule = "first to %d flag captures" % CTF.CAPTURES_TO_WIN
-	elif Game.is_defuse(mo):
-		rule = "first to %d rounds, no respawns, sides swap after %d" % [Defuse.ROUNDS_TO_WIN, Defuse.ROUNDS_TO_WIN - 1]
-	elif Game.is_gun_game(mo):
-		rule = "first through the %d-gun ladder (knife kill = victim down a gun)" % GunGame.LADDER.size()
-	elif Game.is_style_mode(mo):
-		rule = "first to %d style" % Game.style_limit_for(selected_kills(), float(selected_time_min() * 60))
-	var bots_line := "%d %s bots" % [selected_bots(), Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()]]
-	if not Game.is_ffa(mo):
-		bots_line = "%d %s bots with you, %d against" % [
-			selected_bot_allies(), Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()], selected_bot_enemies()
-		]
-	var clock := " or %d min" % selected_time_min() if not Game.is_defuse(mo) else ""
-	for b in _map_blurbs:
-		b.text = "%s\n%s · %s%s · %s" % [info.blurb, Game.mode_name(mo), rule, clock, bots_line]
+	_match_rows().refresh_match_blurb(mi, mo)
 
 
 func selected_map() -> StringName:
-	if _map_opts.is_empty():
-		return Maps.DEFAULT
-	return Maps.ORDER[clampi(_map_opts[0].selected, 0, Maps.ORDER.size() - 1)]
+	return _match_rows().selected_map()
 
 
 func selected_mode() -> int:
-	if _mode_opts.is_empty():
-		return Game.MODE_TDM
-	return clampi(_mode_opts[0].selected, Game.MODE_TDM, Game.MODE_LAST)
+	return _match_rows().selected_mode()
 
 
 func selected_kills() -> int:
-	if _kill_boxes.is_empty():
-		return Game.last_kills
-	return clampi(int(_kill_boxes[0].value), Game.KILLS_MIN, Game.KILLS_MAX)
+	return _match_rows().selected_kills()
 
 
 func selected_time_min() -> int:
-	if _time_boxes.is_empty():
-		return Game.last_time_min
-	return clampi(int(_time_boxes[0].value), Game.TIME_MIN_MINUTES, Game.TIME_MAX_MINUTES)
+	return _match_rows().selected_time_min()
 
 
 func selected_bots() -> int:
-	if _bot_boxes.is_empty():
-		return Game.last_bots
-	return clampi(int(_bot_boxes[0].value), 0, Game.BOT_COUNT_MAX)
+	return _match_rows().selected_bots()
 
 
 func selected_bot_difficulty() -> int:
-	if _skill_opts.is_empty():
-		return Game.last_bot_difficulty
-	return clampi(_skill_opts[0].selected, Game.BOT_EASY, Game.BOT_HARD)
-
-
+	return _match_rows().selected_bot_difficulty()
 ## Lobby header: what the server runs. FFA: one player list, no team buttons.
 func set_lobby_match_info(map_id: StringName, mode: int) -> void:
 	if _lobby_info:
