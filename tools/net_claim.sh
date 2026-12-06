@@ -70,13 +70,23 @@ fl=$(sed -n 's/^FLOOD secs=\([0-9.]*\) cap=\([0-9.]*\).*peer=\([0-9]*\)/\1 \2 \3
 sleep 0.5
 if [[ -n "$fl" ]]; then
 	read -r fsecs fcap fpeer <<< "$fl"
-moved=$(sed -n "s/.*claim_accepted peer=${fpeer} metres=\\([0-9.]*\\).*/\\1/p" "$LOG" | tail -1)
-	bound=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
-	echo "flood: server accepted ${moved:-0} m in ${fsecs}s (bound ${bound} m)"
-	if [[ -z "$moved" ]]; then
+	line=$(grep "claim_accepted peer=$fpeer " "$LOG" | tail -1)
+	mh=$(sed -n 's/.*metres_h=\([0-9.]*\).*/\1/p' <<< "$line")
+	mv=$(sed -n 's/.*metres_v=\([0-9.]*\).*/\1/p' <<< "$line")
+	# Horizontaal en verticaal hebben hun eigen cap en dus hun eigen grens: op Quay valt een pawn
+	# legitiem 20-40 m, en dat mag niet als "lek" in de horizontale grens meetellen.
+	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
+	bound_v=$(awk -v v="${NET_CLAIM_V_CAP:-45}" -v t="$fsecs" 'BEGIN{printf "%.1f", v*t + v*0.5}')
+	echo "flood: accepted h=${mh:-?} m (bound $bound_h), v=${mv:-?} m (bound $bound_v)"
+	if [[ -z "$mh" || -z "$mv" ]]; then
 		echo "FAIL the server logged no accepted metres for the flood peer"; rc=1
-	elif awk -v m="$moved" -v b="$bound" 'BEGIN{exit !(m>b)}'; then
-		echo "FAIL the server accepted $moved m, over the $bound m bound"; rc=1
+	else
+		if awk -v m="$mh" -v b="$bound_h" 'BEGIN{exit !(m>b)}'; then
+			echo "FAIL horizontal $mh m over the $bound_h m bound"; rc=1
+		fi
+		if awk -v m="$mv" -v b="$bound_v" 'BEGIN{exit !(m>b)}'; then
+			echo "FAIL vertical $mv m over the $bound_v m bound"; rc=1
+		fi
 	fi
 else
 	echo "FAIL the flood pass printed no FLOOD line"; rc=1

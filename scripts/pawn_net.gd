@@ -353,7 +353,7 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 		print("[bucket] dh=%.2f budget=%.2f dv=%.2f bv=%.2f dt_ms=%d dead=%s" % [
 			dh, p._claim_budget_h, dv, p._claim_budget_v, now - p._claim_budget_ms, p.is_dead])
 	if dh <= p._claim_budget_h + 0.001 and dv <= p._claim_budget_v + 0.001:
-		ClaimMeter.note(p.peer_id, dh + dv)
+		ClaimMeter.note(p.peer_id, dh, dv)
 		p._claim_budget_h = maxf(p._claim_budget_h - dh, 0.0)
 		p._claim_budget_v = maxf(p._claim_budget_v - dv, 0.0)
 		p.position = v

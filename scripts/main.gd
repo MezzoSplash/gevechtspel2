@@ -904,8 +904,8 @@ func _on_peer_disconnected(id: int) -> void:
 	if corr_line != "":
 		print(corr_line)
 	var moved := ClaimMeter.take(id)
-	if moved > 0.0:
-		print(NetLog.claim_accepted_line(id, moved))
+	if moved != Vector2.ZERO:
+		print(NetLog.claim_accepted_line(id, moved.x, moved.y))
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)

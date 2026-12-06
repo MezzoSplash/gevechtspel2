@@ -59,8 +59,8 @@ static func correction_summary(peer_id: int, count: int, max_dist: float, window
 
 ## #141: hoeveel afstand de server voor deze peer heeft geaccepteerd (zie ClaimMeter). Bij leave, naast
 ## de correctie-samenvatting, zodat een netcheck "bewogen meters" tegen `cap × tijd` kan leggen.
-static func claim_accepted_line(peer_id: int, metres: float) -> String:
-	return "[net] %s claim_accepted peer=%d metres=%.1f" % [stamp(), peer_id, metres]
+static func claim_accepted_line(peer_id: int, h: float, v: float) -> String:
+	return "[net] %s claim_accepted peer=%d metres_h=%.1f metres_v=%.1f" % [stamp(), peer_id, h, v]
 
 
 ## De duur van een verbinding in hele seconden, uit de tijd dat hij begon.

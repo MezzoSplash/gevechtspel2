@@ -10,15 +10,16 @@ extends RefCounted
 static var _metres: Dictionary = {}
 
 
-static func note(peer: int, metres: float) -> void:
+static func note(peer: int, h: float, v: float) -> void:
 	if _metres.size() > 64:
 		_metres.clear()
-	_metres[peer] = float(_metres.get(peer, 0.0)) + maxf(metres, 0.0)
+	var e: Vector2 = _metres.get(peer, Vector2.ZERO)
+	_metres[peer] = Vector2(e.x + maxf(h, 0.0), e.y + maxf(v, 0.0))
 
 
 ## The total for this peer, and forget it (the peer left).
-static func take(peer: int) -> float:
-	var m := float(_metres.get(peer, 0.0))
+static func take(peer: int) -> Vector2:
+	var m: Vector2 = _metres.get(peer, Vector2.ZERO)
 	_metres.erase(peer)
 	return m
 
