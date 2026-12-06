@@ -98,6 +98,7 @@ var _lingering := false # camera is held on a blast; the body is already gone
 var _detonating := false # click is in: stop driving while the server blast catches up
 var _cam: Camera3D
 var _motor := RcXdMotor.new()
+var _end := RcXdEnd.new() # #317: the end of the car lives in scripts/rc_xd_end.gd
 
 
 ## Spawn and registry (#317): the server launch, the client visual, the by-owner/by-id lookups, the
@@ -217,69 +218,27 @@ func damage(amount: float) -> void:
 		shutdown(false)
 
 
+## The end of the car (#317): a shot, the 25 s timer, the driver's own click, a death or a round
+## change live in `scripts/rc_xd_end.gd`; these are the thin wrappers the rest already calls.
 func dismiss_visual() -> void:
-	if _ended:
-		return
-	_ended = true
-	_stop_motor()
-	_drop_camera()
-	queue_free()
+	_end.dismiss_visual(self)
 
 
-## `splash` is the detonator and the 25s timer. A shot, a death, or a round end passes false.
 func shutdown(splash: bool) -> void:
-	if _ended:
-		return
-	_ended = true
-	_stop_motor()
-	var pos := global_position
-	if authority_sim and splash:
-		_blast(pos)
-		if not Game.is_dedicated:
-			Grenade.play_boom(pos, true)
-	if authority_sim and _rpc_live():
-		Game.mark_rc_done(net_id)
-		Game.sync_rc_end.rpc(net_id, pos, splash)
-	_close(splash)
+	_end.shutdown(self, splash)
 
 
 func client_end(exploded: bool, pos: Vector3) -> void:
-	if _ended:
-		return
-	_ended = true
-	_stop_motor()
-	if exploded and not Game.is_dedicated:
-		Grenade.play_boom(pos, true)
-	_close(exploded)
+	_end.client_end(self, exploded, pos)
 
 
 ## Free the car. A blast keeps the driver's camera for VIEW_HOLD so the kill is visible.
 func _close(exploded: bool) -> void:
-	collision_layer = 0
-	collision_mask = 0
-	if _tilt_node:
-		_tilt_node.visible = false
-	if exploded and _cam and _local_driver() and not Game.is_dedicated:
-		_lingering = true
-		var hud := _hud()
-		if hud:
-			hud.set_rc_drive(false, 0.0, 0.0)
-		get_tree().create_timer(VIEW_HOLD).timeout.connect(_end_linger)
-		return
-	_drop_camera()
-	queue_free()
+	_end.close(self, exploded)
 
 
 func _end_linger() -> void:
-	if not _lingering or not is_inside_tree():
-		return
-	_lingering = false
-	# Death or a round change may already have given the view back.
-	if Game.rc_view:
-		_drop_camera()
-	elif _cam:
-		_cam.current = false
-	queue_free()
+	_end.end_linger(self)
 
 
 ## Gear whine (#317): the sound itself lives in `scripts/rc_xd_motor.gd`; these are the wrappers the
@@ -299,11 +258,7 @@ func _tick_motor(delta: float) -> void:
 
 ## Round end, killcam, leave: the held camera does not outlive the match.
 func cut_view() -> void:
-	if not _lingering:
-		return
-	_lingering = false
-	_drop_camera()
-	queue_free()
+	_end.cut_view(self)
 
 
 func _physics_process(delta: float) -> void:
