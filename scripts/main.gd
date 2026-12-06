@@ -87,10 +87,9 @@ func _ready() -> void:
 	# Een omgevingsvariabele, geen launch-flag: hij hoort nooit in een gewone serverstart te staan.
 	_force_public_test = OS.get_environment("GSP_IP_LIMIT_TEST_PUBLIC") == "1"
 	# Testhaak 2: op een drukke machine starten veertien testprocessen niet binnen 60 s. Alleen het
-	# netwerkscript zet dit venster ruimer; een echte server laat het op WINDOW_S.
-	var test_window := OS.get_environment("GSP_IP_LIMIT_TEST_WINDOW")
-	if test_window.is_valid_float() and float(test_window) > 0.0:
-		_window_s = float(test_window)
+	# netwerkscript zet dit venster ruimer; een echte server laat het op WINDOW_S. NetGuard.window_from
+	# klemt het op WINDOW_S, dus een kleiner getal versoepelt de limiet nooit.
+	_window_s = NetGuard.window_from(OS.get_environment("GSP_IP_LIMIT_TEST_WINDOW"))
 	print("bots: %d, difficulty %s" % [Game.bot_count, Game.BOT_DIFFICULTY_IDS[Game.bot_difficulty]])
 	_load_map(Game.map_id, false)
 	if has_node("MenuCamera"):

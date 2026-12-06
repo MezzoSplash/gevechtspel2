@@ -86,6 +86,15 @@ static func note_attempt(ip: String, attempts: Dictionary, blocks: Dictionary, n
 		prune(attempts, blocks, now, window)
 
 
+## Het telvenster voor de twee-processencheck (`GSP_IP_LIMIT_TEST_WINDOW`). Nooit kleiner dan
+## WINDOW_S: een kleiner venster zou de limiet versoepelen in plaats van de test alleen meer tijd te
+## geven aan een drukke machine. Leeg of ongeldig laat WINDOW_S staan.
+static func window_from(value: String) -> float:
+	if not value.is_valid_float() or float(value) <= 0.0:
+		return WINDOW_S
+	return maxf(WINDOW_S, float(value))
+
+
 ## Een verdeelde flood laat het woordenboek groeien met elk nieuw adres. Boven MAX_TRACKED_IPS gaat
 ## weg wat niet meer meetelt: een adres zonder recente poging en een blokkade die is afgelopen.
 static func prune(attempts: Dictionary, blocks: Dictionary, now: float, window := WINDOW_S) -> void:

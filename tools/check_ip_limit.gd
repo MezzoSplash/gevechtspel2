@@ -115,6 +115,13 @@ func _init() -> void:
 	_ok(NetGuard.reason_to_refuse("198.51.100.9", spread_live, spread_a, spread_b, t + NetGuard.WINDOW_S * 1.1) == "",
 		"zonder parameter blijft het venster op WINDOW_S")
 
+	# 5c. De omgevingshaak van de netwerkcheck mag het venster alleen ruimer maken, nooit kleiner.
+	_ok(NetGuard.window_from("") == NetGuard.WINDOW_S, "geen env-waarde laat het venster op WINDOW_S")
+	_ok(NetGuard.window_from("kapot") == NetGuard.WINDOW_S, "een ongeldige env-waarde laat WINDOW_S staan")
+	_ok(NetGuard.window_from("0") == NetGuard.WINDOW_S, "nul laat WINDOW_S staan")
+	_ok(NetGuard.window_from("5") == NetGuard.WINDOW_S, "een kleiner venster wordt op WINDOW_S geklemd")
+	_ok(NetGuard.window_from("600") == 600.0, "een ruimer venster wordt overgenomen (600 s)")
+
 	# 6. LAN, loopback, link-local en tailnet worden nooit begrensd, ook niet met tien verbindingen.
 	for local_ip in ["127.0.0.1", "192.168.1.40", "10.0.0.7", "172.20.3.4", "100.101.7.2", "169.254.1.1",
 			"::1", "fe80::1", "fd7a:115c:a1e0::1", "local", "unknown"]:
