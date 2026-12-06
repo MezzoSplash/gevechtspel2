@@ -11,30 +11,30 @@ extends CharacterBody3D
 ## integration on CharacterBody3D, the same on the server and in the driver's prediction.
 
 # Engine
-const SPEED := 11.0 # top speed forward, m/s
-const REVERSE := 6.0 # top speed backwards
-const ACCEL := 16.0 # m/s² from standstill; fades to 0 at SPEED
-const REVERSE_ACCEL := 11.0
-const BRAKE := 30.0 # throttle against the roll
-const COAST := 4.5 # rolling drag with no throttle
+const SPEED := RcXdDrive.SPEED
+const REVERSE := RcXdDrive.REVERSE
+const ACCEL := RcXdDrive.ACCEL
+const REVERSE_ACCEL := RcXdDrive.REVERSE_ACCEL
+const BRAKE := RcXdDrive.BRAKE
+const COAST := RcXdDrive.COAST
 # Steering: heading chases _wish
-const TURN_STAND := 1.6 # rad/s when standing still (it can pivot, slowly)
-const TURN_MAX := 3.8 # rad/s once moving
-const TURN_FULL_SPEED := 4.0 # m/s at which TURN_MAX is reached
-const TURN_HIGH_LOSS := 0.25 # share of TURN_MAX lost at top speed
-const TURN_GAIN := 7.0 # rad/s per rad of error
-const TURN_ACCEL := 20.0 # rad/s²: the wheel ramps, no instant snap
-const TURN_RATE := 2.2 # rad/s that A/D add to the wish
+const TURN_STAND := RcXdDrive.TURN_STAND
+const TURN_MAX := RcXdDrive.TURN_MAX
+const TURN_FULL_SPEED := RcXdDrive.TURN_FULL_SPEED
+const TURN_HIGH_LOSS := RcXdDrive.TURN_HIGH_LOSS
+const TURN_GAIN := RcXdDrive.TURN_GAIN
+const TURN_ACCEL := RcXdDrive.TURN_ACCEL
+const TURN_RATE := RcXdDrive.TURN_RATE
 # Grip
-const GRIP := 34.0 # m/s² that kill sideways speed
-const DRIFT := 0.6 # share of GRIP lost at full lock and top speed: a short slide
+const GRIP := RcXdDrive.GRIP
+const DRIFT := RcXdDrive.DRIFT
 # Air, landing, walls
-const SLOPE_PULL := 0.7 # share of gravity along a slope (rolls down ramps)
-const LAND_BOUNCE := 0.28 # share of a hard landing that bounces back up
-const LAND_MIN := 3.5 # m/s downwards before it bounces
-const WALL_BOUNCE := 0.35 # share of the impact speed that bounces off a wall
-const WALL_KEEP := 0.85 # share of the speed along the wall that survives a hit
-const WALL_MIN := 2.0 # m/s into the wall before it bounces
+const SLOPE_PULL := RcXdDrive.SLOPE_PULL
+const LAND_BOUNCE := RcXdDrive.LAND_BOUNCE
+const LAND_MIN := RcXdDrive.LAND_MIN
+const WALL_BOUNCE := RcXdDrive.WALL_BOUNCE
+const WALL_KEEP := RcXdDrive.WALL_KEEP
+const WALL_MIN := RcXdDrive.WALL_MIN
 # Body (visual only: the hitbox stays upright)
 const TILT_PITCH := 0.010 # rad of nose up per m/s² of forward accel
 const TILT_ROLL := 0.012 # rad of roll per m/s² of sideways accel
@@ -73,6 +73,7 @@ var life := LIFE
 var yaw := 0.0 # heading of the car (what is synced)
 var _wish := 0.0 # driver's aim: mouse + A/D. The camera looks here; the car turns toward it.
 var _turn := 0.0 # current yaw rate, rad/s
+var _drive := RcXdDrive.new() # #317: the driving step lives in scripts/rc_xd_drive.gd
 var _tilt := Vector2.ZERO # pitch, roll (body only)
 var _tilt_v := Vector2.ZERO
 var _bob := 0.0 # body height offset after a landing
@@ -465,133 +466,22 @@ func add_kick(imp: Vector3) -> void:
 	_tilt_v += Vector2(-imp.y * 0.3, imp.x * 0.05)
 
 
+## Driving (#317): the step, the wall bounce, the slope stick and the controls live in
+## `scripts/rc_xd_drive.gd`; these are the wrappers the car's own tick already calls.
 func _step(delta: float) -> void:
-	_read_controls(delta)
-	_kick_t = maxf(_kick_t - delta, 0.0)
-	var on_floor := is_on_floor() and _kick_t <= 0.0
-	var up := get_floor_normal() if on_floor else Vector3.UP
-	var g := get_gravity()
-	var v := velocity
-	# Slope speed before the floor stick. Empty unless this step drove on the floor.
-	var slope_v := Vector3.ZERO
-	var had_slope := false
-	# Steering: the wheel ramps toward the wish, faster with speed, a bit slower flat out.
-	var fwd_flat := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var v_long := v.dot(fwd_flat)
-	var speed := absf(v_long)
-	var rate := lerpf(TURN_STAND, TURN_MAX, clampf(speed / TURN_FULL_SPEED, 0.0, 1.0))
-	rate *= 1.0 - TURN_HIGH_LOSS * clampf(speed / SPEED, 0.0, 1.0)
-	if not on_floor:
-		rate *= 0.35 # a little air control, no full steering in the air
-	var want := clampf(wrapf(_wish - yaw, -PI, PI) * TURN_GAIN, -rate, rate)
-	_turn = move_toward(_turn, want, TURN_ACCEL * delta)
-	yaw = wrapf(yaw + _turn * delta, -PI, PI)
-	fwd_flat = Vector3(-sin(yaw), 0.0, -cos(yaw))
-	if on_floor:
-		# Drive along the floor plane.
-		var fwd := (fwd_flat - up * fwd_flat.dot(up)).normalized()
-		var side := up.cross(fwd).normalized()
-		v -= up * v.dot(up)
-		var vf := v.dot(fwd)
-		var vs := v.dot(side)
-		if _throttle > 0.05:
-			if vf < -0.3:
-				vf = move_toward(vf, 0.0, BRAKE * _throttle * delta)
-			else:
-				vf = move_toward(vf, SPEED * _throttle, ACCEL * _throttle * (1.0 - clampf(vf / SPEED, 0.0, 1.0) * 0.6) * delta)
-		elif _throttle < -0.05:
-			if vf > 0.3:
-				vf = move_toward(vf, 0.0, BRAKE * -_throttle * delta)
-			else:
-				vf = move_toward(vf, REVERSE * _throttle, REVERSE_ACCEL * -_throttle * delta)
-		else:
-			vf = move_toward(vf, 0.0, COAST * delta)
-		var slide := DRIFT * clampf(absf(_turn) / TURN_MAX, 0.0, 1.0) * clampf(absf(vf) / SPEED, 0.0, 1.0)
-		vs = move_toward(vs, 0.0, GRIP * (1.0 - slide) * delta)
-		v = fwd * vf + side * vs
-		# Gravity along the slope, plus a light push into the floor so it stays put on flat ground.
-		var g_slope := g - up * g.dot(up)
-		v += g_slope * SLOPE_PULL * delta
-		# The stick is only for this move. move_and_slide then drops world-Y, and the
-		# uphill part of the stick would be all that is left of a descent.
-		slope_v = v
-		had_slope = true
-		if v.dot(Vector3.UP) <= 0.0:
-			v -= up * 0.5
-	else:
-		v += g * delta
-	velocity = v
-	var before := velocity
-	move_and_slide()
-	var bumped := _bump(before)
-	var now_floor := is_on_floor()
-	if had_slope and now_floor and not bumped:
-		_keep_slope_speed(slope_v, fwd_flat, before)
-	if now_floor and not _was_floor and _prev_vel.y < -LAND_MIN:
-		# Hard landing: a small hop back up and a kick in the body.
-		velocity.y = -_prev_vel.y * LAND_BOUNCE
-		_bob_v -= absf(_prev_vel.y) * 0.25
-		_tilt_v.x -= absf(_prev_vel.y) * 0.12
-	_was_floor = now_floor
-	_prev_vel = velocity
-	rotation.x = 0.0
-	rotation.z = 0.0
-	rotation.y = yaw
+	_drive.step(self, delta)
 
 
-## Walls: bounce back a little instead of a dead stop. Floors and ramps are left alone.
-## True when a wall took the hit, so the caller does not paste the pre-hit speed back.
 func _bump(before: Vector3) -> bool:
-	for i in get_slide_collision_count():
-		var c := get_slide_collision(i)
-		var n := c.get_normal()
-		if absf(n.y) > 0.6:
-			continue
-		var into := -before.dot(n)
-		if into < WALL_MIN:
-			continue
-		var along := before - n * before.dot(n)
-		along.y = velocity.y
-		velocity = Vector3(along.x * WALL_KEEP, along.y, along.z * WALL_KEEP) + n * into * WALL_BOUNCE
-		_tilt_v.y += signf(n.dot(global_basis.x)) * into * 0.15
-		_tilt_v.x += into * 0.08
-		_turn *= 0.3
-		return true
-	return false
+	return _drive.bump(self, before)
 
 
-## move_and_slide drops world-Y whenever velocity is not pointing up. On a ramp that
-## shortens the along-slope speed to its flat part, and the floor stick's uphill
-## component stays in that flat part, so the next frame brakes as if the wheels
-## were in mud. Write the slope speed back. A wall that actually stole horizontal
-## speed keeps that loss.
 func _keep_slope_speed(wish: Vector3, heading: Vector3, before: Vector3) -> void:
-	var n := get_floor_normal()
-	var fwd := heading - n * heading.dot(n)
-	if fwd.length_squared() < 0.0001:
-		return
-	fwd = fwd.normalized()
-	var side := n.cross(fwd).normalized()
-	var scale := 1.0
-	var before_h := Vector2(before.x, before.z).length()
-	var got_h := Vector2(velocity.x, velocity.z).length()
-	if before_h > 0.4 and got_h < before_h - 0.15:
-		scale = got_h / before_h
-	velocity = (fwd * wish.dot(fwd) + side * wish.dot(side)) * scale
+	_drive.keep_slope_speed(self, wish, heading, before)
 
 
 func _read_controls(delta: float) -> void:
-	if _local_driver():
-		if _detonating or Game.pause_open or Game.play_locked() or Game.chat_open:
-			_throttle = 0.0
-			return
-		_wish += Input.get_axis("move_right", "move_left") * TURN_RATE * delta
-		var forward := Input.get_action_strength("move_forward")
-		var back := Input.get_action_strength("move_back")
-		_throttle = clampf(forward - back, -1.0, 1.0)
-		return
-	_wish = _net_yaw
-	_throttle = 0.0 if _input_age > INPUT_STALE else _net_throttle
+	_drive.read_controls(self, delta)
 
 
 ## Other clients: chase the synced pose (and run ahead on its velocity) instead of hopping 20×/s.
