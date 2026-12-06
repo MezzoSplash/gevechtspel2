@@ -29,9 +29,13 @@ func _ready() -> void:
 			break
 	if me != null:
 		print("IP LIMIT NET CLIENT: joined")
+		# GSP_IP_LIMIT_HOLD (s): hoe lang de client blijft zitten. De netcheck zet dit om de
+		# gelijktijdige limiet te kunnen raken; standaard gaat hij zo snel weg.
+		var hold := OS.get_environment("GSP_IP_LIMIT_HOLD")
+		var secs := 0.4 if not hold.is_valid_float() else maxf(float(hold), 0.4)
+		await get_tree().create_timer(secs).timeout
 		if multiplayer.multiplayer_peer != null:
 			multiplayer.multiplayer_peer.close() # de leave die de server moet loggen
-		await get_tree().create_timer(0.4).timeout
 		get_tree().quit(0)
 		return
 	print("IP LIMIT NET CLIENT: %s" % ("refused" if state.refused else "timeout"))

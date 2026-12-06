@@ -58,6 +58,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Netcheck timing (#457): `tools/net_ip_limit.sh` start de clients nu per batch bijna tegelijk en
+  zet op de testserver een ruimer telvenster (`GSP_IP_LIMIT_TEST_WINDOW`, alleen via het script; een
+  echte server houdt `WINDOW_S`). Voorheen startten veertien Godot-processen na elkaar, wat op een
+  drukke machine langer dan 60 s duurt, waardoor de pogingenlimiet nooit werd gehaald. De check raakt
+  nu beide weigeringen: `gelijktijdige verbindingen` in batch 1 en `te veel pogingen` in batch 2.
+  Geen protocolwijziging: `NET_VERSION` blijft 0.5.24.
+
 - Bot-determinisme (#404): `tools/bot_parity.sh` is nu echt byte-identiek run-to-run. Twee oorzaken
   gevonden en weg: (1) `Game._match_rng` is een eigen generator en een verse
   `RandomNumberGenerator` krijgt een willekeurige seed, dus zonder `Game.set_rng_seed` verschilden

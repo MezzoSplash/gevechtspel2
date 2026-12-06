@@ -60,9 +60,11 @@ static func reason_to_refuse(ip: String, live: Dictionary, attempts: Dictionary,
 	return ""
 
 
-## Houdt de pogingen per adres bij binnen WINDOW_S, gooit oudere weg zodat het woordenboek niet groeit,
-## en zet bij de zoveelste poging een blokkade tot COOLDOWN_S vanaf nu.
-static func note_attempt(ip: String, attempts: Dictionary, blocks: Dictionary, now: float) -> void:
+## Houdt de pogingen per adres bij binnen `window` (standaard WINDOW_S), gooit oudere weg zodat het
+## woordenboek niet groeit, en zet bij de zoveelste poging een blokkade tot COOLDOWN_S vanaf nu.
+## `window` is een parameter en geen constante zodat een twee-processencheck op een drukke machine een
+## ruimer venster kan zetten; de server gebruikt altijd WINDOW_S.
+static func note_attempt(ip: String, attempts: Dictionary, blocks: Dictionary, now: float, window := WINDOW_S) -> void:
 	if is_private(ip):
 		return
 	var until := float(blocks.get(ip, 0.0))
@@ -73,7 +75,7 @@ static func note_attempt(ip: String, attempts: Dictionary, blocks: Dictionary, n
 			return # al geblokkeerd: geen nieuwe pogingen bijhouden
 	var kept: Array = []
 	for t in attempts.get(ip, []):
-		if now - float(t) <= WINDOW_S:
+		if now - float(t) <= window:
 			kept.append(float(t))
 	kept.append(now)
 	if kept.size() >= MAX_ATTEMPTS:
@@ -81,18 +83,18 @@ static func note_attempt(ip: String, attempts: Dictionary, blocks: Dictionary, n
 		kept = [] # de teller begint opnieuw na de blokkade
 	attempts[ip] = kept
 	if attempts.size() + blocks.size() > MAX_TRACKED_IPS:
-		prune(attempts, blocks, now)
+		prune(attempts, blocks, now, window)
 
 
 ## Een verdeelde flood laat het woordenboek groeien met elk nieuw adres. Boven MAX_TRACKED_IPS gaat
 ## weg wat niet meer meetelt: een adres zonder recente poging en een blokkade die is afgelopen.
-static func prune(attempts: Dictionary, blocks: Dictionary, now: float) -> void:
+static func prune(attempts: Dictionary, blocks: Dictionary, now: float, window := WINDOW_S) -> void:
 	for ip in blocks.keys():
 		if float(blocks[ip]) <= now:
 			blocks.erase(ip)
 	for ip in attempts.keys():
 		var list: Array = attempts[ip]
-		if list.is_empty() or now - float(list[list.size() - 1]) > WINDOW_S:
+		if list.is_empty() or now - float(list[list.size() - 1]) > window:
 			attempts.erase(ip)
 
 

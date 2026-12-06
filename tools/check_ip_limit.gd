@@ -98,6 +98,23 @@ func _init() -> void:
 	_ok(NetGuard.reason_to_refuse("198.51.100.11", spread_live, burst_a, burst_b, t + 60.0 + NetGuard.COOLDOWN_S + 1.0) == "",
 		"na COOLDOWN_S mag het adres het weer proberen")
 
+	# 5b. De vensterparameter: het netwerkcheck-script mag op de testserver een ruimer venster zetten.
+	#     Zonder parameter blijft het venster WINDOW_S.
+	var wide_a := {}
+	var wide_b := {}
+	for i in n:
+		NetGuard.note_attempt("198.51.100.21", wide_a, wide_b, t + float(i) * 50.0, 600.0) # 550 s totaal
+	_ok(NetGuard.reason_to_refuse("198.51.100.21", {}, wide_a, wide_b, t + 560.0) != "",
+		"met venster 600 s tellen pogingen die buiten 60 s vallen wel mee")
+	var narrow_a := {}
+	var narrow_b := {}
+	for i in n:
+		NetGuard.note_attempt("198.51.100.22", narrow_a, narrow_b, t + float(i) * 50.0)
+	_ok(NetGuard.reason_to_refuse("198.51.100.22", {}, narrow_a, narrow_b, t + 700.0) == "",
+		"met het standaardvenster blokkeren diezelfde pogingen niet")
+	_ok(NetGuard.reason_to_refuse("198.51.100.9", spread_live, spread_a, spread_b, t + NetGuard.WINDOW_S * 1.1) == "",
+		"zonder parameter blijft het venster op WINDOW_S")
+
 	# 6. LAN, loopback, link-local en tailnet worden nooit begrensd, ook niet met tien verbindingen.
 	for local_ip in ["127.0.0.1", "192.168.1.40", "10.0.0.7", "172.20.3.4", "100.101.7.2", "169.254.1.1",
 			"::1", "fe80::1", "fd7a:115c:a1e0::1", "local", "unknown"]:
