@@ -61,6 +61,11 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- **Beveiliging (#141), voor de release note:** `PawnNet.push_remote_pose` schreef de servercopy van een
+  mensenpawn ongecontroleerd bij (`p.position = pos`) zonder de claim-check van #B1. Dat zat ook in
+  v0.6.7 en op main, dus de positiecontrole was op een live server te omzeilen via dat posebuffer-pad.
+  Sinds deze PR doet die functie op de server niets meer voor een mensenpawn; alleen `accept_claim` en
+  een respawn verzetten de copy. Een publieke server van vóór deze PR moet als kwetsbaar gelden.
 - Servercopy van een client-pawn (#141): de server mag die copy alleen via de claimcontrole verplaatsen.
   `PawnNet.push_remote_pose` schreef `p.position` ongecontroleerd binnen (het posebuffer-pad), waardoor
   een stilstaande client zijn copy 65 m zag wegschuiven en daarna een "idle correctie" kreeg — de bug
