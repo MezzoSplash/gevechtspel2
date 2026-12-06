@@ -1,0 +1,38 @@
+extends Node
+## #457 stap 2, netwerkhelft: één client tegen de dedicated server uit tools/net_ip_limit.sh (poort
+## 7799, GSP_IP_LIMIT_TEST_PUBLIC=1). Draait mee in een lus: de eerste keer moet de speler binnenkomen,
+## na zes pogingen vanaf hetzelfde publieke adres moet de server hem weigeren.
+## Exitcode: 0 = binnen (pawn gekregen), 3 = geweigerd door de server, 2 = time-out.
+## De bash-half controleert daarnaast server.log (join, leave, reject).
+## Heet bewust geen `check_*`: run_checks.sh pakt elke `check_*.gd`/`check_*.tscn` en deze heeft zijn
+## eigen server nodig, net als de andere net_*-checks.
+##   tools/net_ip_limit.sh
+
+const PORT := 7799
+
+
+func _ready() -> void:
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await get_tree().create_timer(1.0).timeout
+	var state := {"refused": false} # een lambda vangt een bool op waarde; een Dictionary is gedeeld
+	multiplayer.server_disconnected.connect(func() -> void: state.refused = true)
+	var menu = main.get_node("CanvasLayer/Menu")
+	menu.set_host_ip("127.0.0.1")
+	menu.set_host_port(PORT)
+	menu.connect_pressed.emit()
+	var me: Player = null
+	for i in 60: # 6 s: de weigering valt 0,15 s na de handshake, een gewone join duurt korter
+		await get_tree().create_timer(0.1).timeout
+		me = Game.player_for_peer(multiplayer.get_unique_id())
+		if me != null or state.refused:
+			break
+	if me != null:
+		print("IP LIMIT NET CLIENT: joined")
+		if multiplayer.multiplayer_peer != null:
+			multiplayer.multiplayer_peer.close() # de leave die de server moet loggen
+		await get_tree().create_timer(0.4).timeout
+		get_tree().quit(0)
+		return
+	print("IP LIMIT NET CLIENT: %s" % ("refused" if state.refused else "timeout"))
+	get_tree().quit(3 if state.refused else 2)
