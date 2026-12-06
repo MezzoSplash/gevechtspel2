@@ -361,6 +361,10 @@ var _claim_dist := 0.0 # server: distance of the last refused claim to our copy 
 var _claim_rx := Vector3.ZERO # server: the pose a claim packet carried, waiting for its stamp
 var _claim_rx_wait := false
 var _claim_sent_ms := 0 # server: sender stamp of the last judged claim (#141)
+## #141: na een respawn (dood, ronde-start) zijn er nog poses onderweg van de oude plek. Die mogen niet
+## als sprong gelden: de pawn begint per definitie ergens anders. Korte adempauze, en de emmer vol.
+var _claim_grace_until := 0
+const NET_RESPAWN_GRACE_MS := 400
 ## #141: the claim budget, in metres, as a token bucket (see PawnNet.pump_budget). Horizontal and
 ## vertical apart, because a fall and a run have different caps.
 var _claim_budget_h := 0.0

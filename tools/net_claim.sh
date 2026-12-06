@@ -63,8 +63,25 @@ echo "corrections: client=$client server=$server"
 # leave. Die X is het totaal van de HELE sessie van die peer, niet van de flood, dus hij wordt hier nog
 # niet tegen de flood-grens gelegd: daarvoor moet de check met GSP_CLAIM_FLOOD_ONLY als eigen sessie
 # draaien. De teller en de regel staan er; de tweede doorgang is de volgende stap.
-moved_all=$(sed -n 's/.*claim_accepted peer=[0-9]* metres=\([0-9.]*\).*/\1/p' "$LOG" | tail -1)
-[[ -n "${moved_all:-}" ]] && echo "accepted (whole session): ${moved_all} m"
+# Flood, second pass: its own connection, so the peer's accepted metres are the flood and nothing else.
+FLOOD_OUT="$(mktemp)"
+GSP_CLAIM_FLOOD_ONLY=1 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$FLOOD_OUT" 2>&1
+fl=$(sed -n 's/^FLOOD secs=\([0-9.]*\) cap=\([0-9.]*\) claimed=.*/\1 \2/p' "$FLOOD_OUT" | tail -1)
+sleep 0.5
+moved=$(sed -n 's/.*claim_accepted peer=[0-9]* metres=\([0-9.]*\).*/\1/p' "$LOG" | tail -1)
+if [[ -n "$fl" ]]; then
+	read -r fsecs fcap <<< "$fl"
+	bound=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
+	echo "flood: server accepted ${moved:-0} m in ${fsecs}s (bound ${bound} m)"
+	if [[ -z "$moved" ]]; then
+		echo "FAIL the server logged no accepted metres for the flood"; rc=1
+	elif awk -v m="$moved" -v b="$bound" 'BEGIN{exit !(m>b)}'; then
+		echo "FAIL the server accepted $moved m, over the $bound m bound"; rc=1
+	fi
+else
+	echo "FAIL the flood pass printed no FLOOD line"; rc=1
+fi
+rm -f "$FLOOD_OUT"
 if [[ -z "$client" ]]; then
 	echo "FAIL the client did not report its correction count"; rc=1
 elif [[ "$client" != "$server" ]]; then

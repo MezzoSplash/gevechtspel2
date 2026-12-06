@@ -95,6 +95,11 @@ const GAP_DECAY := 0.98 # per 1/30 s: the delay target falls back within a secon
 ## pass their own timeline. A jump the server would refuse as a claim is a teleport (respawn, LOS snap,
 ## a correction) and is drawn at once instead of sliding the pawn over the map.
 static func push_remote_pose(p: Player, pos: Vector3, sent_ms: int = 0, at_ms: int = -1) -> void:
+	# #141: the server's copy of a human moves only through the claim check (accept_claim). This path
+	# writes `p.position` straight in, unchecked: an idle client's copy jumped 65 m that way while the
+	# client stood still and its claims were all refused or dropped.
+	if p.multiplayer.is_server() and not p.is_bot:
+		return
 	var arrival := Time.get_ticks_msec() if at_ms < 0 else at_ms
 	var t := arrival
 	if sent_ms > 0:
@@ -318,6 +323,8 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	var now := Time.get_ticks_msec()
 	# A delayed packet can land after a newer one; its pose is older than what we already judged, and
 	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
+	if now < p._claim_grace_until:
+		return # #141: a pose from before the respawn is not movement
 	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
 		# A stamp far behind is not a delayed packet but a restarted timeline (a clock jump, a
 		# reconnect): start over instead of dropping every claim from then on.

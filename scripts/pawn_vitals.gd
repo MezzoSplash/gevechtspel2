@@ -165,6 +165,11 @@ static func apply_respawn_state(p: Player) -> void:
 	if Game._is_match_authority():
 		Game.set_hp(p, p.MAX_HP)
 	p.is_dead = false
+	# #141: een respawn zet de pawn ergens anders neer; poses van vóór de respawn zijn geen beweging.
+	p._claim_grace_until = Time.get_ticks_msec() + p.NET_RESPAWN_GRACE_MS
+	p._claim_budget_ms = Time.get_ticks_msec() - 10000
+	p._claim_budget_h = p.claim_h_cap() * p.NET_CLAIM_MAX_DT
+	p._claim_budget_v = p.NET_CLAIM_V_CAP * p.NET_CLAIM_MAX_DT
 	p._spawn_protect = p.SPAWN_PROTECT
 	p.collision_layer = 2
 	p.velocity = Vector3.ZERO

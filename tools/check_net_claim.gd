@@ -74,6 +74,16 @@ func _ready() -> void:
 	# Let the spawn settle; the first second is not a desync.
 	await get_tree().create_timer(1.5).timeout
 
+	# #141: the server counts accepted metres per peer for its whole session, so the flood gets its own
+	# pass (GSP_CLAIM_FLOOD_ONLY): then that peer's total IS the flood, and net_claim.sh can hold it
+	# against cap x time.
+	if OS.has_environment("GSP_CLAIM_FLOOD_ONLY"):
+		await _flood(me)
+		print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
+		print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
+		get_tree().quit(0 if _fails == 0 else 1)
+		return
+
 	# Phase 1: standing still is not a crime.
 	var c0 := me.corrections
 	await get_tree().create_timer(2.0).timeout
@@ -129,3 +139,16 @@ func _ready() -> void:
 	print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
 	print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
+
+
+## Phase 6 (also its own pass): 100 claims per second at twice the cap (#141). The point is not the
+## number of corrections — the quiet window decides that — but how far the SERVER's copy moves, which
+## the server logs as `claim_accepted peer=N metres=X` at leave.
+func _flood(me: Player) -> void:
+	var cap := me.claim_h_cap()
+	var flood_from := me.position
+	for _i in 200: # 2 s at 100 Hz
+		await get_tree().create_timer(0.01).timeout
+		me.position = me.position + Vector3(cap * 0.02, 0.0, 0.0)
+	await get_tree().create_timer(1.0).timeout
+	print("FLOOD secs=2.0 cap=%.2f claimed=%.1f kept=%.1f" % [cap, cap * 0.02 * 200.0, flood_from.distance_to(me.position)])

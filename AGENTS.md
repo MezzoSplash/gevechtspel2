@@ -61,6 +61,15 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Servercopy van een client-pawn (#141): de server mag die copy alleen via de claimcontrole verplaatsen.
+  `PawnNet.push_remote_pose` schreef `p.position` ongecontroleerd binnen (het posebuffer-pad), waardoor
+  een stilstaande client zijn copy 65 m zag wegschuiven en daarna een "idle correctie" kreeg — de bug
+  die in vier reeksen telkens één keer op tien opdook. Die functie doet op de server nu niets voor een
+  mensenpawn; alleen `accept_claim` (en een respawn) verzetten hem. Na een respawn volgt een adempauze
+  van 400 ms waarin poses van vóór de respawn geen beweging zijn, met een volle emmer. Bewijs: de
+  flood-fase accepteert precies `cap × tijd` (50,4 m in 2 s, grens 63) en de client-corrections matchen
+  de serverregels (`client=8 server=8`). `NET_VERSION` blijft 0.5.24.
+
 - Claimvenster begrensd (#141): de drie flakheidsbronnen uit de `net_claim`-runs op een belaste
   machine zijn geen timing meer maar regels. (1) Het oordeelsvenster was `now - laatste claim` zonder
   plafond: drie seconden stilte gaf `cap × 3 s` ≈ 40 m gratis teleport in één pakket, en de run met
