@@ -50,6 +50,9 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 - `tools/run_checks.sh` imports the project and runs every headless `tools/check_*`; CI runs it on every push and PR. It must exit 0 before a merge, and only merge when the PR's own CI is green: no overrides or auto-merge on red. Known-failing and skipped checks are listed at the top of the script. It gives Godot a fresh `XDG_DATA_HOME` per run, so checks neither read nor overwrite your own `user://` (the menu saves every match choice to `settings.cfg`); `CHECK_KEEP_USER_DATA=1` turns that off.
 - Add a `tools/check_*.tscn` for new behaviour.
+- `tools/check_scripts` loads every `.gd` under `scripts/`, `shared/` and `tools/` and fails when one
+  does not compile: `--import` only parses files whose import cache is stale, so a broken script
+  slips through an incremental run and only fails for the first player who touches that path.
 - Before every commit, read `git diff --stat` (or `git diff --cached --stat`): a scene file, a
   baseline or an `.import` that rode along by accident has bitten us more than once (#416 shipped
   without its scene nodes for exactly that reason).
@@ -57,6 +60,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 - `tools/net_late_join.sh` (#250 step 2): a dedicated server plays CTF on Quay with 6 bots and writes its view four times a second; a client joins 20 s in and must see the same scores, team kills, flags and captures, pickup pads, and HP/armour per pawn. CI runs it as the `late-join` job; `run_checks` skips both halves (they need their own server). It found two join bugs at once (pads wiped by the second match config, no vitals for pawns hurt before the join); a new piece of match state that a joiner must see belongs in this snapshot.
 
 ## Recent work
+
+- End-split (#317): hoe een RC-XD eindigt (een schot, de 25 s-timer, de klik van de bestuurder, een
+  dood of een rondewissel, en de camera die na een blast `VIEW_HOLD` blijft hangen) is uit
+  `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_end.gd`, als pure verhuizing met de auto als
+  parameter: `rc_xd.gd` houdt `dismiss_visual`/`shutdown`/`client_end`/`_close`/`_end_linger`/
+  `cut_view` als dunne wrappers en `VIEW_HOLD` als alias. `rc_xd.gd` 519 -> 476. Bewijs: de pose-csv
+  is byte-identiek met main, `check_rcxd` en de replay quay zijn OK. `NET_VERSION` blijft 0.5.24.
 
 - Menu-split (#317), eerste snede: de match-rijen van het menu (de map- en mode-chips, de kills-/
   time-/bots-/skill-pickers, de handlers die de Solo- en Host-tweeling gelijk houden, en wat
