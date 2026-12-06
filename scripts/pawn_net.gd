@@ -298,10 +298,13 @@ static func claim_window(p: Player, now_ms: int) -> float:
 ## being handed 50 ms each, so a client cannot buy budget by sending more often, and a slowdown or a
 ## stall hands out at most one bucketful — never `cap × every packet it sent`.
 static func pump_budget(p: Player, now_ms: int) -> void:
-	var dt := float(now_ms - p._claim_budget_ms) / 1000.0
-	p._claim_budget_ms = now_ms
-	if dt <= 0.0:
+	# Two packets can be judged inside one millisecond (a burst, or the stamp path and the fallback in
+	# the same tick). Filling twice for the same millisecond would hand out double the cap, so a call
+	# that does not advance the clock does not fill.
+	if now_ms <= p._claim_budget_ms:
 		return
+	var dt := minf(float(now_ms - p._claim_budget_ms) / 1000.0, 2.0)
+	p._claim_budget_ms = now_ms
 	var cap_h := p.claim_h_cap()
 	p._claim_budget_h = minf(p._claim_budget_h + cap_h * dt, cap_h * p.NET_CLAIM_MAX_DT)
 	p._claim_budget_v = minf(p._claim_budget_v + p.NET_CLAIM_V_CAP * dt, p.NET_CLAIM_V_CAP * p.NET_CLAIM_MAX_DT)
@@ -335,7 +338,11 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	# A millimetre of slack: the bucket fills with the same float maths that spends it, and an honest
 	# runner at exactly the cap must not lose a claim to rounding. Per claim that is 1 mm, so it cannot
 	# be farmed — 100 claims a second buys 0.1 m/s, against a 25 m/s cap.
+	if OS.has_environment("GSP_BUCKET_TRACE"):
+		print("[bucket] dh=%.2f budget=%.2f dv=%.2f bv=%.2f dt_ms=%d dead=%s" % [
+			dh, p._claim_budget_h, dv, p._claim_budget_v, now - p._claim_budget_ms, p.is_dead])
 	if dh <= p._claim_budget_h + 0.001 and dv <= p._claim_budget_v + 0.001:
+		ClaimMeter.note(p.peer_id, dh + dv)
 		p._claim_budget_h = maxf(p._claim_budget_h - dh, 0.0)
 		p._claim_budget_v = maxf(p._claim_budget_v - dv, 0.0)
 		p.position = v

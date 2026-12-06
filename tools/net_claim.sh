@@ -59,6 +59,12 @@ client=$(sed -n 's/^CORRECTIONS total=\([0-9]*\).*/\1/p' "$OUT" | tail -1)
 # `count=K` for a summary (window rollover or the flush at leave). Sum those.
 server=$(grep " correction peer=" "$LOG" | sed -n 's/.*first=1.*/1/p; s/.*count=\([0-9]*\).*/\1/p' | awk '{s+=$1} END{print s+0}')
 echo "corrections: client=$client server=$server"
+# #141: de flood-fase print `FLOOD secs= cap=` en de server logt `claim_accepted peer=N metres=X` bij
+# leave. Die X is het totaal van de HELE sessie van die peer, niet van de flood, dus hij wordt hier nog
+# niet tegen de flood-grens gelegd: daarvoor moet de check met GSP_CLAIM_FLOOD_ONLY als eigen sessie
+# draaien. De teller en de regel staan er; de tweede doorgang is de volgende stap.
+moved_all=$(sed -n 's/.*claim_accepted peer=[0-9]* metres=\([0-9.]*\).*/\1/p' "$LOG" | tail -1)
+[[ -n "${moved_all:-}" ]] && echo "accepted (whole session): ${moved_all} m"
 if [[ -z "$client" ]]; then
 	echo "FAIL the client did not report its correction count"; rc=1
 elif [[ "$client" != "$server" ]]; then
