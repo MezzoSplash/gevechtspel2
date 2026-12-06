@@ -90,10 +90,11 @@ if [[ -n "$fl" ]]; then
 	fi
 else
 	echo "FAIL the flood pass printed no FLOOD line"; rc=1
+fi
 
 # #141 phase 5 in its own pass: a client that inflates its own clock. The body's distance says nothing
 # (a respawn or a fall counts in it), so what it must not keep is what the SERVER accepted.
-CHEAT_OUT="$(mktemp)"
+CHEAT_OUT="/tmp/gsp_cheat_out.log"
 GSP_CLAIM_CHEAT_ONLY=1 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$CHEAT_OUT" 2>&1
 cheat=$(sed -n 's/^\(CHEAT secs=.*\)$/\1/p' "$CHEAT_OUT" | tail -1)
 if [[ -n "$cheat" ]]; then
@@ -113,9 +114,9 @@ if [[ -n "$cheat" ]]; then
 		echo "FAIL the inflated clock accepted $ch m over the $cbound m bound"; rc=1
 	fi
 else
-	echo "FAIL the cheat pass printed no CHEAT line"; rc=1
+	echo "FAIL the cheat pass printed no CHEAT line (see $CHEAT_OUT)"; rc=1
 fi
-fi
+
 rm -f "$FLOOD_OUT"
 if [[ -z "$client" ]]; then
 	echo "FAIL the client did not report its correction count"; rc=1

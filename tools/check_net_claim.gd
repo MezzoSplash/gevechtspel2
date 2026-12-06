@@ -73,15 +73,17 @@ func _ready() -> void:
 	_sample(me) # fire and forget: fills _pos_trace for a failure report
 	# #141: wait for the round itself. A round-start respawn in the middle of a phase used to be
 	# measured as movement (the 66 m cheat-clock report): the pawn must be alive and playing.
-	var stable := 0
-	for _i in 200:
-		await get_tree().create_timer(0.1).timeout
-		if me.is_dead or Game.play_locked():
-			stable = 0
-		else:
-			stable += 1
-			if stable >= 5:
-				break
+	for _i in 600: # up to 30 s: the real round start, not a timer
+		await get_tree().create_timer(0.05).timeout
+		if not Game.play_locked() and not me.is_dead:
+			break
+	var quiet_pos := me.position
+	var quiet_from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - quiet_from < 1000:
+		await get_tree().create_timer(0.05).timeout
+		if me.is_dead or me.position.distance_to(quiet_pos) > 20.0:
+			quiet_from = Time.get_ticks_msec() # a respawn: the quiet second starts over
+			quiet_pos = me.position
 	_ok(not me.is_dead and not Game.play_locked(), "the round is running before the phases start")
 
 	# #141: the server counts accepted metres per peer for its whole session, so the flood gets its own
@@ -107,6 +109,7 @@ func _ready() -> void:
 	var c0 := me.corrections
 	await get_tree().create_timer(2.0).timeout
 	_ok(me.corrections - c0 == 0, "two idle seconds cost no correction (%d)" % (me.corrections - c0))
+	_ok(not me.is_dead, "no respawn during phase 1")
 
 	# Phase 2: one claim the pawn could not have reached, then normal movement for two seconds.
 	var home := me.position
@@ -118,6 +121,7 @@ func _ready() -> void:
 	var cuts := me.hard_corrections - h1
 	_ok(got == 1, "one 40 m claim gives exactly one correction (%d)" % got)
 	_ok(cuts == 0, "and it glides, it does not cut (%d cuts)" % cuts)
+	_ok(not me.is_dead, "no respawn during phase 2")
 	_ok(me.position.distance_to(home) < 25.0,
 		"the body ends up near the server's copy (%.1f m)" % me.position.distance_to(home))
 
@@ -132,6 +136,7 @@ func _ready() -> void:
 	var repeat_cuts := me.hard_corrections - h2
 	_ok(repeat >= 2, "two claims inside a second are both refused (%d)" % repeat)
 	_ok(repeat_cuts >= 1, "the repeat is a cut, not a glide (%d cuts)" % repeat_cuts)
+	_ok(not me.is_dead, "no respawn during phase 3")
 
 	if _fails > 0:
 		print("-- client position every 100 ms (the run that failed) --")
