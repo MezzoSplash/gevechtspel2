@@ -59,11 +59,11 @@ const BODY_SCENE := preload("res://assets/gadgets/RCExplody.glb")
 const DRIVE_SFX := preload("res://assets/sounds/rcxd_drive.wav")
 const INPUT_STALE := 0.25 # s without a packet: the remote car coasts to a stop
 # Gear whine. Pitch follows speed; a bit of throttle revs it before the car rolls.
-const MOTOR_IDLE_PITCH := 0.74
-const MOTOR_FULL_PITCH := 1.58
-const MOTOR_IDLE_DB := -18.0
-const MOTOR_FULL_DB := -5.0
-const MOTOR_DRIVER_DB := 2.5 # the camera sits inside unit_size, so the driver needs a little extra
+const MOTOR_IDLE_PITCH := RcXdMotor.IDLE_PITCH
+const MOTOR_FULL_PITCH := RcXdMotor.FULL_PITCH
+const MOTOR_IDLE_DB := RcXdMotor.IDLE_DB
+const MOTOR_FULL_DB := RcXdMotor.FULL_DB
+const MOTOR_DRIVER_DB := RcXdMotor.DRIVER_DB # the camera sits inside unit_size, so the driver needs a little extra
 
 var owner_peer := 0
 var owner_team := 0
@@ -99,9 +99,7 @@ var _ended := false
 var _lingering := false # camera is held on a blast; the body is already gone
 var _detonating := false # click is in: stop driving while the server blast catches up
 var _cam: Camera3D
-var _motor: AudioStreamPlayer3D
-var _motor_pitch := MOTOR_IDLE_PITCH
-var _motor_db := MOTOR_IDLE_DB
+var _motor := RcXdMotor.new()
 
 
 ## Authority only. False if this player already has a car or there is no scene to put it in.
@@ -384,57 +382,19 @@ func _end_linger() -> void:
 	queue_free()
 
 
-## Gear whine on every machine except the dedicated server. One car per player, so one loop.
+## Gear whine (#317): the sound itself lives in `scripts/rc_xd_motor.gd`; these are the wrappers the
+## car's own lifecycle already calls.
 func _add_motor() -> void:
-	if Game.is_dedicated:
-		return
-	var stream := DRIVE_SFX.duplicate() as AudioStreamWAV
-	if stream == null:
-		return
-	# Imported with looping off, so loop_end stays 0. Enabling the mode alone wraps at
-	# sample 0 and the player stays silent. The end has to be the whole clip.
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_begin = 0
-	stream.loop_end = int(stream.mix_rate * stream.get_length())
-	var motor := AudioStreamPlayer3D.new()
-	motor.name = "Motor"
-	motor.stream = stream
-	motor.bus = "SFX"
-	motor.unit_size = 5.0
-	motor.max_distance = 32.0
-	motor.attenuation_filter_cutoff_hz = 3500.0
-	motor.volume_db = MOTOR_IDLE_DB
-	motor.pitch_scale = MOTOR_IDLE_PITCH
-	add_child(motor)
-	motor.play()
-	_motor = motor
+	_motor.start(self)
 
 
 func _stop_motor() -> void:
-	if _motor == null:
-		return
 	_motor.stop()
-	_motor = null
 
 
-## Speed spins the gears. Throttle revs them before the car actually moves (follow copies have none).
+## Speed spins the gears; throttle revs them before the car actually moves.
 func _tick_motor(delta: float) -> void:
-	if _motor == null:
-		return
-	var horiz := Vector2(velocity.x, velocity.z).length()
-	var drive := clampf(maxf(horiz / SPEED, absf(_throttle) * 0.55), 0.0, 1.15)
-	var blend := clampf(drive, 0.0, 1.0)
-	var want_pitch := lerpf(MOTOR_IDLE_PITCH, MOTOR_FULL_PITCH, blend)
-	if drive > 1.0:
-		want_pitch += (drive - 1.0) * 0.18
-	var want_db := lerpf(MOTOR_IDLE_DB, MOTOR_FULL_DB, blend)
-	if _local_driver():
-		want_db += MOTOR_DRIVER_DB
-	var k := 1.0 - exp(-9.0 * delta)
-	_motor_pitch = lerpf(_motor_pitch, want_pitch, k)
-	_motor_db = lerpf(_motor_db, want_db, k)
-	_motor.pitch_scale = _motor_pitch
-	_motor.volume_db = _motor_db
+	_motor.tick(self, delta)
 
 
 ## Round end, killcam, leave: the held camera does not outlive the match.

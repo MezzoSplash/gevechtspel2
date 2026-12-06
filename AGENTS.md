@@ -58,6 +58,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Motor-split (#317): de motorklink van de RC-XD (één loop per auto, toonhoogte en volume volgen
+  snelheid en gas) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_motor.gd`, als pure
+  verhuizing: de state (de speler en de afgevlakte pitch/dB) staat daar, `rc_xd.gd` houdt de
+  constanten als aliassen en `_add_motor`/`_stop_motor`/`_tick_motor` als dunne wrappers, zodat de
+  levensloop van de auto onveranderd blijft. Geen gedragswijziging; `check_rcxd` en de replay dragen
+  het bewijs. `NET_VERSION` blijft 0.5.24.
+
 - Netcheck timing (#457): `tools/net_ip_limit.sh` start de clients nu per batch bijna tegelijk en
   zet op de testserver een ruimer telvenster (`GSP_IP_LIMIT_TEST_WINDOW`, alleen via het script; een
   echte server houdt `WINDOW_S`). Voorheen startten veertien Godot-processen na elkaar, wat op een
