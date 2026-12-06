@@ -65,6 +65,11 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   levensloop van de auto onveranderd blijft. Geen gedragswijziging; `check_rcxd` en de replay dragen
   het bewijs. `NET_VERSION` blijft 0.5.24.
 
+- Testvenster geklemd (#457): `GSP_IP_LIMIT_TEST_WINDOW` kan het telvenster alleen ruimer maken.
+  `NetGuard.window_from` klemt de waarde op `WINDOW_S`, dus een leeg, ongeldig of kleiner getal laat de
+  limiet op 60 s staan; alleen de twee-processencheck zet hem hoger. `check_ip_limit` bewijst alle vijf
+  gevallen (leeg, ongeldig, 0, 5, 600). Geen protocolwijziging: `NET_VERSION` blijft 0.5.24.
+
 - Netcheck timing (#457): `tools/net_ip_limit.sh` start de clients nu per batch bijna tegelijk en
   zet op de testserver een ruimer telvenster (`GSP_IP_LIMIT_TEST_WINDOW`, alleen via het script; een
   echte server houdt `WINDOW_S`). Voorheen startten veertien Godot-processen na elkaar, wat op een
