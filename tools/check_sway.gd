@@ -36,10 +36,10 @@ func _long_frames(p: Player, w: Weapon) -> void:
 		p.rotation.y += 0.8
 		p.head.rotation.x = sin(float(i) * 0.7) * 0.5
 		if i == 3:
-			w._sway_v = Vector3(40.0, -40.0, 40.0)
+			w._sway.vel = Vector3(40.0, -40.0, 40.0)
 		w._tick_sway(0.5)
-		worst_p = maxf(worst_p, w._sway_p.length())
-		worst_r = maxf(worst_r, w._sway_rot.length())
+		worst_p = maxf(worst_p, w._sway.pos.length())
+		worst_r = maxf(worst_r, w._sway.rot.length())
 	_ok(worst_p <= 0.09, "half-second frames keep the sway inside 0.09 m (peak %.4f)" % worst_p)
 	_ok(worst_r <= 0.2, "half-second frames keep the tilt inside 0.2 rad (peak %.4f)" % worst_r)
 
@@ -51,8 +51,8 @@ func _matches_60(p: Player, w: Weapon) -> void:
 	p.rotation.y = 0.2
 	p.head.rotation.x = -0.1
 	w._tick_sway(dt) # init frame: rate is zero, both sides start from rest
-	var sp := w._sway_p
-	var sv := w._sway_v
+	var sp := w._sway.pos
+	var sv := w._sway.vel
 	var drifted := false
 	for i in 45:
 		var prev_yaw := p.rotation.y
@@ -68,7 +68,7 @@ func _matches_60(p: Player, w: Weapon) -> void:
 		sv += ((target - sp) * Weapon.SWAY_SPRING - sv * Weapon.SWAY_DAMP) * dt
 		sp += sv * dt
 		sp.y = clampf(sp.y, -0.09, 0.05)
-		if not (w._sway_p.is_equal_approx(sp) and w._sway_v.is_equal_approx(sv)):
+		if not (w._sway.pos.is_equal_approx(sp) and w._sway.vel.is_equal_approx(sv)):
 			drifted = true
 			break
 	_ok(not drifted, "a 60 fps step matches the old one-step spring")
@@ -76,8 +76,4 @@ func _matches_60(p: Player, w: Weapon) -> void:
 
 
 func _reset(w: Weapon) -> void:
-	w._sway_p = Vector3.ZERO
-	w._sway_v = Vector3.ZERO
-	w._sway_rot = Vector3.ZERO
-	w._sway_init = false
-	w._sway_fall = 0.0
+	w._sway.reset()
