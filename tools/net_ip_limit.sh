@@ -20,12 +20,14 @@ elif command -v godot >/dev/null; then GODOT="$(command -v godot)"
 else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
 BATCH1="${IP_LIMIT_BATCH1:-6}"
 BATCH2="${IP_LIMIT_BATCH2:-8}"
+source "$(dirname "$0")/net_port.sh"
+PORT="$(net_free_port)"
 DIR="$(mktemp -d)"
 LOG="$DIR/server.log"
 trap 'kill "$SRV" 2>/dev/null; [[ $KEEP_DIR == 1 ]] || rm -rf "$DIR"' EXIT
 KEEP_DIR=0 # bij een fout blijft de map staan met de logs
 XDG_DATA_HOME="$DIR/srv" GSP_IP_LIMIT_TEST_PUBLIC=1 GSP_IP_LIMIT_TEST_WINDOW=600 \
-	"$GODOT" --headless --path "$ROOT" -- --server --port 7799 --map quay --mode tdm --bots 0 > "$LOG" 2>&1 &
+	"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode tdm --bots 0 > "$LOG" 2>&1 &
 SRV=$!
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break
@@ -47,7 +49,7 @@ batch() { # n, label
 	local n="$1" label="$2" i rc
 	local pids=()
 	for ((i = 0; i < n; i++)); do
-		GSP_IP_LIMIT_HOLD="${IP_LIMIT_HOLD:-5}" "$GODOT" --headless --path "$ROOT" res://tools/net_ip_limit_client.tscn >"$DIR/client-$label-$i.log" 2>&1 &
+		GSP_IP_LIMIT_HOLD="${IP_LIMIT_HOLD:-5}" "$GODOT" --headless --path "$ROOT" res://tools/net_ip_limit_client.tscn -- "port=$PORT" >"$DIR/client-$label-$i.log" 2>&1 &
 		pids+=("$!")
 		sleep 0.4
 	done

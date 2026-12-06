@@ -5,13 +5,22 @@ extends Node
 ## Two directions: a pawn that stays put is never corrected, and a claim the server cannot believe
 ## (a 40 m jump) is refused and corrected — twice, so the repeat rule is exercised too.
 
+
+## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
+## the same time without ever meeting on one port.
+func _port(default_port: int) -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("port="):
+			return int(a.substr(5))
+	return default_port
+
 func _ready() -> void:
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(main) # RPC paths need /root/Main, like the real game
 	await get_tree().create_timer(1.0).timeout
 	var menu = main.get_node("CanvasLayer/Menu")
 	menu.set_host_ip("127.0.0.1")
-	menu.set_host_port(7799)
+	menu.set_host_port(_port(7799))
 	menu.connect_pressed.emit()
 	var me: Player = null
 	for _i in 200:

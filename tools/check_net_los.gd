@@ -22,6 +22,15 @@ var _left_at_2 := 0.0
 var _body_gap_at_2 := 999.0
 
 
+
+## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
+## the same time without ever meeting on one port.
+func _port(default_port: int) -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("port="):
+			return int(a.substr(5))
+	return default_port
+
 func _ok(made: bool, what: String) -> void:
 	print(("  PASS " if made else "  FAIL ") + what)
 	if not made:
@@ -34,7 +43,7 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var menu = main.get_node("CanvasLayer/Menu")
 	menu.set_host_ip(SERVER_IP)
-	menu.set_host_port(SERVER_PORT)
+	menu.set_host_port(_port(SERVER_PORT))
 	menu.connect_pressed.emit()
 	for _i in 300:
 		await get_tree().create_timer(0.1).timeout

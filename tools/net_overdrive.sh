@@ -11,13 +11,14 @@ if [[ -n "${GODOT:-}" ]]; then :
 elif [[ -x "$HOME/.local/bin/godot" ]]; then GODOT="$HOME/.local/bin/godot"
 elif command -v godot >/dev/null; then GODOT="$(command -v godot)"
 else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
-PORT="${PORT:-7802}"
-LOG="${TMPDIR:-/tmp}/net_overdrive_server.log"
+source "$(dirname "$0")/net_port.sh"
+PORT="${PORT:-$(net_free_port)}"
+LOG="$(mktemp "${TMPDIR:-/tmp}/net_overdrive_server.XXXXXX.log")"
 : > "$LOG"
 "$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 2 \
 	--bot-difficulty easy --test-overdrive --time 10 > "$LOG" 2>&1 &
 SRV=$!
-trap 'kill "$SRV" 2>/dev/null' EXIT
+trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break
 	sleep 0.5
@@ -26,7 +27,7 @@ if ! grep -q "Server started on port" "$LOG"; then
 	echo "server did not start; see $LOG" >&2
 	exit 2
 fi
-timeout 420 "$GODOT" --headless --path "$ROOT" res://tools/check_net_overdrive.tscn
+timeout 420 "$GODOT" --headless --path "$ROOT" res://tools/check_net_overdrive.tscn -- "port=$PORT"
 RC=$?
 if [[ $RC -ne 0 ]]; then echo "server log: $LOG" >&2; fi
 exit $RC

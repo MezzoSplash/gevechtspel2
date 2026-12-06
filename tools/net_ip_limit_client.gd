@@ -11,6 +11,15 @@ extends Node
 const PORT := 7799
 
 
+
+## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
+## the same time without ever meeting on one port.
+func _port(default_port: int) -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("port="):
+			return int(a.substr(5))
+	return default_port
+
 func _ready() -> void:
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(main)
@@ -19,7 +28,7 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(func() -> void: state.refused = true)
 	var menu = main.get_node("CanvasLayer/Menu")
 	menu.set_host_ip("127.0.0.1")
-	menu.set_host_port(PORT)
+	menu.set_host_port(_port(PORT))
 	menu.connect_pressed.emit()
 	var me: Player = null
 	for i in 60: # 6 s: de weigering valt 0,15 s na de handshake, een gewone join duurt korter
