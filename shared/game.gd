@@ -937,13 +937,36 @@ func _reroll_bot_gun(p: Player) -> void:
 	Combat.reroll_bot_gun(self, p)
 
 
+## #141: een respawn die aankomt voordat de pawn bestaat (join, of een tweede match-start) werd stil
+## weggegooid: de client bleef op zijn oude plek staan terwijl de servercopy al verhuisd was, en de
+## eerstvolgende claim werd dan een "correctie". Onthoud hem en pas hem toe zodra de pawn er is.
+var _pending_respawn: Dictionary = {}
+
+
 ## `xform`: the spawn point the server picked (FFA picks a new one every time).
 @rpc("authority", "call_local", "reliable", 0)
 func broadcast_respawn(peer_id: int, xform: Transform3D) -> void:
 	var p := player_for_peer(peer_id)
-	if p:
-		p._spawn_xform = xform
-		p.apply_respawn_state()
+	if p == null:
+		_pending_respawn[peer_id] = xform
+		print("[net] respawn peer=%d at %s (pawn not here yet, kept)" % [peer_id, xform.origin])
+		return
+	_pending_respawn.erase(peer_id)
+	p._spawn_xform = xform
+	p.apply_respawn_state()
+	print("[net] respawn peer=%d at %s applied" % [peer_id, xform.origin])
+
+
+## Een pawn die net bestaat: krijgt hij een respawn die te vroeg kwam, dan nu.
+func take_pending_respawn(peer_id: int, p: Player) -> bool:
+	if not _pending_respawn.has(peer_id):
+		return false
+	var xf: Transform3D = _pending_respawn[peer_id]
+	_pending_respawn.erase(peer_id)
+	p._spawn_xform = xf
+	p.apply_respawn_state()
+	print("[net] respawn peer=%d at %s applied late" % [peer_id, xf.origin])
+	return true
 
 
 func take_pending_name(peer_id: int, fallback: String) -> String:

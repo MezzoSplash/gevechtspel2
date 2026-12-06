@@ -1065,6 +1065,9 @@ func _spawn_player_node(data: Variant) -> Node:
 		p.set_multiplayer_authority(id, true)
 	Game.set_hp(p, Player.MAX_HP)
 	Game.register_participant(id, p.display_name, p.team_id)
+	# #141: a respawn that came before this pawn existed (a second match start, a join) is applied now
+	# instead of being lost, so the client does not keep standing where the server no longer has it.
+	Game.take_pending_respawn(id, p)
 	return p
 
 
