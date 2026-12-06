@@ -39,6 +39,9 @@ func _ready() -> void:
 	if skill < 0:
 		skill = BotProfiles.HARD
 	seed(1)
+	# #404: the match stream is its own generator and a fresh RandomNumberGenerator is seeded randomly,
+	# so bot shots (shot_seed, spread) were different every run. Seed it like the replay tool does.
+	Game.set_rng_seed(1)
 	# Godot updates navigation maps and regions on a worker thread by default, so the frame a bot first
 	# gets a path varies run to run. Synchronous here: the world's map now, each region as it appears.
 	NavigationServer3D.map_set_use_async_iterations(get_viewport().world_3d.navigation_map, false)

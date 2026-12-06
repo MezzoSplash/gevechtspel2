@@ -123,6 +123,10 @@ var _hint_t := 0.0
 ## bot crouched (slow) without ever gaining the speed that starts the slide.
 var _hint_pressed := false
 ## #267/#250: this bot's own roll series, seeded by slot, so a test run can replay a character.
+## Every gameplay draw below comes from this generator, never from the global one. The global
+## generator is shared with presentation (gun pitch, camera shake, particles, footsteps), whose draw
+## count varies per run — that made bot play non-deterministic run to run (#404) even with a fixed
+## seed and a fixed fps.
 var rng := RandomNumberGenerator.new()
 ## How long this character has wanted to shoot but did not have the angle yet (#267 slice 2).
 var _flank_wait := 0.0
@@ -216,11 +220,11 @@ func setup(p: Player, nav: NavigationAgent3D) -> void:
 		print("[bot] %s is %s" % [p.name, style.display_name])
 	_home = p.global_position
 	_stuck_pos = p.global_position
-	_strafe_sign = -1.0 if randf() < 0.5 else 1.0
+	_strafe_sign = -1.0 if rng.randf() < 0.5 else 1.0
 	# Stable ring slot so the squad does not file through one door.
 	_flank_base = float(absi(p.peer_id) % 8) / 8.0 * TAU
 	_flank_angle = _flank_base
-	_burst_pause = randf_range(0.25, 0.7)
+	_burst_pause = rng.randf_range(0.25, 0.7)
 
 
 ## Hunt if no LOS, strafe+shoot if visible. Shotgun bots push closer than rifle.
@@ -462,7 +466,7 @@ func _listen(enemies: Array[Player]) -> void:
 			continue
 		if pawn.global_position.distance_to(e.global_position) > r:
 			continue
-		var err := Vector3(randf_range(-HEAR_ERROR, HEAR_ERROR), 0.0, randf_range(-HEAR_ERROR, HEAR_ERROR))
+		var err := Vector3(rng.randf_range(-HEAR_ERROR, HEAR_ERROR), 0.0, rng.randf_range(-HEAR_ERROR, HEAR_ERROR))
 		_remember(e, e.global_position + err)
 
 

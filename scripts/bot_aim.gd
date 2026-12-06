@@ -83,7 +83,7 @@ static func fight(b: BotBrain, enemy: Player, delta: float) -> void:
 		if b._strafe_hold <= 0.0:
 			# Next commit tries the other side. The probe still rejects a wall.
 			b._strafe_sign *= -1.0
-			b._strafe_pause = randf_range(BotBrain.STRAFE_PAUSE_MIN, BotBrain.STRAFE_PAUSE_MAX)
+			b._strafe_pause = b.rng.randf_range(BotBrain.STRAFE_PAUSE_MIN, BotBrain.STRAFE_PAUSE_MAX)
 	# Fight steering is the wish itself. A nav path for this point is what made them hobble.
 	b._steer_to(b.pawn.global_position + wish, BotBrain.STRAFE_SPEED, delta, false)
 	if b._acquire_left <= 0.0 and dist <= BotBrain.MELEE_R and Game.melee.swing(b.pawn):
@@ -159,8 +159,8 @@ static func tick_aim_wobble(b: BotBrain, enemy: Player, delta: float) -> void:
 			r *= bd.bot_aim_wobble_scale
 		if fresh:
 			r *= BotBrain.AIM_WOBBLE_FRESH
-		var ang := randf() * TAU
-		var mag := r * sqrt(randf())
+		var ang := b.rng.randf() * TAU
+		var mag := r * sqrt(b.rng.randf())
 		b._aim_err_goal = Vector2(cos(ang) * mag, sin(ang) * mag * 0.7)
 		if fresh:
 			b._aim_err = b._aim_err_goal
@@ -187,8 +187,8 @@ static func try_shoot(b: BotBrain, enemy: Player) -> void:
 		var bd: WeaponDef = b.pawn.weapon.def
 		if bd == null:
 			return
-		b._burst_left = randi_range(bd.bot_burst_min, bd.bot_burst_max)
-		b._burst_pause = randf_range(bd.bot_burst_pause_min, bd.bot_burst_pause_max)
+		b._burst_left = b.rng.randi_range(bd.bot_burst_min, bd.bot_burst_max)
+		b._burst_pause = b.rng.randf_range(bd.bot_burst_pause_min, bd.bot_burst_pause_max)
 		b._burst_pause *= float(Game.bot_profile().pause)
 	if b.pawn.weapon.bot_try_fire():
 		b._burst_left -= 1
