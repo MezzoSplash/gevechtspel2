@@ -90,6 +90,31 @@ if [[ -n "$fl" ]]; then
 	fi
 else
 	echo "FAIL the flood pass printed no FLOOD line"; rc=1
+
+# #141 phase 5 in its own pass: a client that inflates its own clock. The body's distance says nothing
+# (a respawn or a fall counts in it), so what it must not keep is what the SERVER accepted.
+CHEAT_OUT="$(mktemp)"
+GSP_CLAIM_CHEAT_ONLY=1 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$CHEAT_OUT" 2>&1
+cheat=$(sed -n 's/^\(CHEAT secs=.*\)$/\1/p' "$CHEAT_OUT" | tail -1)
+if [[ -n "$cheat" ]]; then
+	read -r cs cc cpeer <<< "${cheat#CHEAT }"
+	csecs=${cs#secs=}; ccap=${cc#cap=}
+	cheat_peer=$(sed -n 's/.*peer=\([0-9]*\).*/\1/p' <<< "$cheat")
+	cline=$(grep "claim_accepted peer=$cheat_peer " "$LOG" | tail -1)
+	ch=$(sed -n 's/.* h=\([0-9.]*\).*/\1/p' <<< "$cline")
+	cv=$(sed -n 's/.* v=\([0-9.]*\).*/\1/p' <<< "$cline")
+	cwin=$(sed -n 's/.* secs=\([0-9.]*\).*/\1/p' <<< "$cline")
+	ccapmax=$(sed -n 's/.* cap=\([0-9.]*\).*/\1/p' <<< "$cline")
+	cbound=$(awk -v c="${ccapmax:-$ccap}" -v t="${cwin:-0}" 'BEGIN{printf "%.1f", c*t + c*0.5}')
+	echo "cheat: accepted h=${ch:-?} m (bound $cbound), v=${cv:-?} m"
+	if [[ -z "$ch" ]]; then
+		echo "FAIL the server logged no accepted metres for the cheat peer"; rc=1
+	elif awk -v m="$ch" -v b="$cbound" 'BEGIN{exit !(m>b)}'; then
+		echo "FAIL the inflated clock accepted $ch m over the $cbound m bound"; rc=1
+	fi
+else
+	echo "FAIL the cheat pass printed no CHEAT line"; rc=1
+fi
 fi
 rm -f "$FLOOD_OUT"
 if [[ -z "$client" ]]; then
