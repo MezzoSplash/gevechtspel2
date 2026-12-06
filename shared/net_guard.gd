@@ -11,7 +11,7 @@ extends RefCounted
 ## publieke internet, en daar is een handvol verbindingen per adres ruim genoeg.
 
 const MAX_PER_IP := 4
-const MAX_ATTEMPTS := 6        ## zoveel pogingen binnen het venster mag een publiek adres doen
+const MAX_ATTEMPTS := 12       ## zoveel pogingen binnen het venster mag een publiek adres doen
 const WINDOW_S := 60.0         ## het venster waarin die pogingen tellen
 const COOLDOWN_S := 120.0      ## na een overtreding is het adres dit lang geweigerd
 const MAX_TRACKED_IPS := 512   ## zoveel adressen onthouden we; daar boven ruimen we oude op

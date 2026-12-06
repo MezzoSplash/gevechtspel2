@@ -400,6 +400,20 @@ func play_locked() -> bool:
 	return round_frozen or killcam_active
 
 
+## #457 step 3: per-peer budget for the client → server RPCs that cost every other client something
+## (chat and name changes are relayed to all, streak and team input trigger state). One dictionary,
+## RpcGuard does the counting.
+var rpc_budget: Dictionary = {} # peer -> { budget name: [tokens, last time] }
+
+
+func rpc_allowed(name: StringName, per_sec: float, burst: float) -> bool:
+	return RpcGuard.allow(rpc_budget, Lobby.sender(self), name, per_sec, burst, Time.get_ticks_msec() / 1000.0)
+
+
+func rpc_forget(peer: int) -> void:
+	RpcGuard.forget(rpc_budget, peer)
+
+
 ## Every pawn still in the tree - dead ones included, exactly like `get_nodes_in_group("player")`;
 ## each caller filters `is_dead` itself (#272). The group lookup allocates a fresh array on every call
 ## and with 16 bots it ran 16+ times per physics tick, so this one is built at most once per tick and
@@ -694,6 +708,10 @@ func request_weapon_fire(
 	mag: int = 0,
 	view_ms: int = 0
 ) -> void:
+	# #457 step 3: a NaN or INF origin/direction passed every clamp and comparison downstream, so the
+	# argument check happens here, before Combat looks at the gun or the fire rate.
+	if not RpcGuard.finite_args([origin, look_dir, muzzle_pos, spread_mult]):
+		return
 	Combat.request_fire(self, origin, look_dir, weapon_id, muzzle_pos, spread_mult, shot_seed, scoped, burst, mag, view_ms)
 
 
@@ -720,6 +738,8 @@ func predict_grenade(thrower: Player, origin: Vector3, dir: Vector3) -> int:
 ## Client throw. Server re-checks ammo, death, and freeze.
 @rpc("any_peer", "call_remote", "reliable", 1)
 func request_grenade(origin: Vector3, dir: Vector3, client_seq: int = 0) -> void:
+	if not RpcGuard.finite_args([origin, dir]):
+		return
 	Throwables.request_grenade(self, origin, dir, client_seq)
 
 
@@ -758,6 +778,8 @@ func throw_knife(thrower: Player, origin: Vector3, dir: Vector3) -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 1)
 func request_knife(origin: Vector3, dir: Vector3) -> void:
+	if not RpcGuard.finite_args([origin, dir]):
+		return
 	Throwables.request_knife(self, origin, dir)
 
 
@@ -874,6 +896,10 @@ func notify_hit(killed: bool, headshot: bool) -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func submit_display_name(n: String, team: int = -1) -> void:
+	# #457 step 3: a rename is relayed to every client, so one peer can amplify: budget it. Length and
+	# characters are Lobby.clean_name's job (NAME_MAX).
+	if not rpc_allowed(&"name", RpcGuard.NAME_PER_SEC, RpcGuard.NAME_BURST):
+		return
 	Lobby.submit_name(self, n, team)
 
 
@@ -964,6 +990,10 @@ func _relay_chat(peer_id: int, text: String) -> void:
 ## Client → server. Strip/cap here again in case of a bad peer.
 @rpc("any_peer", "call_remote", "reliable", 2)
 func submit_chat(text: String) -> void:
+	# #457 step 3: chat goes to every client on the cosmetic channel; the length is capped in
+	# Lobby.submit_chat, the rate here (a flood would be a bandwidth amplifier, not just noise).
+	if not rpc_allowed(&"chat", RpcGuard.CHAT_PER_SEC, RpcGuard.CHAT_BURST):
+		return
 	Lobby.submit_chat(self, text)
 
 
@@ -999,6 +1029,8 @@ func sync_lobby(data: Dictionary) -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func request_lobby_team(team: int) -> void:
+	if not rpc_allowed(&"team", RpcGuard.TEAM_PER_SEC, RpcGuard.TEAM_BURST):
+		return
 	Lobby.request_team(self, team)
 
 
@@ -1093,6 +1125,8 @@ func request_use_streak(slot: int) -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 1)
 func request_streak(slot: int) -> void:
+	if not rpc_allowed(&"streak", RpcGuard.STREAK_PER_SEC, RpcGuard.STREAK_BURST):
+		return
 	if multiplayer.is_server():
 		var peer := Lobby.sender(self)
 		# Test only (--test-los, #384): the charge is granted right here, because a round start
@@ -1108,6 +1142,9 @@ func request_streak(slot: int) -> void:
 ## The menu and the join both call this. An invalid pick becomes the default, never a free streak.
 @rpc("any_peer", "call_remote", "reliable")
 func request_streak_choice(ids: Array) -> void:
+	# #457 step 3: a huge list would be walked by StreakDefs.sanitize before it could be refused.
+	if not RpcGuard.sane_list(ids):
+		return
 	if multiplayer.is_server():
 		StreakSelect.server_submit(self, Lobby.sender(self), ids)
 
@@ -1130,6 +1167,8 @@ func mark_rc_done(net_id: int) -> void:
 ## Driver's aim (where the car should head; it turns toward it) and throttle. The server car is the one that explodes.
 @rpc("any_peer", "call_remote", "unreliable", 1)
 func rc_drive(net_id: int, yaw_in: float, throttle_in: float) -> void:
+	if not RpcGuard.finite_args([yaw_in, throttle_in]):
+		return
 	Streaks.rc_drive(self, net_id, yaw_in, throttle_in)
 
 
@@ -1237,7 +1276,9 @@ func sync_overdrive_end(peer: int) -> void:
 func los_input(wish: Vector3, yaw_in: float, pitch_in: float, flags: int = 0) -> void:
 	if not multiplayer.is_server():
 		return
-	LosHands.server_input(multiplayer.get_remote_sender_id(), wish, yaw_in, pitch_in, flags)
+	if not RpcGuard.finite_args([wish, yaw_in, pitch_in]):
+		return
+	LosHands.server_input(multiplayer.get_remote_sender_id(), wish, yaw_in, pitch_in, flags & 3)
 
 
 ## Owner → server. The origin has to be the hands, not the body's eye (that check would reject it).
@@ -1689,6 +1730,10 @@ func announce_weapon(p: Player, weapon_id: StringName) -> void:
 ## A gun outside the sender's class is refused (the server copy keeps the old one, so its shots fail too).
 @rpc("any_peer", "call_remote", "reliable", 1)
 func request_weapon_switch(weapon_id: String) -> void:
+	# #457 step 3: an id is compared against the loadout, so rubbish is refused in Combat; the length
+	# cap stops a megabyte string from becoming a StringName first.
+	if not RpcGuard.sane_id(weapon_id):
+		return
 	Combat.request_switch(self, weapon_id)
 
 
@@ -1744,6 +1789,9 @@ func _apply_defuse_event(kind: String, team: int, peer: int) -> void:
 func request_defuse_hold(on: bool) -> void:
 	if not multiplayer.is_server():
 		return
+	# #457 step 3: a hold flag is cheap, but a client can spam it; Defuse does the match checks.
+	if not rpc_allowed(&"defuse", RpcGuard.STREAK_PER_SEC, RpcGuard.STREAK_BURST):
+		return
 	Defuse.set_hold(self, multiplayer.get_remote_sender_id(), on)
 
 
@@ -1781,6 +1829,10 @@ func notify_reload(p: Player, wire_index: int, reload_time: float) -> void:
 ## Client → server. The server clamps the time so a client cannot animate a pawn reloading for an hour.
 @rpc("any_peer", "call_remote", "reliable", 1)
 func request_reload(wire_index: int, reload_time: float) -> void:
+	# #457 step 3: the time was already clamped in Combat; a NaN slipped through clampf, and an index
+	# outside the armory only needs a fallback, not a walk through the weapon table.
+	if not RpcGuard.finite(reload_time) or wire_index < -1 or wire_index >= Weapon.LOADOUT.size():
+		return
 	Combat.request_reload(self, wire_index, reload_time)
 
 

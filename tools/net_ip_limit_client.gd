@@ -1,7 +1,7 @@
 extends Node
 ## #457 stap 2, netwerkhelft: één client tegen de dedicated server uit tools/net_ip_limit.sh (poort
 ## 7799, GSP_IP_LIMIT_TEST_PUBLIC=1). Draait mee in een lus: de eerste keer moet de speler binnenkomen,
-## na zes pogingen vanaf hetzelfde publieke adres moet de server hem weigeren.
+## boven NetGuard.MAX_ATTEMPTS pogingen binnen een minuut moet de server hem weigeren.
 ## Exitcode: 0 = binnen (pawn gekregen), 3 = geweigerd door de server, 2 = time-out.
 ## De bash-half controleert daarnaast server.log (join, leave, reject).
 ## Heet bewust geen `check_*`: run_checks.sh pakt elke `check_*.gd`/`check_*.tscn` en deze heeft zijn

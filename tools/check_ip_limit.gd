@@ -69,23 +69,26 @@ func _init() -> void:
 		NetGuard.note_leave(20 + i, live, by_peer)
 	_ok(int(live.get(ip, 0)) == 0, "als alle vier netjes weggaan, staat de teller weer op 0")
 
-	# 4. Het venster: 6 pogingen verspreid over 61 s blokkeren niet, 6 binnen 59 s wel.
+	# 4. Het venster: MAX_ATTEMPTS pogingen verspreid over iets meer dan WINDOW_S blokkeren niet,
+	#    dezelfde hoeveelheid binnen WINDOW_S wel.
+	var n := NetGuard.MAX_ATTEMPTS
 	var spread_a := {}
 	var spread_b := {}
 	var spread_live := {}
 	var t := 2000.0
-	for i in NetGuard.MAX_ATTEMPTS:
-		NetGuard.note_attempt("198.51.100.9", spread_a, spread_b, t + float(i) * 12.2) # ~61 s totaal
-	_ok(NetGuard.reason_to_refuse("198.51.100.9", spread_live, spread_a, spread_b, t + 70.0) == "",
-		"zes pogingen verspreid over 61 s blokkeren niet")
+	var spread_step := (NetGuard.WINDOW_S * 1.05) / float(n - 1) # net over het venster heen
+	for i in n:
+		NetGuard.note_attempt("198.51.100.9", spread_a, spread_b, t + float(i) * spread_step)
+	_ok(NetGuard.reason_to_refuse("198.51.100.9", spread_live, spread_a, spread_b, t + NetGuard.WINDOW_S * 1.1) == "",
+		"%d pogingen verspreid over %ds blokkeren niet" % [n, int(NetGuard.WINDOW_S * 1.05)])
 	var burst_a := {}
 	var burst_b := {}
-	for i in NetGuard.MAX_ATTEMPTS:
-		NetGuard.note_attempt("198.51.100.11", burst_a, burst_b, t + float(i) * 11.8) # 59 s
-	var flood := NetGuard.reason_to_refuse("198.51.100.11", spread_live, burst_a, burst_b, t + 60.0)
+	for i in n:
+		NetGuard.note_attempt("198.51.100.11", burst_a, burst_b, t + float(i) * (NetGuard.WINDOW_S * 0.98 / float(n - 1)))
+	var flood := NetGuard.reason_to_refuse("198.51.100.11", spread_live, burst_a, burst_b, t + NetGuard.WINDOW_S)
 	print("  ", flood)
-	_ok(flood.contains("pogingen"), "zes pogingen binnen 59 s blokkeren wel")
-	_ok(NetGuard.reason_to_refuse("198.51.100.12", spread_live, burst_a, burst_b, t + 60.0) == "",
+	_ok(flood.contains("pogingen"), "%d pogingen binnen %ds blokkeren wel" % [n, int(NetGuard.WINDOW_S)])
+	_ok(NetGuard.reason_to_refuse("198.51.100.12", spread_live, burst_a, burst_b, t + NetGuard.WINDOW_S) == "",
 		"een ander adres heeft daar geen last van")
 
 	# 5. De cooldown is echt: de blokkade duurt COOLDOWN_S vanaf de overtreding, ook als de oude

@@ -875,6 +875,7 @@ func _reset_match_state() -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if _leaving:
 		return
+	Game.rpc_forget(id)
 	if Game.in_lobby:
 		Game.remove_lobby_member(id)
 		return
