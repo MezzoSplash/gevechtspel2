@@ -35,7 +35,8 @@ for _try in 1 2 3 4 5; do
 	echo "port 7799 busy, retry $_try" >&2
 	sleep 2
 done
-trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT
+KEEP="${TMPDIR:-/tmp}/net_claim_fail_server.log"
+trap 'kill "$SRV" 2>/dev/null; [[ "${rc:-0}" -ne 0 ]] && cp "$LOG" "$KEEP" 2>/dev/null; rm -f "$LOG"' EXIT
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break
 	sleep 0.5
@@ -63,5 +64,10 @@ elif [[ "$client" != "$server" ]]; then
 	rc=1
 fi
 rm -f "$OUT"
-[[ $rc -eq 0 ]] && echo "NET CLAIM NET CHECK: OK" || echo "NET CLAIM NET CHECK: FAILED"
+if [[ $rc -eq 0 ]]; then
+	echo "NET CLAIM NET CHECK: OK"
+else
+	echo "NET CLAIM NET CHECK: FAILED"
+	cp "$LOG" "$KEEP" 2>/dev/null && echo "server log kept at $KEEP"
+fi
 exit $rc

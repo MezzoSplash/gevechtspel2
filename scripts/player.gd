@@ -328,6 +328,10 @@ const NET_CLAIM_MAX_DT := 0.5
 ## inside the glide turns the soft pull into a hard cut. One correction per episode; the client's own
 ## catch-up is not a new violation.
 const NET_CORRECTION_QUIET_MS := 600 # ms after a correction in which no second one is sent
+## The quiet may not last forever: a client that is still gliding is left alone, but one that keeps
+## drifting away from the copy must be pulled back even while it is closing in, or the deviation only
+## grows. After this many ms the server corrects regardless.
+const NET_CORRECTION_QUIET_MAX_MS := 2000
 var _net_target := Vector3.ZERO # last pose applied as a cut (snap, correction); the drawn pose is _pose_buf
 var _net_has := false # _net_target holds a real pose
 var _pose_buf: Array = [] # #361: [[send_time_local_ms, pos], ...] for remote humans and bots, drawn in PawnNet

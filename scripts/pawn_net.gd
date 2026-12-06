@@ -324,8 +324,11 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	# travelling back, and on a starved client that takes longer in wall-clock time than 0.2 s. Only a
 	# claim that is NOT closing in (a cheater repeating an impossible position) gets another
 	# correction, and that one cuts.
-	if now - p._corr_ms < p.NET_CORRECTION_QUIET_MS or closing:
+	var quiet_for := now - p._corr_ms
+	if quiet_for < p.NET_CORRECTION_QUIET_MS:
 		return
+	if closing and quiet_for < p.NET_CORRECTION_QUIET_MAX_MS:
+		return # the glide is still travelling; a hard correction now would only cut it short
 	if Game.is_networked() and p.peer_id in p.multiplayer.get_peers():
 		p._corr_ms = now
 		# Logflood (#457, zoals #460 voor loadouts): de eerste correctie direct, daarna hooguit één

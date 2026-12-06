@@ -12,6 +12,10 @@ extends Node
 ## compares that count with what the client saw.
 
 var _fails := 0
+## #141: the client's own view, sampled every 100 ms. Only printed when a phase fails: a failure log
+## without the trajectory says nothing about where a 70 m desync came from.
+var _pos_trace: PackedStringArray = []
+var _trace_t0 := 0
 
 
 func _ok(c: bool, msg: String) -> void:
@@ -30,6 +34,7 @@ func _walk(me: Player, secs: float) -> void:
 		me.velocity = Vector3(dir.x, me.velocity.y, dir.z)
 
 
+<<<<<<< HEAD
 
 ## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
 ## the same time without ever meeting on one port.
@@ -38,8 +43,18 @@ func _port(default_port: int) -> int:
 		if a.begins_with("port="):
 			return int(a.substr(5))
 	return default_port
+=======
+func _sample(me: Player) -> void:
+	while is_instance_valid(me):
+		await get_tree().create_timer(0.1).timeout
+		_pos_trace.append("  [pos] t=%5.1fs pos=(%.1f, %.1f, %.1f) corr=%d hard=%d" % [
+			float(Time.get_ticks_msec() - _trace_t0) / 1000.0,
+			me.position.x, me.position.y, me.position.z, me.corrections, me.hard_corrections])
+
+>>>>>>> 71903b1 (fix: rustvenster begrensd en diagnose bij een faal (#141))
 
 func _ready() -> void:
+	_trace_t0 = Time.get_ticks_msec()
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(main) # RPC paths need /root/Main, like the real game
 	await get_tree().create_timer(1.0).timeout
@@ -57,6 +72,7 @@ func _ready() -> void:
 		print("NET CLAIM CHECK FAILED (no pawn)")
 		get_tree().quit(1)
 		return
+	_sample(me) # fire and forget: fills _pos_trace for a failure report
 	# Let the spawn settle; the first second is not a desync.
 	await get_tree().create_timer(1.5).timeout
 
@@ -90,6 +106,10 @@ func _ready() -> void:
 	_ok(repeat >= 2, "two claims inside a second are both refused (%d)" % repeat)
 	_ok(repeat_cuts >= 1, "the repeat is a cut, not a glide (%d cuts)" % repeat_cuts)
 
+	if _fails > 0:
+		print("-- client position every 100 ms (the run that failed) --")
+		for line in _pos_trace:
+			print(line)
 	print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
 	print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
