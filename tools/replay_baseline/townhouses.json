@@ -1,49 +1,49 @@
 {
   "bots": 6,
   "deaths": {
-    "lmg": 1,
+    "lmg": 6,
     "melee": 2,
     "pistol": 3,
-    "shank": 1,
-    "shotgun": 2,
-    "smg": 1,
+    "revolver": 1,
+    "rifle": 1,
+    "slug": 2,
     "sniper": 1
   },
   "hashes": [
     {
-      "hash": 482674302,
+      "hash": 3907607168,
       "t": 5
     },
     {
-      "hash": 1016169199,
+      "hash": 3013978571,
       "t": 10
     },
     {
-      "hash": 3571099314,
+      "hash": 904736045,
       "t": 15
     },
     {
-      "hash": 3446712421,
+      "hash": 3962714114,
       "t": 20
     },
     {
-      "hash": 3531403008,
+      "hash": 1321160339,
       "t": 25
     },
     {
-      "hash": 3828439756,
+      "hash": 3174303372,
       "t": 30
     },
     {
-      "hash": 674245505,
+      "hash": 1536742073,
       "t": 35
     },
     {
-      "hash": 1381341507,
+      "hash": 4102323192,
       "t": 40
     },
     {
-      "hash": 2781524005,
+      "hash": 2274807911,
       "t": 45
     }
   ],
@@ -51,82 +51,81 @@
     "bots": {
       "-1": {
         "ammo": 6,
-        "dist": 15.0,
-        "max_s": 0.4,
+        "dist": 9.0,
+        "max_s": 0.5,
         "rc": false,
-        "spd": 6.8,
-        "state": "HUNT_FLANK",
+        "spd": 6.2,
+        "state": "FIGHT",
         "style": "aggressive"
       },
       "-2": {
-        "ammo": 5,
-        "dist": 6.0,
-        "max_s": 1.0,
+        "ammo": 87,
+        "dist": 13.0,
+        "max_s": 0.5,
         "rc": false,
-        "spd": 11.8,
+        "spd": 6.7,
         "state": "FIGHT",
         "style": "holder"
       },
       "-3": {
-        "ammo": 0,
-        "dist": 2.0,
-        "max_s": 0.5,
+        "ammo": 18,
+        "dist": 5.0,
+        "max_s": 1.5,
         "rc": false,
-        "spd": 6.6,
-        "state": "HUNT_FLANK",
+        "spd": 5.6,
+        "state": "RETREAT",
         "style": "flanker"
       },
       "-4": {
-        "ammo": 30,
-        "dist": 17.0,
-        "max_s": 0.5,
+        "ammo": 10,
+        "dist": 23.0,
+        "max_s": 1.1,
         "rc": false,
-        "spd": 6.4,
-        "state": "HUNT_FLANK",
+        "spd": 8.5,
+        "state": "RETREAT",
         "style": "chaos"
       },
       "-5": {
-        "ammo": 5,
+        "ammo": 6,
         "dist": 14.0,
-        "max_s": 0.4,
+        "max_s": 0.3,
         "rc": false,
-        "spd": 14.8,
-        "state": "RETREAT",
+        "spd": 9.0,
+        "state": "FIGHT",
         "style": "aggressive"
       }
     },
     "by_state": {
       "aggressive/COVER": 0.3,
-      "aggressive/FIGHT": 0.4,
-      "aggressive/HUNT_DIRECT": 0.1,
-      "aggressive/HUNT_FLANK": 0.4,
-      "aggressive/RETREAT": 0.3,
-      "chaos/COVER": 0.1,
-      "chaos/FIGHT": 0.5,
-      "chaos/HUNT_FLANK": 0.3,
-      "flanker/FIGHT": 0.5,
-      "flanker/HUNT_DIRECT": 0.3,
-      "flanker/HUNT_FLANK": 0.5,
-      "flanker/RETREAT": 0.2,
-      "holder/FIGHT": 1.0,
-      "holder/HUNT_DIRECT": 0.1,
-      "holder/HUNT_FLANK": 0.9,
-      "holder/RETREAT": 0.0
+      "aggressive/FIGHT": 0.5,
+      "aggressive/HUNT_DIRECT": 0.0,
+      "aggressive/HUNT_FLANK": 0.3,
+      "aggressive/RETREAT": 0.5,
+      "chaos/COVER": 0.8,
+      "chaos/FIGHT": 0.3,
+      "chaos/HUNT_FLANK": 1.0,
+      "chaos/RETREAT": 1.1,
+      "flanker/FIGHT": 1.5,
+      "flanker/HUNT_FLANK": 1.3,
+      "flanker/RETREAT": 0.7,
+      "holder/FIGHT": 0.5,
+      "holder/HUNT_FLANK": 0.5,
+      "holder/RETREAT": 0.2
     },
     "styles": {
-      "aggressive": 0.4,
-      "chaos": 0.5,
-      "flanker": 0.5,
-      "holder": 1.0
+      "aggressive": 0.5,
+      "chaos": 1.1,
+      "flanker": 1.5,
+      "holder": 0.5
     }
   },
   "kills": {
-    "lmg": 1,
+    "lmg": 6,
     "melee": 2,
     "pistol": 3,
-    "shank": 1,
-    "shotgun": 2,
-    "smg": 1,
+    "revolver": 1,
+    "rifle": 1,
+    "slug": 2,
     "sniper": 1
   },
   "map": "townhouses",
@@ -134,19 +133,19 @@
   "moves": {
     "dive": 0,
     "roll": 0,
-    "slide": 9,
+    "slide": 14,
     "wallrun": 0
   },
   "seed": 1234,
   "stance_pct": {
-    "dive": 2.4,
-    "plain": 0.4,
-    "roll": 2.9,
-    "slide": 2.0
+    "dive": 1.5,
+    "plain": 1.0,
+    "roll": 1.6,
+    "slide": 3.2
   },
   "teams": [
-    5,
-    6
+    8,
+    8
   ],
   "ticks": 2700
 }

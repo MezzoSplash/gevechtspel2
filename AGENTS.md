@@ -58,6 +58,18 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Bot-determinisme (#404): `tools/bot_parity.sh` is nu echt byte-identiek run-to-run. Twee oorzaken
+  gevonden en weg: (1) `Game._match_rng` is een eigen generator en een verse
+  `RandomNumberGenerator` krijgt een willekeurige seed, dus zonder `Game.set_rng_seed` verschilden
+  bot-schoten per run — de probe seedt hem nu; (2) bots trokken uit de globale generator, die ook
+  presentatie gebruikt (geweerpitch, camerashake, deeltjes, voetstappen) en waarvan het aantal
+  trekkingen per run verschilt, waardoor elke latere gameplay-trekking verschoof. Alle gameplay-trekkingen
+  in `bot_aim`, `bot_brain`, `bot_nav` en `bot_grenade` komen nu uit `BotBrain.rng` (per peer-id
+  geseed). `tools/check_bot_rng.gd` faalt op een nieuwe globale `randf()` in een bot-script. De
+  replay-baselines zijn één keer opnieuw gezet: de verdeling van de trekkingen is gelijk, de reeks is
+  anders, dus de traces van vóór deze wijziging verschillen per definitie. Geen protocolwijziging:
+  `NET_VERSION` blijft 0.5.24.
+
 - RPC-validatie (#457 stap 3): elke `@rpc("any_peer")` in `shared/game.gd` controleert nu eerst zijn
   argumenten via `shared/rpc_guard.gd` — één module, geen tweede systeem naast de bestaande
   `_claim_backed`- en eigendomschecks in Combat/Throwables/Streaks/Lobby. Nieuw: NaN/INF in origin,

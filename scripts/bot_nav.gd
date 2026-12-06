@@ -35,7 +35,7 @@ static func separation(b: BotBrain) -> Vector3:
 		if d >= BotBrain.SEPARATION_R:
 			continue
 		if d < 0.01:
-			away = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
+			away = Vector3(b.rng.randf_range(-1.0, 1.0), 0.0, b.rng.randf_range(-1.0, 1.0))
 			d = 0.01
 		push += away.normalized() * (1.0 - d / BotBrain.SEPARATION_R)
 	return push
@@ -44,7 +44,7 @@ static func separation(b: BotBrain) -> Vector3:
 ## Four random directions, the first walkable one becomes a short forced sidestep.
 static func pick_unstick(b: BotBrain) -> void:
 	for _i in 4:
-		var a := randf() * TAU
+		var a := b.rng.randf() * TAU
 		var dir := Vector3(cos(a), 0.0, sin(a))
 		if side_open(b, dir):
 			b._unstick_dir = dir
@@ -61,11 +61,11 @@ static func pick_strafe_side(b: BotBrain, side: Vector3) -> void:
 		b._strafe_sign *= -1.0
 		open_prefer = true
 	if open_prefer:
-		b._strafe_hold = randf_range(b.style.strafe_hold_min, b.style.strafe_hold_max)
+		b._strafe_hold = b.rng.randf_range(b.style.strafe_hold_min, b.style.strafe_hold_max)
 		b._strafe_pause = 0.0
 	else:
 		b._strafe_hold = 0.0
-		b._strafe_pause = randf_range(BotBrain.STRAFE_PAUSE_MIN, BotBrain.STRAFE_PAUSE_MAX)
+		b._strafe_pause = b.rng.randf_range(BotBrain.STRAFE_PAUSE_MIN, BotBrain.STRAFE_PAUSE_MAX)
 
 
 ## True when a step along dir is not a wall and still has floor under it.
