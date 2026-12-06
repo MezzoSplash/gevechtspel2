@@ -900,6 +900,9 @@ func _on_peer_disconnected(id: int) -> void:
 	else:
 		leave_addr = _peer_addr(id)
 	NetGuard.note_leave(id, _live_per_ip, _ip_of_peer)
+	var corr_line := CorrectionLog.flush(id)
+	if corr_line != "":
+		print(corr_line)
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)

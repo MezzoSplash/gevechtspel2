@@ -342,6 +342,7 @@ var _corr_ms := 0 # server: when we last sent a correction (rate limit)
 const CORRECTION_GLIDE_S := 0.2 # s: how long the body takes to reach the server's copy
 const CORRECTION_SNAP_MS := 1000 # ms: a second correction inside this window is a cut, not a glide
 var corrections := 0 # checks: how many corrections this pawn has taken
+var hard_corrections := 0 # of which a cut instead of a glide (a repeat inside CORRECTION_SNAP_MS)
 var _corr_off := Vector3.ZERO # m: how far the body still has to move to reach the server's copy
 var _corr_left := 0.0 # s of glide left; 0 = none
 var _corr_last_ms := 0 # client: when the last correction landed (the repeat rule above)
@@ -886,6 +887,7 @@ func apply_position_correction(v: Vector3) -> void:
 	_net_has = true
 	_pose_buf.clear() # #361: the server's copy wins at once, no glide from our own buffer
 	if repeat or is_dead:
+		hard_corrections += 1
 		_corr_left = 0.0
 		_corr_off = Vector3.ZERO
 		position = v

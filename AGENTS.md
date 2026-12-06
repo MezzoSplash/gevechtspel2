@@ -127,6 +127,17 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   dunne wrappers, zodat de tiks onveranderd blijven. `rc_xd.gd` 889 -> 739. Geen gedragswijziging;
   `check_rcxd` en de replay dragen het bewijs. `NET_VERSION` blijft 0.5.24.
 
+- Eén claim, één correctie (#141): een geweigerde claim kost precies één correctie, ook als de client
+  daarna twee seconden doorloopt. `tools/check_net_claim.gd` bewijst het met drie fasen (stilstand kost
+  niets, één 40 m-sprong kost één glijdende correctie, twee sprongen binnen een seconde geven een knip)
+  en `tools/net_claim.sh` vergelijkt wat de client zag met de correctieregels in server.log. Die regels
+  zijn begrensd zoals #460 dat voor loadouts deed: `shared/correction_log.gd` logt de eerste correctie
+  van een peer direct en daarna hooguit één samenvatting per 30 s (`count=K max_dist=..m window=30s`),
+  met de rest bij leave. De teller telt alles - 200 claims in 10 s kosten 2 regels
+  (`tools/check_correction_log.gd`) - zodat een valsspeler niet 4 regels per seconde per peer schrijft.
+  Zonder de vaste vergelijking was een tweede correctie tijdens de glide onzichtbaar en sloeg elke
+  zachte correctie alsnog om in een knip. `NET_VERSION` blijft 0.5.24.
+
 - Motor-split (#317): de motorklink van de RC-XD (één loop per auto, toonhoogte en volume volgen
   snelheid en gas) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_motor.gd`, als pure
   verhuizing: de state (de speler en de afgevlakte pitch/dB) staat daar, `rc_xd.gd` houdt de

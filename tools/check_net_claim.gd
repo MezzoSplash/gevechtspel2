@@ -2,8 +2,33 @@ extends Node
 ## Client half of the #141 correction test. Start a dedicated server first:
 ##   godot --headless -- --server --port 7799 --map quay --mode ffa --bots 0
 ##   godot --headless res://tools/check_net_claim.tscn
-## Two directions: a pawn that stays put is never corrected, and a claim the server cannot believe
-## (a 40 m jump) is refused and corrected — twice, so the repeat rule is exercised too.
+## Three phases:
+##   1. standing still is not a crime: no correction;
+##   2. ONE 40 m jump, then two seconds of normal walking: exactly one correction, and it glides (no
+##      cut). A second correction inside the glide would turn the soft correction into a snap, so this
+##      is the property under test;
+##   3. two jumps inside a second: the repeat rule cuts.
+## The server writes one `[net] … correction peer=N` line per correction it sends; tools/net_claim.sh
+## compares that count with what the client saw.
+
+var _fails := 0
+
+
+func _ok(c: bool, msg: String) -> void:
+	print("  %s %s" % ["PASS" if c else "FAIL", msg])
+	if not c:
+		_fails += 1
+
+
+## Normal movement: a walking speed, well inside the claim budget, so the server accepts it.
+func _walk(me: Player, secs: float) -> void:
+	var dir := Vector3(1.0, 0.0, 0.3).normalized() * 4.0
+	var left := secs
+	while left > 0.0:
+		await get_tree().create_timer(0.05).timeout
+		left -= 0.05
+		me.velocity = Vector3(dir.x, me.velocity.y, dir.z)
+
 
 
 ## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
@@ -25,8 +50,7 @@ func _ready() -> void:
 	var me: Player = null
 	for _i in 200:
 		await get_tree().create_timer(0.1).timeout
-		var id := multiplayer.get_unique_id()
-		me = Game.player_for_peer(id)
+		me = Game.player_for_peer(multiplayer.get_unique_id())
 		if me and not me.is_dead and not Game.play_locked():
 			break
 	if me == null:
@@ -36,29 +60,36 @@ func _ready() -> void:
 	# Let the spawn settle; the first second is not a desync.
 	await get_tree().create_timer(1.5).timeout
 
-	# Direction 1: standing still is not a crime.
-	var idle := me.corrections
-	for _i in 20:
-		await get_tree().create_timer(0.1).timeout
-	var idle_after := me.corrections - idle
-	print("idle 2 s: corrections=%d" % idle_after)
+	# Phase 1: standing still is not a crime.
+	var c0 := me.corrections
+	await get_tree().create_timer(2.0).timeout
+	_ok(me.corrections - c0 == 0, "two idle seconds cost no correction (%d)" % (me.corrections - c0))
 
-	# Direction 2: a 40 m jump the pawn could not have run. The server must refuse it and correct us.
+	# Phase 2: one claim the pawn could not have reached, then normal movement for two seconds.
 	var home := me.position
-	var before := me.corrections
+	var c1 := me.corrections
+	var h1 := me.hard_corrections
 	me.position = home + Vector3(40.0, 0.0, 0.0)
-	await get_tree().create_timer(1.0).timeout
-	var first := me.corrections - before
-	var back := me.position.distance_to(home)
-	print("after one 40 m claim: corrections=%d distance from home=%.1f m" % [first, back])
+	await _walk(me, 2.0)
+	var got := me.corrections - c1
+	var cuts := me.hard_corrections - h1
+	_ok(got == 1, "one 40 m claim gives exactly one correction (%d)" % got)
+	_ok(cuts == 0, "and it glides, it does not cut (%d cuts)" % cuts)
+	_ok(me.position.distance_to(home) < 25.0,
+		"the body ends up near the server's copy (%.1f m)" % me.position.distance_to(home))
 
-	# A second one right after: refused again, and the repeat rule cuts instead of gliding.
-	before = me.corrections
+	# Phase 3: two claims inside a second. The repeat rule cuts the second one.
+	var c2 := me.corrections
+	var h2 := me.hard_corrections
 	me.position = me.position + Vector3(40.0, 0.0, 0.0)
-	await get_tree().create_timer(1.0).timeout
-	var second := me.corrections - before
-	print("after a second 40 m claim: corrections=%d" % second)
+	await get_tree().create_timer(0.35).timeout
+	me.position = me.position + Vector3(40.0, 0.0, 0.0)
+	await get_tree().create_timer(1.2).timeout
+	var repeat := me.corrections - c2
+	var repeat_cuts := me.hard_corrections - h2
+	_ok(repeat >= 2, "two claims inside a second are both refused (%d)" % repeat)
+	_ok(repeat_cuts >= 1, "the repeat is a cut, not a glide (%d cuts)" % repeat_cuts)
 
-	var ok := idle_after == 0 and first >= 1 and second >= 1 and back < 6.0
-	print("NET CLAIM CHECK ", "OK" if ok else "FAILED (idle=%d first=%d second=%d back=%.1f)" % [idle_after, first, second, back])
-	get_tree().quit(0 if ok else 1)
+	print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
+	print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
+	get_tree().quit(0 if _fails == 0 else 1)

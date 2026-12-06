@@ -299,6 +299,11 @@ static func accept_claim(p: Player, v: Vector3) -> void:
 	p._net_pos_ms = now
 	if now - p._corr_ms >= p.NET_CORRECTION_MS and Game.is_networked() and p.peer_id in p.multiplayer.get_peers():
 		p._corr_ms = now
+		# Logflood (#457, zoals #460 voor loadouts): de eerste correctie direct, daarna hooguit één
+		# samenvattingsregel per peer per 30 s; de teller telt alles.
+		var line := CorrectionLog.note(p.peer_id, p.position.distance_to(v), now)
+		if line != "":
+			print(line)
 		Game.correct_position.rpc_id(p.peer_id, p.peer_id, p.position)
 
 
