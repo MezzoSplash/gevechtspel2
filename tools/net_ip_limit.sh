@@ -35,7 +35,7 @@ joined=0
 refused=0
 for n in $(seq 1 "$ATTEMPTS"); do
 	echo "--- client $n ---"
-	"$GODOT" --headless --path "$ROOT" res://tools/check_ip_limit_net.tscn
+	"$GODOT" --headless --path "$ROOT" res://tools/net_ip_limit_client.tscn
 	rc=$?
 	if [[ $rc -eq 0 ]]; then joined=$((joined + 1))
 	elif [[ $rc -eq 3 ]]; then refused=$((refused + 1)); echo "  (geweigerd, zoals bedoeld)"

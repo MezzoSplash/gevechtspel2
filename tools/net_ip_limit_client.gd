@@ -4,6 +4,8 @@ extends Node
 ## na zes pogingen vanaf hetzelfde publieke adres moet de server hem weigeren.
 ## Exitcode: 0 = binnen (pawn gekregen), 3 = geweigerd door de server, 2 = time-out.
 ## De bash-half controleert daarnaast server.log (join, leave, reject).
+## Heet bewust geen `check_*`: run_checks.sh pakt elke `check_*.gd`/`check_*.tscn` en deze heeft zijn
+## eigen server nodig, net als de andere net_*-checks.
 ##   tools/net_ip_limit.sh
 
 const PORT := 7799
