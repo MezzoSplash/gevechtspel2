@@ -31,7 +31,8 @@ var _bot_id_counter := -1 # bots use negative peer_ids: -1, -2, …
 var _version_mismatch := "" # server's NET_VERSION when the auth step refused us
 var _join_at := {}          # peer id -> unix time it connected, for the leave line in server.log
 var _live_per_ip := {}      # publiek ip -> aantal verbonden peers (begrenzing per adres)
-var _attempts := {}         # ip -> tijden van pogingen binnen WINDOW_S
+var _attempts := {}         # ip -> tijden van pogingen binnen _window_s
+var _window_s := NetGuard.WINDOW_S # testhaak: alleen tools/net_ip_limit.sh zet dit ruimer (zie _ready)
 var _blocks := {}           # ip -> unix-tijd tot wanneer het adres geweigerd is
 var _ip_of_peer := {}       # peer id -> ip, alleen voor een geaccepteerde join (leave trekt hierop af)
 var _addr_of_peer := {}     # peer id -> "ip:poort" van de join, voor de leave-regel
@@ -85,6 +86,11 @@ func _ready() -> void:
 	# Testhaak voor tools/net_ip_limit.sh: loopback telt dan als publiek adres (zie _limit_ip).
 	# Een omgevingsvariabele, geen launch-flag: hij hoort nooit in een gewone serverstart te staan.
 	_force_public_test = OS.get_environment("GSP_IP_LIMIT_TEST_PUBLIC") == "1"
+	# Testhaak 2: op een drukke machine starten veertien testprocessen niet binnen 60 s. Alleen het
+	# netwerkscript zet dit venster ruimer; een echte server laat het op WINDOW_S.
+	var test_window := OS.get_environment("GSP_IP_LIMIT_TEST_WINDOW")
+	if test_window.is_valid_float() and float(test_window) > 0.0:
+		_window_s = float(test_window)
 	print("bots: %d, difficulty %s" % [Game.bot_count, Game.BOT_DIFFICULTY_IDS[Game.bot_difficulty]])
 	_load_map(Game.map_id, false)
 	if has_node("MenuCamera"):
@@ -755,7 +761,7 @@ func _on_peer_connected(id: int) -> void:
 	_addr_of_peer[id] = addr # ook voor een geweigerde peer: de leave-regel houdt zo zijn adres
 	var ip := _limit_ip(addr)
 	var now := Time.get_unix_time_from_system()
-	NetGuard.note_attempt(ip, _attempts, _blocks, now)
+	NetGuard.note_attempt(ip, _attempts, _blocks, now, _window_s)
 	var refuse := NetGuard.reason_to_refuse(ip, _live_per_ip, _attempts, _blocks, now)
 	if refuse != "":
 		print(NetLog.reject_line(id, addr, refuse))
