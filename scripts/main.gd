@@ -30,8 +30,12 @@ var _state_timer := 0.0
 var _bot_id_counter := -1 # bots use negative peer_ids: -1, -2, …
 var _version_mismatch := "" # server's NET_VERSION when the auth step refused us
 var _join_at := {}          # peer id -> unix time it connected, for the leave line in server.log
-var _live_per_ip := {}      # ip -> aantal verbonden peers (begrenzing per adres)
-var _attempts := {}         # ip -> tijden van pogingen, voor de cooldown
+var _live_per_ip := {}      # publiek ip -> aantal verbonden peers (begrenzing per adres)
+var _attempts := {}         # ip -> tijden van pogingen binnen WINDOW_S
+var _blocks := {}           # ip -> unix-tijd tot wanneer het adres geweigerd is
+var _ip_of_peer := {}       # peer id -> ip, alleen voor een geaccepteerde join (leave trekt hierop af)
+var _addr_of_peer := {}     # peer id -> "ip:poort" van de join, voor de leave-regel
+var _force_public_test := false # testhaak voor tools/net_ip_limit.sh; zie _limit_ip
 var _killcam_sent := false
 ## True while the home menu is up: the offline match clock then runs a bot-only background match.
 ## It loops on its own (no final killcam) and every Play / Host / Join tears it down first.
@@ -78,6 +82,9 @@ func _ready() -> void:
 	# two-process check can exercise the chain without grinding seven kills first.
 	Game.test_los = bool(args.get("test_los", false))
 	Game.test_overdrive = bool(args.get("test_overdrive", false))
+	# Testhaak voor tools/net_ip_limit.sh: loopback telt dan als publiek adres (zie _limit_ip).
+	# Een omgevingsvariabele, geen launch-flag: hij hoort nooit in een gewone serverstart te staan.
+	_force_public_test = OS.get_environment("GSP_IP_LIMIT_TEST_PUBLIC") == "1"
 	print("bots: %d, difficulty %s" % [Game.bot_count, Game.BOT_DIFFICULTY_IDS[Game.bot_difficulty]])
 	_load_map(Game.map_id, false)
 	if has_node("MenuCamera"):
@@ -712,11 +719,32 @@ func _reset_to_offline() -> void:
 func _peer_addr(id: int) -> String:
 	var p := multiplayer.multiplayer_peer
 	if p is ENetMultiplayerPeer and id != 1:
-		var peer := (p as ENetMultiplayerPeer).get_peer(id)
+		var enet := p as ENetMultiplayerPeer
+		# Een peer die net weg is staat niet meer in multiplayer.get_peers(), maar get_peer(id) geeft dan
+		# nog een object zonder ENet-peer eronder; daarop een adres opvragen geeft een engine-error.
+		# Dus eerst kijken of hij nog verbonden is.
+		if not multiplayer.get_peers().has(id):
+			return "unknown"
+		var peer := enet.get_peer(id)
 		if peer == null:
 			return "unknown"  # al weg na een disconnect: de leave-regel moet niet crashen
 		return "%s:%d" % [peer.get_remote_address(), peer.get_remote_port()]
 	return "local"
+
+
+## Alleen het adres zonder poort, zodat twee poorten van dezelfde host één adres zijn.
+## Met GSP_IP_LIMIT_TEST_PUBLIC=1 telt een lokaal adres als één publiek adres: alleen voor
+## tools/net_ip_limit.sh, want op deze machine is elke verbinding loopback, LAN of tailnet en die
+## worden volgens het productbeleid nooit begrensd — zonder deze haak valt de weigering niet uit te
+## lokken. De variabele staat nooit op een echte server.
+const TEST_PUBLIC_IP := "203.0.113.9"
+
+
+func _limit_ip(addr: String) -> String:
+	var ip := NetGuard.ip_of(addr)
+	if _force_public_test and ip != "local" and NetGuard.is_private(ip):
+		return TEST_PUBLIC_IP
+	return ip
 
 
 func _on_peer_connected(id: int) -> void:
@@ -724,10 +752,11 @@ func _on_peer_connected(id: int) -> void:
 		print("CLIENT: Peer connected: %d" % id) # 1 is the host; others are fellow clients
 		return
 	var addr := _peer_addr(id)
-	var ip := NetGuard.ip_of(addr)
+	_addr_of_peer[id] = addr # ook voor een geweigerde peer: de leave-regel houdt zo zijn adres
+	var ip := _limit_ip(addr)
 	var now := Time.get_unix_time_from_system()
-	NetGuard.note_attempt(ip, _attempts, now)
-	var refuse := NetGuard.reason_to_refuse(ip, _live_per_ip, _attempts, now)
+	NetGuard.note_attempt(ip, _attempts, _blocks, now)
+	var refuse := NetGuard.reason_to_refuse(ip, _live_per_ip, _attempts, _blocks, now)
 	if refuse != "":
 		print(NetLog.reject_line(id, addr, refuse))
 		var link := multiplayer.multiplayer_peer
@@ -736,7 +765,10 @@ func _on_peer_connected(id: int) -> void:
 				link.disconnect_peer(id)
 		)
 		return
-	_live_per_ip[ip] = int(_live_per_ip.get(ip, 0)) + 1
+	# Pas na de acceptatie: een geweigerde peer komt nooit in de boekhouding, dus zijn leave kan de
+	# teller van een ander adres niet verlagen (dat was de bypass).
+	NetGuard.note_join(id, ip, _live_per_ip, _ip_of_peer)
+	_addr_of_peer[id] = addr
 	_join_at[id] = now
 	print(NetLog.join_line(id, addr, Game.build_version(), Game.NET_VERSION,
 		multiplayer.get_peers().size() + 1))
@@ -853,10 +885,15 @@ func _on_peer_disconnected(id: int) -> void:
 	if _join_at.has(id):
 		secs = NetLog.duration_s(float(_join_at[id]))
 		_join_at.erase(id)
-	var leave_addr := _peer_addr(id)
-	var leave_ip := NetGuard.ip_of(leave_addr)
-	if _live_per_ip.has(leave_ip):
-		_live_per_ip[leave_ip] = maxi(0, int(_live_per_ip[leave_ip]) - 1)
+	# Het adres van de join, niet opnieuw opzoeken: na een disconnect is de peer meestal al weg en gaf
+	# dat "unknown", waardoor de teller nooit zakte en een adres na 4 joins voorgoed vol zat.
+	var leave_addr := "unknown"
+	if _addr_of_peer.has(id):
+		leave_addr = str(_addr_of_peer[id])
+		_addr_of_peer.erase(id)
+	else:
+		leave_addr = _peer_addr(id)
+	NetGuard.note_leave(id, _live_per_ip, _ip_of_peer)
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)
