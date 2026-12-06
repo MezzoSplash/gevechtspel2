@@ -71,8 +71,8 @@ sleep 0.5
 if [[ -n "$fl" ]]; then
 	read -r fsecs fcap fpeer <<< "$fl"
 	line=$(grep "claim_accepted peer=$fpeer " "$LOG" | tail -1)
-	mh=$(sed -n 's/.*metres_h=\([0-9.]*\).*/\1/p' <<< "$line")
-	mv=$(sed -n 's/.*metres_v=\([0-9.]*\).*/\1/p' <<< "$line")
+	mh=$(sed -n 's/.* h=\([0-9.]*\).*/\1/p' <<< "$line")
+	mv=$(sed -n 's/.* v=\([0-9.]*\).*/\1/p' <<< "$line")
 	# Horizontaal en verticaal hebben hun eigen cap en dus hun eigen grens: op Quay valt een pawn
 	# legitiem 20-40 m, en dat mag niet als "lek" in de horizontale grens meetellen.
 	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')

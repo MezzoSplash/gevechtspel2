@@ -134,7 +134,7 @@ func _ready() -> void:
 	var cheat_kept := cheat_from.distance_to(me.position)
 	print("  cheat-clock: %.0f m claimed in 2 s, %d correction(s), body %.1f m from the start" % [claimed, cheat_corr, cheat_kept])
 	_ok(cheat_corr >= 1, "a client that inflates its clock is corrected (%d)" % cheat_corr)
-	_ok(cheat_kept < 60.0, "and it cannot keep the 390 m/s (%.1f m)" % cheat_kept)
+	_ok(cheat_kept < me.claim_h_cap() * 4.0, "and it cannot keep the 390 m/s (%.1f m)" % cheat_kept)
 
 	print("CORRECTIONS total=%d hard=%d" % [me.corrections, me.hard_corrections])
 	print("NET CLAIM CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
