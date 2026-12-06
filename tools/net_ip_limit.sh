@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # #457 stap 2, twee processen: een dedicated server op 7799 met GSP_IP_LIMIT_TEST_PUBLIC=1 (loopback
-# telt dan als één publiek adres, want LAN/tailnet wordt per productbeleid nooit begrensd), en acht
-# echte clients na elkaar. De eerste komt binnen en gaat weg; vanaf de zesde poging binnen een minuut
-# hoort de server te weigeren (NetGuard.MAX_ATTEMPTS).
+# telt dan als één publiek adres, want LAN/tailnet wordt per productbeleid nooit begrensd), en veertien
+# echte clients na elkaar. Ze komen binnen tot NetGuard.MAX_ATTEMPTS binnen een minuut; daarna hoort de
+# server te weigeren en moet er een reject met "te veel pogingen" in server.log staan.
 # Verwacht in server.log: join, leave, en een reject met "te veel pogingen".
 #   tools/net_ip_limit.sh
 # Zoals de andere net_*-scripts staat dit niet in run_checks: het heeft zijn eigen server nodig.
@@ -14,7 +14,7 @@ elif [[ -x "$HOME/.local/bin/godot" ]]; then GODOT="$HOME/.local/bin/godot"
 elif [[ -x /workspace/tools/godot/Godot_v4.7.2-stable_linux.x86_64 ]]; then GODOT=/workspace/tools/godot/Godot_v4.7.2-stable_linux.x86_64
 elif command -v godot >/dev/null; then GODOT="$(command -v godot)"
 else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
-ATTEMPTS="${IP_LIMIT_ATTEMPTS:-8}"
+ATTEMPTS="${IP_LIMIT_ATTEMPTS:-14}"
 DIR="$(mktemp -d)"
 LOG="$DIR/server.log"
 trap 'kill "$SRV" 2>/dev/null; rm -rf "$DIR"' EXIT
