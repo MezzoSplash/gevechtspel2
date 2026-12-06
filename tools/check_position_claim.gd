@@ -65,21 +65,17 @@ func _ready() -> void:
 	p._accept_claim(Vector3(50.0, 0.0, 50.0), 4000)
 	_ok(p.position.distance_to(stale_at) < 0.01, "a packet older than the last claim is ignored")
 
-	# #141: the sender's clock spaces the packets inside the real time that passed. 500 ms of real time,
-	# a stamp 500 ms later, and 9 m of travel (18 m/s): accepted.
-	p._claim_sent_ms = 10000
-	p._net_pos_ms = Time.get_ticks_msec() - 500
-	var via_stamp := p.position + Vector3(0.4, 0.0, 9.0)
-	p._accept_claim(via_stamp, 10500)
-	_ok(p.position.distance_to(via_stamp) < 0.01, "the sender's clock spaces packets inside the real time")
-
-	# #141: but it may not run ahead of it. The same 9 m with a 500 ms stamp while only 33 ms of real
-	# time passed is a speedhack: refused.
-	p._claim_sent_ms = 20000
-	p._net_pos_ms = Time.get_ticks_msec() - 33
-	var before_cheat := p.position
-	p._accept_claim(before_cheat + Vector3(9.0, 0.0, 0.0), 20500)
-	_ok(p.position.distance_to(before_cheat) < 0.01, "a stamp that runs ahead of real time is refused")
+	# #141: the budget is metres, not time. The bucket holds cap × NET_CLAIM_MAX_DT; one big claim
+	# spends it and the next one is refused until it has refilled.
+	p._claim_sent_ms = 0
+	p._claim_budget_ms = Time.get_ticks_msec() - 10000
+	var bucket := p.claim_h_cap() * p.NET_CLAIM_MAX_DT
+	var before_b := p.position
+	p._accept_claim(before_b + Vector3(bucket - 1.0, 0.0, 0.0))
+	_ok(p.position.distance_to(before_b) > bucket - 1.5, "one bucketful of travel is accepted")
+	var after_b := p.position
+	p._accept_claim(after_b + Vector3(bucket - 1.0, 0.0, 0.0))
+	_ok(p.position.distance_to(after_b) < 0.01, "and the empty bucket refuses the next claim")
 
 	# A correction from the server is taken as the truth: it glides (#141), so the body arrives on the
 	# server's copy within CORRECTION_GLIDE_S instead of jumping there.

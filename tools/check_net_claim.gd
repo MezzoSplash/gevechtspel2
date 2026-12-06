@@ -43,16 +43,6 @@ func _walk(me: Player, secs: float) -> void:
 		me.velocity = Vector3(dir.x, me.velocity.y, dir.z)
 
 
-<<<<<<< HEAD
-
-## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
-## the same time without ever meeting on one port.
-func _port(default_port: int) -> int:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("port="):
-			return int(a.substr(5))
-	return default_port
-=======
 func _sample(me: Player) -> void:
 	while is_instance_valid(me):
 		await get_tree().create_timer(0.1).timeout
@@ -60,7 +50,6 @@ func _sample(me: Player) -> void:
 			float(Time.get_ticks_msec() - _trace_t0) / 1000.0,
 			me.position.x, me.position.y, me.position.z, me.corrections, me.hard_corrections])
 
->>>>>>> 71903b1 (fix: rustvenster begrensd en diagnose bij een faal (#141))
 
 func _ready() -> void:
 	_trace_t0 = Time.get_ticks_msec()
@@ -131,7 +120,6 @@ func _ready() -> void:
 		me.position = me.position + cheat_dir * 13.0
 	var claimed := 40.0 * 13.0
 	await get_tree().create_timer(1.0).timeout
-	me._clock_cheat_ms = 0
 	var cheat_corr := me.corrections - c5
 	var cheat_kept := cheat_from.distance_to(me.position)
 	print("  cheat-clock: %.0f m claimed in 2 s, %d correction(s), body %.1f m from the start" % [claimed, cheat_corr, cheat_kept])

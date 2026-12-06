@@ -292,6 +292,21 @@ static func claim_window(p: Player, now_ms: int) -> float:
 	return clampf(float(now_ms - p._net_pos_ms) / 1000.0, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
 
 
+## #141: the claim budget as a token bucket in metres, on the server's own clock. It fills at the speed
+## cap and holds at most `cap × NET_CLAIM_MAX_DT` (~13 m), and a claim spends the distance it moves.
+## This is what makes bursts honest: four packets in one frame simply spend real distance instead of
+## being handed 50 ms each, so a client cannot buy budget by sending more often, and a slowdown or a
+## stall hands out at most one bucketful — never `cap × every packet it sent`.
+static func pump_budget(p: Player, now_ms: int) -> void:
+	var dt := float(now_ms - p._claim_budget_ms) / 1000.0
+	p._claim_budget_ms = now_ms
+	if dt <= 0.0:
+		return
+	var cap_h := p.claim_h_cap()
+	p._claim_budget_h = minf(p._claim_budget_h + cap_h * dt, cap_h * p.NET_CLAIM_MAX_DT)
+	p._claim_budget_v = minf(p._claim_budget_v + p.NET_CLAIM_V_CAP * dt, p.NET_CLAIM_V_CAP * p.NET_CLAIM_MAX_DT)
+
+
 ## #B1 server authority over position. Accept a claim only if the pawn could have reached it since the
 ## last accepted one; otherwise keep our own copy and send a correction (rate limited). Without this a
 ## modified client could teleport anywhere and shoot from there — and origin_plausible would agree,
@@ -301,17 +316,28 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	# A delayed packet can land after a newer one; its pose is older than what we already judged, and
 	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
 	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
+		# A stamp far behind is not a delayed packet but a restarted timeline (a clock jump, a
+		# reconnect): start over instead of dropping every claim from then on.
+		if sent_ms < p._claim_sent_ms - 5000:
+			p._claim_sent_ms = 0
+		else:
+			return
+	pump_budget(p, now)
+	var d := v - p.position
+	var dh := Vector2(d.x, d.z).length()
+	var dv := absf(d.y)
+	if p.is_dead:
+		p.position = v
+		p._net_pos_ms = now
+		if sent_ms > 0:
+			p._claim_sent_ms = sent_ms
 		return
-	var wall := float(now - p._net_pos_ms) / 1000.0
-	var dt := clampf(wall, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
-	if sent_ms > 0 and p._claim_sent_ms > 0:
-		# The sender's own clock spaces the packets: a burst in one frame then still describes the
-		# movement between them, instead of four poses a couple of ms apart. It may only SPACE them,
-		# never run faster than real time here — otherwise a client that adds 500 ms to each stamp buys
-		# a full window per packet and moves many times the speed cap (a speedhack).
-		var stamp_dt := float(sent_ms - p._claim_sent_ms) / 1000.0
-		dt = clampf(minf(stamp_dt, wall + p.NET_CLAIM_CLOCK_TOLERANCE), p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
-	if p.is_dead or p._claim_reachable(v, dt):
+	# A millimetre of slack: the bucket fills with the same float maths that spends it, and an honest
+	# runner at exactly the cap must not lose a claim to rounding. Per claim that is 1 mm, so it cannot
+	# be farmed — 100 claims a second buys 0.1 m/s, against a 25 m/s cap.
+	if dh <= p._claim_budget_h + 0.001 and dv <= p._claim_budget_v + 0.001:
+		p._claim_budget_h = maxf(p._claim_budget_h - dh, 0.0)
+		p._claim_budget_v = maxf(p._claim_budget_v - dv, 0.0)
 		p.position = v
 		p._net_pos_ms = now
 		if sent_ms > 0:

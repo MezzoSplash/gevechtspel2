@@ -1,12 +1,13 @@
 extends Node
 ## The claim rule, without a network (#141). The two-process `tools/net_claim.sh` proves the whole
 ## flow, but its failures depend on timing (they only show up under load), so the rule itself gets a
-## deterministic check here: how wide the judgment window is, and what one claim may buy.
+## deterministic check here.
 ##
-## Found by the flaky net_claim runs on a loaded machine: the window was `now - last claim` with no
-## ceiling, so a client that stops sending for 3 s may jump `cap × 3 s` ≈ 40 m in one packet and the
-## server ACCEPTS it — the "cheat" is just pausing. The window is now clamped, and this check holds
-## the clamp in place.
+## The rule is a distance budget per peer — a token bucket in metres on the server's own clock. It
+## fills at the speed cap, holds at most `cap × NET_CLAIM_MAX_DT` (about 13 m), and every accepted claim
+## spends the distance it moved. A window per packet could never do this: a client that sends twice as
+## often got twice the budget, `MIN_DT` gave every packet 50 ms for free, and a jitter tolerance stacked
+## on top of that.
 
 var fails := 0
 
@@ -17,81 +18,85 @@ func _ok(c: bool, msg: String) -> void:
 		fails += 1
 
 
+## Move the bucket's clock back, so the check does not have to sleep for its ten seconds.
+func _elapse(p: Player, ms: int) -> void:
+	p._claim_budget_ms = Time.get_ticks_msec() - ms
+
+
+## One claim: how far the pawn actually moved (0 when it was refused).
+func _claim(p: Player, want: Vector3) -> float:
+	var before := p.position
+	p._accept_claim(want)
+	return before.distance_to(p.position)
+
+
 func _ready() -> void:
 	var p := (load("res://scenes/player.tscn") as PackedScene).instantiate() as Player
+	p.set_physics_process(false)
 	add_child(p)
-	var now := Time.get_ticks_msec()
-
-	# The window: a burst is not a zero window, a stall is not an unbounded one.
-	p._net_pos_ms = now - 20
-	_ok(absf(PawnNet.claim_window(p, now) - p.NET_CLAIM_MIN_DT) < 0.001,
-		"20 ms since the last claim still judges against %s s" % p.NET_CLAIM_MIN_DT)
-	p._net_pos_ms = now - 250
-	_ok(absf(PawnNet.claim_window(p, now) - 0.25) < 0.001, "250 ms is 0.25 s of window")
-	p._net_pos_ms = now - 10000
-	_ok(absf(PawnNet.claim_window(p, now) - p.NET_CLAIM_MAX_DT) < 0.001,
-		"a 10 s stall is clamped to %s s" % p.NET_CLAIM_MAX_DT)
-
-	# What one claim may buy: normal movement passes, a stalled-link teleport does not.
-	p._net_pos_ms = now - 50
-	var step := Vector3(0.4, 0.0, 0.0) # walking, one 50 ms packet
-	_ok(PawnNet.claim_reachable_delta(p, step, PawnNet.claim_window(p, now)), "one walking step is reachable")
-	var sprint := Vector3(0.7, 0.0, 0.0) # a fast step, still one packet
-	_ok(PawnNet.claim_reachable_delta(p, sprint, PawnNet.claim_window(p, now)), "one sprint step is reachable")
-	var jump := Vector3(40.0, 0.0, 0.0)
-	_ok(not PawnNet.claim_reachable_delta(p, jump, PawnNet.claim_window(p, now)),
-		"a 40 m claim is refused, however long the link stalled")
-	# What a stall may buy is bounded: cap × MAX_DT + slack, whatever the silence lasted.
-	p._net_pos_ms = now - 5000
-	var max_buy := p.claim_h_cap() * p.NET_CLAIM_MAX_DT + p.NET_CLAIM_SLACK
-	_ok(PawnNet.claim_reachable_delta(p, Vector3(max_buy - 0.01, 0.0, 0.0), PawnNet.claim_window(p, now)),
-		"one capped window still buys %.1f m of honest catch-up" % max_buy)
-	_ok(not PawnNet.claim_reachable_delta(p, Vector3(max_buy + 1.0, 0.0, 0.0), PawnNet.claim_window(p, now)),
-		"and not one metre more")
-
-	# A refusal resets the window, so refused budget cannot pile up into a slow teleport.
-	p._net_pos_ms = now - 5000
-	var w1 := PawnNet.claim_window(p, now)
-	p._net_pos_ms = now # the refusal does exactly this
-	_ok(PawnNet.claim_window(p, now) < w1, "a refusal shrinks the next window back to the floor")
-
-	# A client that inflates its stamps: +500 ms per packet while it really sends every 33 ms. The
-	# sender's clock may space packets, never run ahead of real time, so the budget stays ~one frame.
-	p._claim_sent_ms = 0
-	p._net_pos_ms = Time.get_ticks_msec()
+	p.peer_id = 7
 	p.position = Vector3.ZERO
-	var stamp := 1000
-	var accepted := 0.0
-	var refused := 0
-	for _i in 60: # 2 s of real time at 30 Hz
-		p._net_pos_ms = Time.get_ticks_msec() - 33
-		stamp += 500 # the cheat: half a second of "movement" per packet
-		var want := p.position + Vector3(13.0, 0.0, 0.0)
-		var before := p.position
-		p._accept_claim(want, stamp)
-		if p.position.distance_to(before) > 0.5:
-			accepted += p.position.distance_to(before)
-		else:
-			refused += 1
-	var bound := p.claim_h_cap() * 2.0 * 1.2
-	print("  cheat-clock: %d of 60 claims refused, %.1f m accepted of 780 m claimed (bound %.1f m)" % [
-		refused, accepted, bound])
-	_ok(accepted <= bound, "a client that inflates its stamps cannot outrun the speed cap (%.1f m <= %.1f m)" % [accepted, bound])
+	p.is_dead = false
+	_elapse(p, 10000) # a full bucket to start with
+	var cap := p.claim_h_cap()
+	var bucket := cap * p.NET_CLAIM_MAX_DT
 
-	# An honest burst is not punished: four packets that arrive in one frame still describe 50 ms each.
+	# 1. Honest running at the cap, 30 Hz for ten seconds: the bucket never runs dry.
+	var refusals := 0
+	for _i in 300:
+		_elapse(p, 33)
+		if _claim(p, p.position + Vector3(cap * 0.033, 0.0, 0.0)) < 0.001:
+			refusals += 1
+	_ok(refusals == 0, "honest running at the cap costs no refusal in 10 s (%d)" % refusals)
+
+	# 2. An honest burst: four packets that arrive in one frame move four real steps.
 	p.position = Vector3.ZERO
-	p._claim_sent_ms = 0
-	var stamp2 := 5000
-	var burst_ok := 0
+	_elapse(p, 5000)
+	var burst := 0
 	for _i in 4:
-		p._net_pos_ms = Time.get_ticks_msec() - 10 # the frame only just started
-		stamp2 += 50
-		var burst_step := p.position + Vector3(0.4, 0.0, 0.0)
-		var was := p.position
-		p._accept_claim(burst_step, stamp2)
-		if p.position.distance_to(was) > 0.01:
-			burst_ok += 1
-	_ok(burst_ok == 4, "an honest burst is accepted (%d of 4)" % burst_ok)
+		if _claim(p, p.position + Vector3(0.4, 0.0, 0.0)) > 0.001:
+			burst += 1
+	_ok(burst == 4, "an honest burst is accepted (%d of 4)" % burst)
+
+	# 3. 100 claims per second at twice the cap: sending more often buys nothing. Over two seconds the
+	# pawn may keep cap × 2 s of travel plus one bucketful, and not a metre more.
+	p.position = Vector3.ZERO
+	_elapse(p, 10000)
+	var accepted := 0.0
+	for _i in 200:
+		_elapse(p, 10)
+		accepted += _claim(p, p.position + Vector3(cap * 0.02, 0.0, 0.0))
+	var bound := cap * 2.0 + bucket
+	print("  100 Hz at 2x cap: %.1f m accepted of %.1f m claimed in 2 s (bound %.1f m)" % [
+		accepted, cap * 0.02 * 200.0, bound])
+	_ok(accepted <= bound, "sending more often cannot outrun the cap (%.1f m <= %.1f m)" % [accepted, bound])
+
+	# 4. The same with the sender's stamps blown up per packet: the bucket never reads the clock of the
+	# client, so a packet that claims half a second buys nothing.
+	p.position = Vector3.ZERO
+	p._claim_sent_ms = 0
+	_elapse(p, 10000)
+	var stamp := 1000
+	var hacked := 0.0
+	for _i in 60:
+		_elapse(p, 33)
+		stamp += 500
+		hacked += _claim(p, p.position + Vector3(13.0, 0.0, 0.0))
+	print("  cheat-clock: %.1f m accepted of %.1f m claimed in 2 s" % [hacked, 13.0 * 60.0])
+	_ok(hacked <= cap * 2.0 + bucket, "a client that inflates its stamps cannot outrun the cap (%.1f m)" % hacked)
+
+	# 5. A silence hands out one bucketful, never more.
+	p.position = Vector3.ZERO
+	_elapse(p, 10000)
+	_ok(_claim(p, p.position + Vector3(40.0, 0.0, 0.0)) < 0.001, "a 40 m claim after a long silence is refused")
+	var spent := _claim(p, p.position + Vector3(bucket - 0.5, 0.0, 0.0))
+	_ok(spent > 0.001, "but one bucketful of honest catch-up still fits (%.1f m)" % bucket)
+
+	# 6. A packet older than the last judged claim is dropped, not judged.
+	p._claim_sent_ms = 5000
+	var stale_at := p.position
+	p._accept_claim(Vector3(50.0, 0.0, 50.0), 4000)
+	_ok(p.position.distance_to(stale_at) < 0.01, "a packet older than the last claim is ignored")
 
 	print("NET CLAIM RULES CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(0 if fails == 0 else 1)

@@ -361,6 +361,11 @@ var _claim_dist := 0.0 # server: distance of the last refused claim to our copy 
 var _claim_rx := Vector3.ZERO # server: the pose a claim packet carried, waiting for its stamp
 var _claim_rx_wait := false
 var _claim_sent_ms := 0 # server: sender stamp of the last judged claim (#141)
+## #141: the claim budget, in metres, as a token bucket (see PawnNet.pump_budget). Horizontal and
+## vertical apart, because a fall and a run have different caps.
+var _claim_budget_h := 0.0
+var _claim_budget_v := 0.0
+var _claim_budget_ms := 0
 ## #141: a correction glides instead of cutting. A cut mid-run reads as a teleport on the player's own
 ## screen, while the server's copy is the truth either way. The body is pulled to the server's copy
 ## over CORRECTION_GLIDE_S; a second correction inside CORRECTION_SNAP_MS is a cut, so a client that
