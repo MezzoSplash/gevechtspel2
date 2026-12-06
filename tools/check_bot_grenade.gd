@@ -60,10 +60,11 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-## One call that gets past the chance roll. The seed makes that roll deterministic.
+## One call that gets past the chance roll. The seed makes that roll deterministic: since #404 the
+## chance roll comes from the brain's own generator (seeded by peer id in play), not the global one,
+## so the fixture seeds `brain.rng` and probes the same generator.
 func _attempt(brain: BotBrain, enemy: Player, dist: float) -> Dictionary:
-	var seed_n := _chance_seed(brain.style.nade_chance)
-	seed(seed_n)
+	brain.rng.seed = _chance_seed(brain.style.nade_chance)
 	brain._nade_check = 0.0
 	brain._nade_cd = 0.0
 	var threw := brain._try_grenade(enemy, dist, 1.0)
@@ -71,8 +72,9 @@ func _attempt(brain: BotBrain, enemy: Player, dist: float) -> Dictionary:
 
 
 func _chance_seed(chance: float) -> int:
+	var probe := RandomNumberGenerator.new()
 	for s in 80:
-		seed(s)
-		if randf() <= chance:
+		probe.seed = s
+		if probe.randf() <= chance:
 			return s
 	return 0
