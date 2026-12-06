@@ -65,6 +65,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   659 -> 634. Geen gedragswijziging; `check_rcxd` en de replay dragen het bewijs. `NET_VERSION`
   blijft 0.5.24.
 
+- Blast-split (#317): de detonatie van de RC-XD (de schadekegel over de radius, de zichtlijn per
+  pawn zodat een muur een muur blijft, en de stuiter naar `Knockback`) is uit `scripts/rc_xd.gd`
+  verplaatst naar `scripts/rc_xd_blast.gd`, als pure verhuizing met de auto als parameter;
+  `rc_xd.gd` houdt `_blast`/`_blast_reaches` als dunne wrappers en `BLAST_RADIUS`/`BLAST_DAMAGE` als
+  aliassen, want `grenade.gd` leest de radius. `rc_xd.gd` 659 -> 644. Geen gedragswijziging;
+  `check_rcxd` OK en de rij-csv is byte-identiek met main. `NET_VERSION` blijft 0.5.24.
+
 - Body-split (#317): het lijf van de RC-XD (het GLB op de hitbox geschaald, de dakbalk die de teams
   uit elkaar houdt, en de animatie die de auto laat hellen, rollen en na een landing laten stuiteren)
   is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_body.gd`, als pure verhuizing: de vier

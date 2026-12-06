@@ -38,10 +38,10 @@ const WALL_MIN := RcXdDrive.WALL_MIN
 # Body (visual only: the hitbox stays upright)
 const SMOOTH := 18.0 # 1/s: how fast other clients' copies chase the synced pose
 const CORRECT_M := 0.6 # driver copy: blend toward the server above this
+const BLAST_RADIUS := RcXdBlast.RADIUS # #317: the blast lives in scripts/rc_xd_blast.gd
+const BLAST_DAMAGE := RcXdBlast.DAMAGE
 const LIFE := 25.0
 const MAX_HP := 48.0 # two rifle hits (34)
-const BLAST_RADIUS := 8.0
-const BLAST_DAMAGE := 220.0 # 100 HP out to about 4.4 m at the chest. 140 / 4.5 m only killed at their feet.
 const VIEW_HOLD := 1.0 # the driver's camera stays on the blast this long
 const SNAP_M := 2.0
 const SEND_DT := 0.05
@@ -68,6 +68,7 @@ var yaw := 0.0 # heading of the car (what is synced)
 var _wish := 0.0 # driver's aim: mouse + A/D. The camera looks here; the car turns toward it.
 var _turn := 0.0 # current yaw rate, rad/s
 var _view := RcXdView.new() # #317: the camera and the drive HUD live in scripts/rc_xd_view.gd
+var _blast_fx := RcXdBlast.new() # #317: the blast lives in scripts/rc_xd_blast.gd
 var _drive := RcXdDrive.new() # #317: the driving step lives in scripts/rc_xd_drive.gd
 var _body := RcXdBody.new() # #317: the body and its animation live in scripts/rc_xd_body.gd
 var _tilt := Vector2.ZERO # pitch, roll (body only)
@@ -530,30 +531,14 @@ func _detonate() -> void:
 		Game.rc_detonate.rpc_id(1, net_id)
 
 
-## Same rules as the grenade: no teammates, the driver can still hurt their own pawn.
+## Blast (#317): the radius, the line of sight and the knockback live in `scripts/rc_xd_blast.gd`;
+## these are the wrappers the car's own end already calls.
 func _blast(pos: Vector3) -> void:
-	for n in get_tree().get_nodes_in_group("player"):
-		var p := n as Player
-		if p == null or p.is_dead:
-			continue
-		if p.peer_id != owner_peer and p.team_id == owner_team and not Game.is_ffa():
-			continue
-		var dist := pos.distance_to(p.global_position + Vector3(0.0, 1.0, 0.0))
-		if dist > BLAST_RADIUS or not _blast_reaches(pos, p):
-			continue
-		var dmg := BLAST_DAMAGE * (1.0 - dist / BLAST_RADIUS)
-		p.apply_hit(p.global_position + Vector3(0, 1, 0), Vector3.UP, dmg, false, owner_peer, &"rcxd", 1.0, pos)
-	Knockback.blast(pos, BLAST_RADIUS, Knockback.RCXD_POWER, owner_peer, owner_team, self)
+	_blast_fx.blast(self, pos)
 
 
 func _blast_reaches(pos: Vector3, p: Player) -> bool:
-	var space := get_world_3d().direct_space_state
-	for h in [1.0, 1.6, 0.3]:
-		var query := PhysicsRayQueryParameters3D.create(pos, p.global_position + Vector3(0.0, h, 0.0))
-		query.collision_mask = 1
-		if space.intersect_ray(query).is_empty():
-			return true
-	return false
+	return _blast_fx.reaches(self, pos, p)
 
 
 func _push_hp() -> void:
