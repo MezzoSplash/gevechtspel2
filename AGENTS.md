@@ -58,6 +58,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- View-split (#317): de camera van de RC-XD (op een pivot die de muis volgt terwijl de auto eronder
+  draait) en de rij-HUD zijn uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_view.gd`, als pure
+  verhuizing: `_add_camera`/`_aim_camera`/`_drop_camera`/`_show_hud` zijn dunne wrappers en de
+  cameranodes blijven op de auto, want `cut_view` en `release_view` ruimen ze daar op. `rc_xd.gd`
+  659 -> 634. Geen gedragswijziging; `check_rcxd` en de replay dragen het bewijs. `NET_VERSION`
+  blijft 0.5.24.
+
 - Body-split (#317): het lijf van de RC-XD (het GLB op de hitbox geschaald, de dakbalk die de teams
   uit elkaar houdt, en de animatie die de auto laat hellen, rollen en na een landing laten stuiteren)
   is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_body.gd`, als pure verhuizing: de vier

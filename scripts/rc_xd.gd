@@ -67,6 +67,7 @@ var life := LIFE
 var yaw := 0.0 # heading of the car (what is synced)
 var _wish := 0.0 # driver's aim: mouse + A/D. The camera looks here; the car turns toward it.
 var _turn := 0.0 # current yaw rate, rad/s
+var _view := RcXdView.new() # #317: the camera and the drive HUD live in scripts/rc_xd_view.gd
 var _drive := RcXdDrive.new() # #317: the driving step lives in scripts/rc_xd_drive.gd
 var _body := RcXdBody.new() # #317: the body and its animation live in scripts/rc_xd_body.gd
 var _tilt := Vector2.ZERO # pitch, roll (body only)
@@ -562,48 +563,22 @@ func _push_hp() -> void:
 		Game.sync_rc_hp.rpc_id(owner_peer, net_id, hp)
 
 
+## View (#317): the camera and the drive HUD live in `scripts/rc_xd_view.gd`; these are the wrappers
+## the lifecycle already calls.
 func _add_camera() -> void:
-	# The camera swings on a pivot that follows the wish (raw mouse); the car turns under it.
-	_pivot = Node3D.new()
-	_pivot.name = "RcCamPivot"
-	add_child(_pivot)
-	_cam = Camera3D.new()
-	_cam.name = "RcCam"
-	_cam.fov = 80.0
-	# Behind the low RCExplody body. The old spot sat over the roof and showed only the fenders.
-	_cam.position = Vector3(0.0, 0.55, 0.85)
-	_pivot.add_child(_cam)
-	_cam.current = true
-	Game.rc_view = true
-	_show_hud()
+	_view.add_camera(self)
 
 
 func _aim_camera() -> void:
-	if _pivot:
-		_pivot.rotation.y = wrapf(_wish - rotation.y, -PI, PI)
-	if _cam:
-		_cam.rotation.x = _pitch
+	_view.aim(self)
 
 
 func _drop_camera() -> void:
-	if _cam:
-		_cam.current = false
-	# Only the car this machine is driving may steal the view back. Aborting someone else's car must not.
-	if not _local_driver():
-		return
-	Game.rc_view = false
-	var hud := _hud()
-	if hud:
-		hud.set_rc_drive(false, 0.0, 0.0)
-	var local := _local_player()
-	if local and is_instance_valid(local):
-		local.make_active_camera()
+	_view.drop(self)
 
 
 func _show_hud() -> void:
-	var hud := _hud()
-	if hud and _local_driver():
-		hud.set_rc_drive(true, hp, life)
+	_view.show_hud(self)
 
 
 ## RCExplody faces +Z. The car and its camera look down -Z, so the mesh is turned around.
