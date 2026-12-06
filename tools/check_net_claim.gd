@@ -151,4 +151,4 @@ func _flood(me: Player) -> void:
 		await get_tree().create_timer(0.01).timeout
 		me.position = me.position + Vector3(cap * 0.02, 0.0, 0.0)
 	await get_tree().create_timer(1.0).timeout
-	print("FLOOD secs=2.0 cap=%.2f claimed=%.1f kept=%.1f" % [cap, cap * 0.02 * 200.0, flood_from.distance_to(me.position)])
+	print("FLOOD secs=2.0 cap=%.2f claimed=%.1f kept=%.1f peer=%d" % [cap, cap * 0.02 * 200.0, flood_from.distance_to(me.position), me.peer_id])
