@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Two-process network check for #141: a dedicated server on a free port plus the client half that claims
-# a position it could not have reached. The server must refuse it and correct the client.
+# Two-process network check for #141: a dedicated server on port 7799 plus the client half that claims
+# a position it could not have reached. The server must refuse it, correct the client once, and the
+# correction must glide instead of cutting.
 #   tools/net_claim.sh
+# Also compares the server's own count of corrections with what the client saw: one correction on the
+# client means exactly one `[net] … correction` line in server.log, so a single bad claim cannot
+# quietly cost two (the second would land inside the glide and turn it into a snap).
 # run_checks.sh does not run this one: the runner has no server of its own, and a check that needs
 # one is not a gate.
 set -uo pipefail
@@ -11,13 +15,13 @@ if [[ -n "${GODOT:-}" ]]; then :
 elif [[ -x "$HOME/.local/bin/godot" ]]; then GODOT="$HOME/.local/bin/godot"
 elif command -v godot >/dev/null; then GODOT="$(command -v godot)"
 else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
-source "$(dirname "$0")/net_port.sh"
-PORT="$(net_free_port)"
+# A per-run log: a leftover server from an earlier run holding the same file open would append at its
+# own offset and its correction lines would silently double the server count below.
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_claim_server.XXXXXX.log")"
-KEEP="${TMPDIR:-/tmp}/net_claim_fail_server.log"
+: > "$LOG"
 SRV=""
 for _try in 1 2 3 4 5; do
-	"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
+	"$GODOT" --headless --path "$ROOT" -- --server --port 7799 --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
 	SRV=$!
 	for _i in $(seq 1 60); do
 		grep -q "Server started on port" "$LOG" && break
@@ -28,21 +32,24 @@ for _try in 1 2 3 4 5; do
 	kill "$SRV" 2>/dev/null
 	wait "$SRV" 2>/dev/null
 	SRV=""
-	PORT="$(net_free_port)"
-	echo "port busy, retry $_try on $PORT" >&2
+	echo "port 7799 busy, retry $_try" >&2
 	sleep 2
 done
-trap 'kill "$SRV" 2>/dev/null; [[ "${rc:-0}" -ne 0 ]] && cp "$LOG" "$KEEP" 2>/dev/null; rm -f "$LOG"' EXIT
+trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT
+for _i in $(seq 1 60); do
+	grep -q "Server started on port" "$LOG" && break
+	sleep 0.5
+done
 if ! grep -q "Server started on port" "$LOG"; then
 	echo "server did not start; see $LOG" >&2
 	exit 2
 fi
 OUT="$(mktemp)"
-"$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" 2>&1 | tee "$OUT"
+"$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn 2>&1 | tee "$OUT"
 rc=${PIPESTATUS[0]}
 sleep 0.5 # the server writes its last lines after the client leaves
 if grep -qE "SCRIPT ERROR" "$LOG"; then
-	echo "FAIL script error on the server"; grep -E "SCRIPT ERROR" "$LOG" | head -3; rc=1
+	echo "FAIL script error on the server"; grep -E "SCRIPT ERROR" "$LOG" | head -3; exit 1
 fi
 client=$(sed -n 's/^CORRECTIONS total=\([0-9]*\).*/\1/p' "$OUT" | tail -1)
 # Server count: every correction line carries its count — `first=1` for a first correction,
@@ -56,10 +63,5 @@ elif [[ "$client" != "$server" ]]; then
 	rc=1
 fi
 rm -f "$OUT"
-if [[ $rc -eq 0 ]]; then
-	echo "NET CLAIM NET CHECK: OK"
-else
-	echo "NET CLAIM NET CHECK: FAILED"
-	cp "$LOG" "$KEEP" 2>/dev/null && echo "server log kept at $KEEP"
-fi
+[[ $rc -eq 0 ]] && echo "NET CLAIM NET CHECK: OK" || echo "NET CLAIM NET CHECK: FAILED"
 exit $rc

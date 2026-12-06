@@ -23,40 +23,55 @@ func _ready() -> void:
 	p._net_pos_ms = Time.get_ticks_msec()
 
 	# A normal snapshot step is accepted.
-	p._receive_net_pos(Vector3(0.4, 0.0, 0.4))
+	p._accept_claim(Vector3(0.4, 0.0, 0.4))
 	_ok(p.position.distance_to(Vector3(0.4, 0.0, 0.4)) < 0.01, "a 0.6 m step is accepted")
 
 	# A teleport across the map is refused: the pawn stays where the server has it.
-	p._receive_net_pos(Vector3(120.0, 0.0, 120.0))
+	p._accept_claim(Vector3(120.0, 0.0, 120.0))
 	_ok(p.position.distance_to(Vector3(0.4, 0.0, 0.4)) < 0.01,
 		"a 170 m teleport is refused (still at %.1f, %.1f)" % [p.position.x, p.position.z])
 
 	# The budget cannot pile up into a slow teleport: a second claim right after is judged from the
 	# refused one, not from the last accepted position.
-	p._receive_net_pos(Vector3(0.4, 0.0, 0.4))
-	p._receive_net_pos(Vector3(120.0, 0.0, 120.0))
+	p._accept_claim(Vector3(0.4, 0.0, 0.4))
+	p._accept_claim(Vector3(120.0, 0.0, 120.0))
 	_ok(p.position.distance_to(Vector3(0.4, 0.0, 0.4)) < 0.01, "a second teleport is refused as well")
 
 	# Fast but real: 18 m/s for half a second is accepted.
 	p._net_pos_ms = Time.get_ticks_msec() - 500
-	p._receive_net_pos(Vector3(0.4, 0.0, 9.4))
+	p._accept_claim(Vector3(0.4, 0.0, 9.4))
 	_ok(p.position.distance_to(Vector3(0.4, 0.0, 9.4)) < 0.01, "9 m in half a second is accepted (18 m/s)")
 
 	# Falling hard is fine, rising out of nowhere is not.
 	var base := p.position
 	p._net_pos_ms = Time.get_ticks_msec() - 200
-	p._receive_net_pos(base + Vector3(0.0, -6.0, 0.0))
+	p._accept_claim(base + Vector3(0.0, -6.0, 0.0))
 	_ok(p.position.distance_to(base + Vector3(0.0, -6.0, 0.0)) < 0.01, "a 6 m fall in 200 ms is accepted")
 	var low := p.position
 	p._net_pos_ms = Time.get_ticks_msec() - 200
-	p._receive_net_pos(low + Vector3(0.0, 40.0, 0.0))
+	p._accept_claim(low + Vector3(0.0, 40.0, 0.0))
 	_ok(p.position.distance_to(low) < 0.01, "a 40 m jump up in 200 ms is refused")
 
 	# A dead pawn accepts anything: that is a respawn.
 	p.is_dead = true
-	p._receive_net_pos(Vector3(-40.0, 2.0, -40.0))
+	p._accept_claim(Vector3(-40.0, 2.0, -40.0))
 	_ok(p.position.distance_to(Vector3(-40.0, 2.0, -40.0)) < 0.01, "a dead pawn accepts a respawn position")
 	p.is_dead = false
+
+	# #141: a packet can arrive later than a newer one. Its stamp is older than the last claim we judged,
+	# so it is not movement we judge — correcting it would pull a client back for a move it never made.
+	p._claim_sent_ms = 5000
+	var stale_at := p.position
+	p._accept_claim(Vector3(50.0, 0.0, 50.0), 4000)
+	_ok(p.position.distance_to(stale_at) < 0.01, "a packet older than the last claim is ignored")
+
+	# #141: the window comes from the sender's clock. 9 m over 500 ms of the sender's time is 18 m/s and
+	# must pass, even when the arrival times say the packets came in one burst.
+	p._claim_sent_ms = 10000
+	p._net_pos_ms = Time.get_ticks_msec() # an arrival-time window here would be a few ms wide
+	var via_stamp := p.position + Vector3(0.4, 0.0, 9.0)
+	p._accept_claim(via_stamp, 10500)
+	_ok(p.position.distance_to(via_stamp) < 0.01, "the window comes from the sender's clock, not the arrival time")
 
 	# A correction from the server is taken as the truth: it glides (#141), so the body arrives on the
 	# server's copy within CORRECTION_GLIDE_S instead of jumping there.

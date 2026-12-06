@@ -284,20 +284,49 @@ static func receive_net_pos(p: Player, v: Vector3, sent_ms: int = 0) -> void:
 	push_remote_pose(p, v, sent_ms)
 
 
+## #B1: the time window a claim is judged against. Bounded on both sides: the floor stops a burst
+## (several packets in one frame) from judging a normal step as a teleport, and the ceiling stops a
+## stalled link from buying travel it never proved — without a cap, three idle seconds hand a client
+## `cap × 3 s` = 40 m of free teleport, and a cheat is simply "stop sending, then jump" (#141).
+static func claim_window(p: Player, now_ms: int) -> float:
+	return clampf(float(now_ms - p._net_pos_ms) / 1000.0, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
+
+
 ## #B1 server authority over position. Accept a claim only if the pawn could have reached it since the
 ## last accepted one; otherwise keep our own copy and send a correction (rate limited). Without this a
 ## modified client could teleport anywhere and shoot from there — and origin_plausible would agree,
 ## because it compares the shot against the position that same client just claimed.
-static func accept_claim(p: Player, v: Vector3) -> void:
+static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	var now := Time.get_ticks_msec()
-	var dt := maxf(float(now - p._net_pos_ms) / 1000.0, p.NET_CLAIM_MIN_DT)
+	# A delayed packet can land after a newer one; its pose is older than what we already judged, and
+	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
+	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
+		return
+	var dt := claim_window(p, now)
+	if sent_ms > 0 and p._claim_sent_ms > 0:
+		# The sender's own clock: a burst of packets in one frame then still describes the movement
+		# between them, instead of four poses a couple of ms apart.
+		dt = clampf(float(sent_ms - p._claim_sent_ms) / 1000.0, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
 	if p.is_dead or p._claim_reachable(v, dt):
 		p.position = v
 		p._net_pos_ms = now
+		if sent_ms > 0:
+			p._claim_sent_ms = sent_ms
 		return
 	# Refused. Reset the window as well, so the budget cannot pile up and turn into a slow teleport.
 	p._net_pos_ms = now
-	if now - p._corr_ms >= p.NET_CORRECTION_MS and Game.is_networked() and p.peer_id in p.multiplayer.get_peers():
+	if sent_ms > 0:
+		p._claim_sent_ms = sent_ms
+	var dist := p.position.distance_to(v)
+	var closing := dist < p._claim_dist - 0.01
+	p._claim_dist = dist
+	# Quiet after a correction, and quiet while the client is closing the gap: that is the glide
+	# travelling back, and on a starved client that takes longer in wall-clock time than 0.2 s. Only a
+	# claim that is NOT closing in (a cheater repeating an impossible position) gets another
+	# correction, and that one cuts.
+	if now - p._corr_ms < p.NET_CORRECTION_QUIET_MS or closing:
+		return
+	if Game.is_networked() and p.peer_id in p.multiplayer.get_peers():
 		p._corr_ms = now
 		# Logflood (#457, zoals #460 voor loadouts): de eerste correctie direct, daarna hooguit één
 		# samenvattingsregel per peer per 30 s; de teller telt alles.

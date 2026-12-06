@@ -61,6 +61,23 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Claimvenster begrensd (#141): de drie flakheidsbronnen uit de `net_claim`-runs op een belaste
+  machine zijn geen timing meer maar regels. (1) Het oordeelsvenster was `now - laatste claim` zonder
+  plafond: drie seconden stilte gaf `cap × 3 s` ≈ 40 m gratis teleport in één pakket, en de run met
+  92,9 m afstand was precies dat — geaccepteerde sprongen, geen correcties. Het venster is nu
+  geklemd (`PawnNet.claim_window`, `NET_CLAIM_MAX_DT` 0,5 s), dus één pakket koopt hooguit
+  `cap × 0,5 s + slack`. (2) De correctie-glide van de client (40 m in 0,2 s) is zélf een claim die de
+  regel weigert, dus de tweede correctie landde binnen `CORRECTION_SNAP_MS` en werd een knip; na een
+  correctie volgt nu een rustvenster (`NET_CORRECTION_QUIET_MS` 600 ms), en zolang de client de afstand
+  tot de servercopy kleiner maakt is er helemaal geen nieuwe correctie — dat is de glide, en op een
+  geteisterde client duurt die langer dan 0,2 s. (3) Een claim wordt nu met de klok van de zender
+  beoordeeld (`net_sent_ms`), niet met de aankomsttijd: een burst van pakketten in één frame is dan
+  nog steeds 50 ms beweging, en een pakket dat later aankomt dan een nieuwer pakket wordt weggegooid in
+  plaats van als sprong beoordeeld. Nieuw `tools/check_net_claim_rules` houdt de regel vast zonder
+  netwerk. Bewijs: `net_claim.sh` 10× op rij groen onder last (8 spinners, client op nice 10) en 10×
+  groen met de mc-container draaiend (load 2–4,5) — de patronen die eerst faalden (2 correcties +
+  knip, de geaccepteerde teleport, de idle-correctie) zijn alle drie groen. `NET_VERSION` blijft 0.5.24.
+
 - Netchecks op een vrije poort (#141): elke `tools/net_*.sh` vraagt de kernel om een vrije UDP-poort
   (`tools/net_port.sh`), start zijn server daarop, geeft de client dezelfde poort mee (`-- port=NNNN`,
   gelezen door `_port()` in elke client-check) en houdt zijn eigen `mktemp`-log dat via de trap wordt
