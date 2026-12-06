@@ -58,6 +58,16 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
+  via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
+  aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als
+  pure verhuizing: `rc_xd.gd` houdt dezelfde statics als dunne wrappers, dus geen enkele aanroep
+  verandert. `rc_xd.gd` 619 -> 519, ruim onder de grens. Nieuw bewijs: `tools/check_rcxd_pose.sh`
+  schrijft per fysicatik de pose van de auto, het lijf en de bestuurderscamera weg en vergelijkt twee
+  checkouts; die csv is byte-identiek met main én met 3735bc8 (vóór de camera- en blast-splits), dus
+  ook die twee verhuizingen zijn zichtbaar onveranderd. `check_rcxd_pose` draait mee in `run_checks`
+  en faalt als de camera niet meebeweegt. `NET_VERSION` blijft 0.5.24.
+
 - View-split (#317): de camera van de RC-XD (op een pivot die de muis volgt terwijl de auto eronder
   draait) en de rij-HUD zijn uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_view.gd`, als pure
   verhuizing: `_add_camera`/`_aim_camera`/`_drop_camera`/`_show_hud` zijn dunne wrappers en de
@@ -69,7 +79,7 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   pawn zodat een muur een muur blijft, en de stuiter naar `Knockback`) is uit `scripts/rc_xd.gd`
   verplaatst naar `scripts/rc_xd_blast.gd`, als pure verhuizing met de auto als parameter;
   `rc_xd.gd` houdt `_blast`/`_blast_reaches` als dunne wrappers en `BLAST_RADIUS`/`BLAST_DAMAGE` als
-  aliassen, want `grenade.gd` leest de radius. `rc_xd.gd` 659 -> 644. Geen gedragswijziging;
+  aliassen, want `grenade.gd` leest de radius. `rc_xd.gd` 634 -> 619. Geen gedragswijziging;
   `check_rcxd` OK en de rij-csv is byte-identiek met main. `NET_VERSION` blijft 0.5.24.
 
 - Body-split (#317): het lijf van de RC-XD (het GLB op de hitbox geschaald, de dakbalk die de teams
