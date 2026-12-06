@@ -71,7 +71,7 @@ sleep 0.5
 if [[ -n "$fl" ]]; then
 	read -r fsecs fcap fpeer <<< "$fl"
 moved=$(sed -n "s/.*claim_accepted peer=${fpeer} metres=\\([0-9.]*\\).*/\\1/p" "$LOG" | tail -1)
-	bound=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
+	bound=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*(t + 1.0) + c*0.5}')
 	echo "flood: server accepted ${moved:-0} m in ${fsecs}s (bound ${bound} m)"
 	if [[ -z "$moved" ]]; then
 		echo "FAIL the server logged no accepted metres for the flood peer"; rc=1

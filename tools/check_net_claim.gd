@@ -147,8 +147,13 @@ func _ready() -> void:
 func _flood(me: Player) -> void:
 	var cap := me.claim_h_cap()
 	var flood_from := me.position
-	for _i in 200: # 2 s at 100 Hz
+	var t0 := Time.get_ticks_msec()
+	for _i in 200: # 200 claims of 2% of the cap each
 		await get_tree().create_timer(0.01).timeout
 		me.position = me.position + Vector3(cap * 0.02, 0.0, 0.0)
+	# The REAL duration, not the 2 s nobody can keep: a 10 ms timer fires on frame boundaries, so 200
+	# of them take ~3.3 s at 60 fps and ~4 s on a loaded box. The bound must use what actually passed,
+	# or a correct bucket looks like a leak.
+	var secs := float(Time.get_ticks_msec() - t0) / 1000.0
 	await get_tree().create_timer(1.0).timeout
-	print("FLOOD secs=2.0 cap=%.2f claimed=%.1f kept=%.1f peer=%d" % [cap, cap * 0.02 * 200.0, flood_from.distance_to(me.position), me.peer_id])
+	print("FLOOD secs=%.2f cap=%.2f claimed=%.1f kept=%.1f peer=%d" % [secs, cap, cap * 0.02 * 200.0, flood_from.distance_to(me.position), me.peer_id])

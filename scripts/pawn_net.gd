@@ -311,7 +311,11 @@ static func pump_budget(p: Player, now_ms: int) -> void:
 	var dt := minf(float(now_ms - p._claim_budget_ms) / 1000.0, 2.0)
 	p._claim_budget_ms = now_ms
 	var cap_h := p.claim_h_cap()
+	var before := p._claim_budget_h
 	p._claim_budget_h = minf(p._claim_budget_h + cap_h * dt, cap_h * p.NET_CLAIM_MAX_DT)
+	if OS.has_environment("GSP_BUCKET_TRACE"):
+		print("[refill] dt_ms=%d before=%.2f after=%.2f cap_h=%.1f" % [
+			now_ms - (now_ms - int(dt * 1000.0)), before, p._claim_budget_h, cap_h])
 	p._claim_budget_v = minf(p._claim_budget_v + p.NET_CLAIM_V_CAP * dt, p.NET_CLAIM_V_CAP * p.NET_CLAIM_MAX_DT)
 
 
