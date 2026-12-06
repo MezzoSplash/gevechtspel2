@@ -16,9 +16,26 @@
 net_free_port() {
 	python3 - <<'PY' 2>/dev/null || echo 7799
 import socket
-s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-s.bind(("127.0.0.1", 0))
-print(s.getsockname()[1])
-s.close()
+# The probe binds two sockets: the server also binds port+1 for its status/query port, so a port whose
+# neighbour is taken is no use. Ask for a port, check the neighbour, and retry a few times.
+for _ in range(20):
+    a = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    a.bind(("127.0.0.1", 0))
+    port = a.getsockname()[1]
+    if port >= 65535:
+        a.close()
+        continue
+    try:
+        b = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        b.bind(("127.0.0.1", port + 1))
+    except OSError:
+        a.close()
+        continue
+    a.close()
+    b.close()
+    print(port)
+    break
+else:
+    print(0)
 PY
 }
