@@ -101,8 +101,6 @@ const FIRE_DB := -6.0
 const OTHER_FIRE_BOOST_DB := 5.0
 const ADS_SIGHT_GAP := 0.004 # front sight tip this far under the eye line while aiming
 const ADS_SIGHT_Z := 0.34 # m in front of the eye where the sight sits while aiming
-## Game.view_sway index: 0 off, 1 half, 2 full. Kept as a const so _tick_sway allocates nothing.
-const VIEW_SWAY_K: Array[float] = [0.0, 0.4, 1.0]
 const THROW_ANIM := 0.34 # knife in hand: wind up, release, gun comes back
 ## Per weapon id: +1 on every fresh magazine (reload done, spawn refill). Sent with each shot so the
 ## server can tell "one magazine" apart for HOSE and SIX SHOOTER.
@@ -235,85 +233,36 @@ func _process(delta: float) -> void:
 	var sway := _tick_sway(delta)
 	position = rest + _kick_offset + bob * (1.0 - _ads_k * 0.7) + sway + _reload_dip
 	rotation.x = _reload_rot.x
-	rotation.y = _sway_rot.y + _reload_rot.y
-	rotation.z = _sway_rot.z + _reload_rot.z
+	rotation.y = _sway.rot.y + _reload_rot.y
+	rotation.z = _sway.rot.z + _reload_rot.z
 	_tick_melee_pose(delta, _kick_offset + bob + sway)
 	_tick_throw_pose(delta)
 
 
 # Viewmodel sway: the gun lags behind mouse turns and dips on landing. A spring, visual only:
-# the camera and mouse look are untouched. Game.view_sway: 0 off, 1 reduced (40%), 2 full.
-const SWAY_LOOK := 0.0035 # m of lag per rad/s of look speed
-const SWAY_MAX := 0.045 # m, per axis
-const SWAY_ROLL := 0.9 # rad of tilt per m of sideways lag
-const SWAY_SPRING := 90.0
-const SWAY_DAMP := 11.0
-## Longest step the spring is allowed to take. At 60 fps that is the whole frame, so the feel
-## there is the old one step. Above ~0.18 s the damper term `1 - SWAY_DAMP * delta` goes past -1
-## and one long frame (a hitch, a software render) throws the gun off screen.
-const SWAY_STEP := 1.0 / 60.0
-const LAND_MIN_SPEED := 4.5 # m/s downwards that causes a dip
-const LAND_DIP := 0.12 # m/s of downward kick per m/s of fall speed
-const SWAY_ADS := 0.15 # share of the sway left while aiming down sights
+# the camera and mouse look are untouched. The math and its state live in `scripts/weapon_sway.gd`
+# (#317); the names here are the wrappers the callers and `check_sway` already use.
+const SWAY_LOOK := WeaponSway.LOOK # m of lag per rad/s of look speed
+const SWAY_MAX := WeaponSway.MAX # m, per axis
+const SWAY_ROLL := WeaponSway.ROLL # rad of tilt per m of sideways lag
+const SWAY_SPRING := WeaponSway.SPRING
+const SWAY_DAMP := WeaponSway.DAMP
+const SWAY_STEP := WeaponSway.STEP
+const LAND_MIN_SPEED := WeaponSway.LAND_MIN_SPEED
+const LAND_DIP := WeaponSway.LAND_DIP
+const SWAY_ADS := WeaponSway.ADS
 
-var _sway_p := Vector3.ZERO
+var _sway := WeaponSway.new()
 var _ui_limiter_done := false
-var _sway_v := Vector3.ZERO
-var _sway_rot := Vector3.ZERO
-var _sway_last_yaw := 0.0
-var _sway_last_pitch := 0.0
-var _sway_init := false
-var _sway_fall := 0.0
 
 
 func _tick_sway(delta: float) -> Vector3:
-	var pl := owner as Player
-	var k: float = VIEW_SWAY_K[clampi(Game.view_sway, 0, 2)]
-	if pl == null or k <= 0.0 or delta <= 0.0:
-		_sway_p = Vector3.ZERO
-		_sway_v = Vector3.ZERO
-		_sway_rot = Vector3.ZERO
-		_sway_init = false
-		return Vector3.ZERO
-	var yaw := pl.rotation.y
-	var pitch := pl.head.rotation.x
-	if not _sway_init:
-		_sway_last_yaw = yaw
-		_sway_last_pitch = pitch
-		_sway_init = true
-	var yaw_rate := clampf(wrapf(yaw - _sway_last_yaw, -PI, PI) / delta, -25.0, 25.0)
-	var pitch_rate := clampf((pitch - _sway_last_pitch) / delta, -25.0, 25.0)
-	_sway_last_yaw = yaw
-	_sway_last_pitch = pitch
-	# Landing: remember the fall speed while airborne, dip on the frame it ends.
-	if not pl.is_on_floor():
-		_sway_fall = minf(pl.velocity.y, _sway_fall)
-	else:
-		if _sway_fall < -LAND_MIN_SPEED:
-			_sway_v.y -= (-_sway_fall) * LAND_DIP
-		_sway_fall = 0.0
-	var ads := 1.0 - _ads_k * (1.0 - SWAY_ADS)
-	var target := Vector3(yaw_rate * SWAY_LOOK, -pitch_rate * SWAY_LOOK, 0.0)
-	target.x = clampf(target.x, -SWAY_MAX, SWAY_MAX)
-	target.y = clampf(target.y, -SWAY_MAX, SWAY_MAX)
-	_integrate_sway(target, delta)
-	var out := _sway_p * k * ads
-	_sway_rot = Vector3(0.0, -out.x * 2.0, -out.x * SWAY_ROLL)
-	return out
+	return _sway.tick(self, delta)
 
 
 ## Same semi-implicit step as before, repeated so no step is longer than SWAY_STEP.
-## The clamps are the net: x and z were unbounded, so a step that still ran away took the gun with it.
 func _integrate_sway(target: Vector3, delta: float) -> void:
-	var left := delta
-	while left > 0.0000001:
-		var h := minf(left, SWAY_STEP)
-		_sway_v += ((target - _sway_p) * SWAY_SPRING - _sway_v * SWAY_DAMP) * h
-		_sway_p += _sway_v * h
-		_sway_p.x = clampf(_sway_p.x, -0.09, 0.09)
-		_sway_p.y = clampf(_sway_p.y, -0.09, 0.05)
-		_sway_p.z = clampf(_sway_p.z, -0.09, 0.09)
-		left -= h
+	_sway.integrate(target, delta)
 
 
 func melee_ready() -> bool:

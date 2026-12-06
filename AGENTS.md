@@ -77,6 +77,14 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   anders, dus de traces van vóór deze wijziging verschillen per definitie. Geen protocolwijziging:
   `NET_VERSION` blijft 0.5.24.
 
+- Sway-split (#317): de viewmodel-sway (de veer die de gun achter de muis laat lopen en laat dippen bij
+  een landing) is uit `scripts/weapon.gd` verplaatst naar `scripts/weapon_sway.gd`, als pure
+  verhuizing: de state en de twee methodes staan daar, `weapon.gd` houdt de constanten als aliassen
+  naar `WeaponSway` en `_tick_sway`/`_integrate_sway` als dunne wrappers, zodat de aanroepers en
+  `check_sway` dezelfde namen houden. `VIEW_SWAY_K` is weg: die mapping staat nu één keer, in
+  `WeaponSway.VIEW_K`. Geen gedragswijziging; `check_sway`, `check_weapon_kits` en de replay dragen
+  het bewijs. `NET_VERSION` blijft 0.5.24.
+
 - Weapon-split (#317): de reload-rig (de losse delen van een reload — magazijn, huls, LMG-feed-deksel —
   en de poses die ze aansturen) is uit `scripts/weapon.gd` verplaatst naar
   `scripts/weapon_reload_rig.gd`, als pure verhuizing: de functielichamen zijn de oude
