@@ -58,9 +58,13 @@ func _ready() -> void:
 	_ok(p.position.distance_to(Vector3(-40.0, 2.0, -40.0)) < 0.01, "a dead pawn accepts a respawn position")
 	p.is_dead = false
 
-	# A correction from the server is taken as the truth.
+	# A correction from the server is taken as the truth: it glides (#141), so the body arrives on the
+	# server's copy within CORRECTION_GLIDE_S instead of jumping there.
 	p.apply_position_correction(Vector3(3.0, 1.0, -3.0))
-	_ok(p.position.distance_to(Vector3(3.0, 1.0, -3.0)) < 0.01, "the server correction snaps the pawn back")
+	for _i in 25:
+		p._tick_correction(0.01)
+	_ok(p.position.distance_to(Vector3(3.0, 1.0, -3.0)) < 0.01,
+		"the server correction puts the pawn back on its copy")
 
 	print("POSITION CLAIM CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)

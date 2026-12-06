@@ -65,6 +65,17 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   nu beide weigeringen: `gelijktijdige verbindingen` in batch 1 en `te veel pogingen` in batch 2.
   Geen protocolwijziging: `NET_VERSION` blijft 0.5.24.
 
+- Correctie glijdt (#141): een geweigerde positieclaim levert geen harde sprong meer op. De server
+  blijft de waarheid, maar de client trekt de body in `CORRECTION_GLIDE_S` (0,2 s) naar de servercopy
+  en de bewegingstik loopt door vanaf waar hij landt, dus een correctie bevriest de pawn niet. Een
+  tweede correctie binnen `CORRECTION_SNAP_MS` (1 s) is wél een harde knip, zodat een client die
+  onmogelijke posities blijft claimen direct terugspringt; die herhaalregel valt op de ontvangende
+  machine en een aangepaste client kan hem negeren — de servercopy blijft de waarheid voor treffers,
+  dus daar wint niemand iets mee. `tools/check_position_correction.gd` bewijst glijden, knip,
+  hervenster, dode pawn en het exact landen op de copy; `tools/net_claim.sh` bewijst met twee
+  processen dat stilstand nooit gecorrigeerd wordt en een 40 m-sprong twee keer geweigerd wordt.
+  Geen protocolwijziging: `NET_VERSION` blijft 0.5.24.
+
 - Bot-determinisme (#404): `tools/bot_parity.sh` is nu echt byte-identiek run-to-run. Twee oorzaken
   gevonden en weg: (1) `Game._match_rng` is een eigen generator en een verse
   `RandomNumberGenerator` krijgt een willekeurige seed, dus zonder `Game.set_rng_seed` verschilden

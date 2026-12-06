@@ -333,6 +333,18 @@ var _pose_rx_dirty := false # a packet landed: push it on the next tick, once bo
 var _net_sent := 0 # owner side: our clock at the last movement tick, sent with net_pos
 var _net_pos_ms := 0 # server: when we last accepted a position claim (#B1)
 var _corr_ms := 0 # server: when we last sent a correction (rate limit)
+## #141: a correction glides instead of cutting. A cut mid-run reads as a teleport on the player's own
+## screen, while the server's copy is the truth either way. The body is pulled to the server's copy
+## over CORRECTION_GLIDE_S; a second correction inside CORRECTION_SNAP_MS is a cut, so a client that
+## keeps claiming impossible positions still gets snapped back at once. That repeat rule is decided on
+## the receiving machine and a modified client can ignore it — the server's copy stays the truth for
+## hits and every refused claim is judged against it, so ignoring the rule buys nothing.
+const CORRECTION_GLIDE_S := 0.2 # s: how long the body takes to reach the server's copy
+const CORRECTION_SNAP_MS := 1000 # ms: a second correction inside this window is a cut, not a glide
+var corrections := 0 # checks: how many corrections this pawn has taken
+var _corr_off := Vector3.ZERO # m: how far the body still has to move to reach the server's copy
+var _corr_left := 0.0 # s of glide left; 0 = none
+var _corr_last_ms := 0 # client: when the last correction landed (the repeat rule above)
 
 ## Replicated stand-in for `position` ($Sync, see _enter_tree). The owner reads its real position;
 ## a receiver buffers it (#361/#365) so lost or jittery snapshots do not stutter.
@@ -732,6 +744,9 @@ func _physics_process(delta: float) -> void:
 		return
 	# The owner stamps its own clock with each pose, so every receiver has the send time (#365).
 	_net_sent = Time.get_ticks_msec()
+	# #141: a correction pulls the body toward the server's copy over a few frames; the movement tick
+	# below runs from where it lands.
+	_tick_correction(delta)
 	# The local human: one movement tick in phases (scripts/move_tick.gd).
 	MoveTick.run(self, delta)
 	_tick_interact()
@@ -860,12 +875,36 @@ func _claim_reachable(v: Vector3, dt: float) -> bool:
 	return PawnNet.claim_reachable(self, v, dt)
 
 
-## The server refused our claim: take its copy. Called by Game.correct_position.
+## The server refused our claim: take its copy. A single correction glides over CORRECTION_GLIDE_S
+## (#141) so a real desync does not read as a teleport; a repeat inside CORRECTION_SNAP_MS cuts.
 func apply_position_correction(v: Vector3) -> void:
-	position = v
+	corrections += 1
+	var now := Time.get_ticks_msec()
+	var repeat := now - _corr_last_ms <= CORRECTION_SNAP_MS
+	_corr_last_ms = now
 	_net_target = v
 	_net_has = true
 	_pose_buf.clear() # #361: the server's copy wins at once, no glide from our own buffer
+	if repeat or is_dead:
+		_corr_left = 0.0
+		_corr_off = Vector3.ZERO
+		position = v
+		return
+	_corr_off = position - v # the body is pulled back by exactly this much, over the glide
+	_corr_left = CORRECTION_GLIDE_S
+
+
+## One step of the correction glide: the body moves toward the server's copy and the local simulation
+## keeps running from where it lands, so a correction does not freeze the pawn.
+func _tick_correction(delta: float) -> void:
+	if _corr_left <= 0.0:
+		return
+	var before := _corr_left
+	_corr_left = maxf(_corr_left - delta, 0.0)
+	position -= _corr_off * ((before - _corr_left) / CORRECTION_GLIDE_S)
+	_net_target = position
+	if _corr_left <= 0.0:
+		_corr_off = Vector3.ZERO
 
 
 ## LOS: the hands landed a bash and the body snaps to them. Both the server's copy and the owner's
