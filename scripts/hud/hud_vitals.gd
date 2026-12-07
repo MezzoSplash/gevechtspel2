@@ -45,9 +45,9 @@ func style() -> void:
 		HudSkin.paint(hp_fill, HP_OK)
 		(hp_fill.get_node("Skin").get_theme_stylebox("panel") as CrystalStyle).edge_alpha = 0.0
 	if hp_label:
+		# #483: het getal staat naast de balk (linksonder), niet meer in de balk.
 		hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		hp_label.offset_left = 12.0
-		hp_label.add_theme_font_size_override("font_size", 17)
+		hp_label.add_theme_font_size_override("font_size", 28)
 		hp_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 		hp_label.add_theme_constant_override("outline_size", 4)
 

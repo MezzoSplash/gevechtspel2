@@ -41,20 +41,20 @@ var streaks: StreakColumn
 
 @onready var fps_label: Label = $Fps
 @onready var reload_label: Label = $Bottom/Reloading
-@onready var hp_fill: ColorRect = $Bottom/HpWrap/HpFill
-@onready var hp_label: Label = $Bottom/HpWrap/HpLabel
-@onready var armour_bg: ColorRect = $Bottom/HpWrap/ArmourBg
-@onready var armour_fill: ColorRect = $Bottom/HpWrap/ArmourFill
+@onready var hp_fill: ColorRect = $HpCorner/HpWrap/HpFill
+@onready var hp_label: Label = $HpCorner/HpLabel
+@onready var armour_bg: ColorRect = $HpCorner/HpWrap/ArmourBg
+@onready var armour_fill: ColorRect = $HpCorner/HpWrap/ArmourFill
 @onready var death_layer: ColorRect = $Death
 @onready var _slots: Array[ColorRect] = [
-	$Bottom/Weapons/Slot0,
-	$Bottom/Weapons/Slot1,
-	$Bottom/Weapons/Slot2,
-	$Bottom/Weapons/Slot3,
+	$WeaponCorner/Weapons/Slot0,
+	$WeaponCorner/Weapons/Slot1,
+	$WeaponCorner/Weapons/Slot2,
+	$WeaponCorner/Weapons/Slot3,
 ]
 @onready var scoreboard_container: VBoxContainer = $Scoreboard
 @onready var countdown_label: Label = $Countdown
-@onready var grenade_label: Label = $Bottom/Grenades
+@onready var grenade_label: Label = $HpCorner/Grenades
 @onready var streak_label: Label = $StreakSlots/Streak
 @onready var _streak_slots: Array[ColorRect] = [
 	$StreakSlots/Slot0,
@@ -109,7 +109,7 @@ func _ready() -> void:
 	overlay = HudOverlay.new()
 	add_child(overlay)
 	move_child(overlay, 0) # under every other HUD node, where Hud._draw used to draw
-	vitals = HudVitals.new($Bottom, get_node_or_null("Bottom/HpWrap/HpBg") as ColorRect, hp_fill, hp_label, armour_bg, armour_fill, grenade_label)
+	vitals = HudVitals.new($Bottom, get_node_or_null("HpCorner/HpWrap/HpBg") as ColorRect, hp_fill, hp_label, armour_bg, armour_fill, grenade_label)
 	weapons = WeaponBar.new(_slots, grenade_label)
 	streaks = StreakColumn.new(self, streak_label, _streak_slots)
 	_style_bottom()
@@ -529,36 +529,29 @@ func set_grenades(n: int, knives: int = 0) -> void:
 	weapons.set_grenades(n, knives)
 
 
-## #65: one HP row (bar + grenade/knife pill), even weapon slots, a scorestreak column with
-## kill pips and cost/ready tags. The key hint line at the top (over the clock) is gone;
-## the keys are in Settings > Controls.
+## #483: HP, armour and the grenade sit in the bottom-left corner; the speed meter stays the
+## bottom stack's only fixed row (centre), so transient notices above it come and go in place.
 func _facelift_hud() -> void:
+	var corner := get_node_or_null("HpCorner") as Control
 	var bottom := get_node_or_null("Bottom") as VBoxContainer
-	var wrap := get_node_or_null("Bottom/HpWrap") as Control
-	if bottom and wrap and grenade_label and wrap.get_parent() == bottom:
-		var row := HBoxContainer.new()
-		row.name = "HpRow"
-		row.add_theme_constant_override("separation", 8)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var at := wrap.get_index()
-		bottom.add_child(row)
-		bottom.move_child(row, at)
-		# #319: de HP-gem links van de balk: een kristalschil met de HP- en armour-seam.
+	var wrap := get_node_or_null("HpCorner/HpWrap") as Control
+	if corner and wrap:
+		# #319: de HP-gem links van de balk, in dezelfde hoek als de balk.
 		hp_gem = HpGem.new()
-		row.add_child(hp_gem)
-		row.move_child(hp_gem, 0)
-		wrap.reparent(row, false)
-		wrap.custom_minimum_size = Vector2(0, 28)
-		wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grenade_label.reparent(row, false)
-		grenade_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grenade_label.add_theme_font_size_override("font_size", 15)
-		# Speed meter (crystal step 4): the row right above HP, so the transient notice and
-		# RELOAD rows come and go above it without moving it.
+		corner.add_child(hp_gem)
+		hp_gem.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		hp_gem.offset_left = 8.0
+		hp_gem.offset_top = -34.0
+		hp_gem.offset_right = 40.0
+		hp_gem.offset_bottom = -2.0
+		corner.move_child(hp_gem, 0)
+		if grenade_label:
+			grenade_label.add_theme_font_size_override("font_size", 15)
+	if bottom:
+		# Speed meter (crystal step 4): centre bottom; the notices stack above it.
 		speed_meter = SpeedMeter.new()
 		speed_meter.visible = false
 		bottom.add_child(speed_meter)
-		bottom.move_child(speed_meter, row.get_index())
 
 
 func set_reloading(on: bool) -> void:
