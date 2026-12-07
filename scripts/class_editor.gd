@@ -310,8 +310,7 @@ func _build() -> void:
 	right.add_child(note)
 
 	var back := Button.new()
-	back.text = "Back"
-	back.custom_minimum_size = Vector2(0, 36)
+	CrystalUi.back_button(back) # #484: the same back everywhere, Classes included
 	back.pressed.connect(func() -> void: back_pressed.emit())
 	add_child(back)
 
