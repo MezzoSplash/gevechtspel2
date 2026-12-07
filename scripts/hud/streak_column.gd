@@ -48,7 +48,7 @@ func _init(hud: Control, caption: Label, slot_rects: Array[ColorRect]) -> void:
 func build() -> void:
 	if label:
 		label.add_theme_font_size_override("font_size", 13)
-		label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.92))
+		label.add_theme_color_override("font_color", Color("#E7EDF5")) # #484
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		pips = HBoxContainer.new()
 		pips.name = "Pips"
@@ -209,7 +209,7 @@ func refresh() -> void:
 
 func _refresh_extras() -> void:
 	if label:
-		label.text = "SCORESTREAK"
+		label.text = "KILLSTREAKS" # #484: the menu and the streak screen already say this
 	if pips:
 		for i in pips.get_child_count():
 			var sb := (pips.get_child(i) as Panel).get_theme_stylebox("panel") as CrystalStyle

@@ -115,6 +115,10 @@ func _ready() -> void:
 	# Top-right corner, part of the menu only: hidden with it in game (HUD, pause, killcam).
 	version_label.text = version_line()
 	version_label.visible = not version_label.text.is_empty()
+	# #484/#490: the pill hugs the text. With the fixed offsets it was ~150 px wide while "v0.6.7" sat
+	# on the right, so a dark empty block hung left of the word.
+	version_label.reset_size()
+	version_label.offset_left = -14.0 - version_label.get_minimum_size().x
 	$Center/Home/SoloButton.pressed.connect(func() -> void: show_screen("solo"))
 	$Center/Home/MpButton.pressed.connect(func() -> void: show_screen("mp"))
 	$Center/Home/SettingsButton.pressed.connect(func() -> void: show_screen("settings"))
@@ -231,15 +235,13 @@ func _crystal_home() -> void:
 	# the hero block.
 	home.move_child(status_label, home.get_child_count() - 1)
 	CrystalUi.footer($Footer)
-	_crystal_back($Center/Settings/BackButton)
+	for b in [$Center/Settings/BackButton, $Center/Solo/BackButton, $Center/Mp/BackButton]:
+		CrystalUi.back_button(b)
 
 
-## The settings screen's Back: a short pale shard under the list (mockup settings.png).
+## #484: Back is the same dark shard on every screen that has one.
 static func _crystal_back(b: Button) -> void:
-	b.theme_type_variation = &"PrimaryButton"
-	b.text = "‹  BACK"
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.custom_minimum_size = Vector2(160, 44)
+	CrystalUi.back_button(b)
 
 
 ## Map, mode, kills, time and bots (singleplayer, and host settings under Multiplayer).

@@ -113,6 +113,18 @@ static func stagger(buttons: Array, widths: Array, centred := false) -> void:
 		b.custom_minimum_size.x = widths[mini(i, widths.size() - 1)]
 
 
+## #484: one back button everywhere. It wears the ordinary dark crystal shard of the menu buttons
+## (the same shape and seam as Change class and Settings), with only the text, the 160x44 size and the
+## #E7EDF5 colour pinned — never the white PrimaryButton, which made Back look like the main action.
+## Focus is the menu's own, so keyboard and controller users see it the way they see every other button.
+static func back_button(b: Button) -> void:
+	b.theme_type_variation = &"MenuButtonBig"
+	b.text = "‹  BACK"
+	b.custom_minimum_size = Vector2(160, 44)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_color_override("font_color", Color("#E7EDF5"))
+
+
 static func bold_font() -> FontVariation:
 	_fonts()
 	return _bold
