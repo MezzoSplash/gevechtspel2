@@ -26,7 +26,7 @@ func _check_size(sz: Vector2) -> void:
 	var hud := await _live_hud(sz, Game.MODE_FFA)
 	var rects := {}
 	for n in ["Timer", "FfaStanding", "StreakPopup", "Minimap", "StreakSlots", "PresenceFeed", "ChatLog",
-			"Bottom/Notice", "Bottom/Reloading", "Bottom/Speed", "Bottom/HpRow", "Bottom/Weapons", "Fps", "KillFeed"]:
+			"Bottom/Notice", "Bottom/Reloading", "Speed", "HpCorner/HpWrap", "WeaponCorner/Weapons", "Fps", "KillFeed"]:
 		var c := hud.get_node_or_null(n) as Control
 		if c == null:
 			_ok(false, "%s exists" % n)
@@ -58,14 +58,14 @@ func _check_size(sz: Vector2) -> void:
 		await get_tree().process_frame
 		var fr := (hud.get_node("Fps") as Control).get_global_rect()
 		_ok(sz.x >= fr.end.x and sz.y >= fr.end.y, "perf overlay mode %d inside the screen (%s)" % [mode, fr])
-		_ok(not fr.intersects((hud.get_node("Bottom/Weapons") as Control).get_global_rect()), "perf overlay mode %d clear of the weapon boxes" % mode)
+		_ok(not fr.intersects((hud.get_node("WeaponCorner/Weapons") as Control).get_global_rect()), "perf overlay mode %d clear of the weapon boxes" % mode)
 	Game.perf_overlay = 3
 	hud._apply_hud_settings()
 	await get_tree().process_frame
 	# The FPS/perf overlay is a block in the bottom-right corner: it must clear the chat,
 	# the weapon boxes and the kill feed.
 	_ok(not _hit(rects, "Fps", "ChatLog"), "perf overlay clear of the chat log")
-	_ok(not _hit(rects, "Fps", "Bottom/Weapons"), "perf overlay clear of the weapon boxes")
+	_ok(not _hit(rects, "Fps", "WeaponCorner/Weapons"), "perf overlay clear of the weapon boxes")
 	_ok(not _hit(rects, "Fps", "KillFeed"), "perf overlay clear of the kill feed")
 	# #364: the network line shares that label, and it has to work with the perf overlay off — the
 	# switch decides whether the line exists, not the perf level. Checked at every size because the
@@ -80,17 +80,24 @@ func _check_size(sz: Vector2) -> void:
 	_ok(lab.visible, "net line shows the label with the perf overlay off")
 	var nr := lab.get_global_rect()
 	_ok(sz.x >= nr.end.x and sz.y >= nr.end.y, "net line inside the screen (%s)" % nr)
-	_ok(not nr.intersects((hud.get_node("Bottom/Weapons") as Control).get_global_rect()), "net line clear of the weapon boxes")
+	_ok(not nr.intersects((hud.get_node("WeaponCorner/Weapons") as Control).get_global_rect()), "net line clear of the weapon boxes")
 	Game.show_net = was_net
 	Game.perf_overlay = 3
 	hud._apply_hud_settings()
 	for i in 2:
 		await get_tree().process_frame
 	# Bottom stack: the notice and RELOAD are rows of it now, not free-floating labels.
-	var rows := ["Bottom/Notice", "Bottom/Reloading", "Bottom/Speed", "Bottom/HpRow", "Bottom/Weapons"]
+	var rows := ["Bottom/Notice", "Bottom/Reloading", "Speed", "HpCorner/HpWrap", "WeaponCorner/Weapons"]
 	for i in rows.size():
 		for j in range(i + 1, rows.size()):
-			_ok(not _hit(rects, rows[i], rows[j]), "%s clear of %s" % [rows[i], rows[j]])
+			# Verborgen rijen (RELOAD, notice) hebben geen geldige rect; alleen zichtbare paren toetsen.
+			var a := hud.get_node_or_null(rows[i]) as Control
+			var b := hud.get_node_or_null(rows[j]) as Control
+			if a == null or b == null or not a.visible or not b.visible:
+				continue
+			var ra := a.get_global_rect()
+			var rb := b.get_global_rect()
+			_ok(not ra.intersects(rb), "%s clear of %s (%s / %s)" % [rows[i], rows[j], ra, rb])
 	# The combo meter sits above the bottom stack at every size (#speed meter: the stack grew a row).
 	hud._on_combo_changed(1200, 3.5, 3.0, "SURF  WALLRUN  DIVE", "build", 0)
 	for i in 2:
@@ -98,7 +105,7 @@ func _check_size(sz: Vector2) -> void:
 	hud._place_combo()
 	await get_tree().process_frame
 	var combo := hud.combo_meter.get_global_rect()
-	for n in ["Bottom/Notice", "Bottom/Reloading", "Bottom/Speed", "Bottom/HpRow", "Bottom/Weapons"]:
+	for n in ["Bottom/Notice", "Bottom/Reloading", "Speed", "HpCorner/HpWrap", "WeaponCorner/Weapons"]:
 		_ok(not combo.intersects(rects[n]), "combo meter clear of %s (%s / %s)" % [n, combo, rects[n]])
 	_ok(combo.position.y > sz.y * 0.5, "combo meter stays below the crosshair (%s)" % combo)
 	for n in rects:

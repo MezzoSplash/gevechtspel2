@@ -6,6 +6,8 @@ extends RefCounted
 
 var slots: Array[ColorRect] = []
 var grenade_label: Label
+const HELD_SIZE := Vector2(122, 72) # het vastgehouden wapen: naam + munitie
+const CHIP_SIZE := Vector2(36, 28) # de andere wapens: alleen het cijfer (#483)
 var names: PackedStringArray = ["RIFLE", "PISTOL", "SHOTGUN", "SNIPER"] # the local pawn's guns
 var index := 0
 var ammo := 30
@@ -42,7 +44,7 @@ func set_index(i: int) -> void:
 ## Frags on G, throwing knives on F (only shown when the class carries knives).
 func set_grenades(n: int, knives: int = 0) -> void:
 	if grenade_label:
-		grenade_label.text = "G  FRAG %d" % n if knives <= 0 else "G  FRAG %d    F  KNIFE %d" % [n, knives]
+		grenade_label.text = "G  %d" % n if knives <= 0 else "G  %d    F  %d" % [n, knives]
 
 
 ## The grenade pill as a small smoke shard, shrunk to its text, at the end of the HP row (#65).
@@ -72,6 +74,7 @@ func refresh() -> void:
 		if not slot.visible:
 			continue
 		var on := i == index
+		slot.custom_minimum_size = HELD_SIZE if on else CHIP_SIZE
 		HudSkin.skin(slot)
 		HudSkin.paint(slot, HudLayout.SLOT_ON if on else HudLayout.SLOT_IDLE, HudLayout.ACCENT if on else Color(0, 0, 0, 0), on)
 		var name_l := slot.get_node("Name") as Label
@@ -81,9 +84,21 @@ func refresh() -> void:
 		if key_l:
 			key_l.text = str(i + 1)
 			key_l.modulate = ink
+			# Chip: het cijfer in het midden; groot vak: linksboven.
+			key_l.set_anchors_and_offsets_preset(
+				Control.PRESET_FULL_RECT if not on else Control.PRESET_TOP_LEFT)
+			if on:
+				key_l.offset_left = 8.0
+				key_l.offset_top = 4.0
+				key_l.offset_right = 28.0
+				key_l.offset_bottom = 24.0
+			key_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if not on else HORIZONTAL_ALIGNMENT_LEFT
+			key_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if not on else VERTICAL_ALIGNMENT_TOP
 		if ammo_l:
 			ammo_l.modulate = ink
+			ammo_l.visible = on
 		if name_l:
+			name_l.visible = on
 			name_l.text = names[i]
 			HudSkin.fit_label(name_l, slot.custom_minimum_size.x - 14.0, 16, 12)
 			name_l.modulate = ink if on else Color(0.72, 0.74, 0.78)

@@ -540,18 +540,23 @@ func _facelift_hud() -> void:
 		hp_gem = HpGem.new()
 		corner.add_child(hp_gem)
 		hp_gem.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		hp_gem.offset_left = 8.0
-		hp_gem.offset_top = -34.0
-		hp_gem.offset_right = 40.0
+		hp_gem.offset_left = 0.0
+		hp_gem.offset_top = -32.0
+		hp_gem.offset_right = 32.0
 		hp_gem.offset_bottom = -2.0
 		corner.move_child(hp_gem, 0)
 		if grenade_label:
 			grenade_label.add_theme_font_size_override("font_size", 15)
-	if bottom:
-		# Speed meter (crystal step 4): centre bottom; the notices stack above it.
-		speed_meter = SpeedMeter.new()
-		speed_meter.visible = false
-		bottom.add_child(speed_meter)
+	# Speed meter (crystal step 4): #483 zet hem vast in het midden onderaan, buiten de notice-stack,
+	# zodat zijn rect niet van de container afhangt. De notices stapelen erboven (Bottom houdt -106).
+	speed_meter = SpeedMeter.new()
+	speed_meter.visible = false
+	add_child(speed_meter)
+	speed_meter.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	speed_meter.offset_left = -150.0
+	speed_meter.offset_top = -96.0
+	speed_meter.offset_right = 150.0
+	speed_meter.offset_bottom = -36.0
 
 
 func set_reloading(on: bool) -> void:
@@ -817,7 +822,18 @@ func _place_combo() -> void:
 	var bottom := get_node_or_null("Bottom") as Control
 	if combo_meter == null or bottom == null or not combo_meter.visible:
 		return
-	var limit := bottom.position.y - COMBO_GAP - combo_meter.size.y
+	# #483: de snelheidsmeter is het laagste element; de combo stijgt daar boven, niet boven de stack.
+	# #483: het laagste vaste element is de snelheidsmeter (de notice-rijen zijn tijdelijk en
+	# hebben geen eigen ruimte nodig); de combo stijgt daar boven.
+	var low := size.y - 96.0
+	if speed_meter != null:
+		low = size.y + speed_meter.offset_top
+	# Een zichtbare notice/RELOAD-rij schuift de combo eronder langs.
+	for row_name in ["Bottom/Notice", "Bottom/Reloading"]:
+		var row := get_node_or_null(row_name) as Control
+		if row != null and row.visible:
+			low = minf(low, row.get_global_rect().position.y)
+	var limit := low - COMBO_GAP - combo_meter.size.y
 	var anchor_y := size.y * combo_meter.anchor_top
 	var top := minf(anchor_y, limit) - anchor_y
 	if not is_equal_approx(combo_meter.offset_top, top):
