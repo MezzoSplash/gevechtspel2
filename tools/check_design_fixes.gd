@@ -1,6 +1,9 @@
 extends Node
-## Design-critic round (#479, #486, #487): the settings list must stop above Back, the tutorial card
+## Design-critic round (#479, #486, #487): the settings list must end above Back, the tutorial card
 ## belongs to home only, and the perf overlay starts Off (a legacy show_fps=true means FPS).
+##
+## The screen checks run on the real main.tscn: the 1920x1080 canvas inside an 800 px window is exactly
+## what put Back on top of the list. A bare menu.tscn lays out in the window itself and hides that.
 
 var _fails := 0
 
@@ -12,22 +15,17 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _ready() -> void:
-	await _perf_default()
-	# Only the menu, not the whole game: main.tscn brings a 3D world and leaves resources at exit, and
-	# this check is about two menu screens and one setting.
-	var menu := (load("res://scenes/menu.tscn") as PackedScene).instantiate()
-	get_tree().root.add_child.call_deferred(menu)
-	await get_tree().create_timer(0.8).timeout
+	_perf_default()
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await get_tree().create_timer(1.2).timeout
+	var menu = main.get_node("CanvasLayer/Menu")
 	await _tutorial(menu)
 	await _settings_back(menu)
+	main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	print("DESIGN FIXES CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
-	# Free the scene before quitting: the suite runs this headless, and an instantiated main at exit
-	# leaves the paged allocator complaining (exit code 1 with a green check).
-	var menu_node := get_tree().root.get_node_or_null("Menu")
-	if menu_node:
-		menu_node.queue_free()
-	await get_tree().process_frame
-	await get_tree().process_frame
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
@@ -48,7 +46,7 @@ func _tutorial(menu: Node) -> void:
 	await get_tree().process_frame
 	var offer := menu.get_node_or_null("TutorialOffer") as Control
 	if offer == null:
-		_ok(true, "no tutorial offer in this config (tutorial already seen)")
+		print("  SKIP no tutorial offer in this config (already seen)")
 		return
 	for id in ["home", "solo", "mp", "settings"]:
 		menu.show_screen(id)
@@ -57,17 +55,36 @@ func _tutorial(menu: Node) -> void:
 		_ok(offer.visible == (id == "home"), "tutorial offer visible on %s: %s" % [id, offer.visible])
 
 
-## #479: the list is capped so that Back (36 px) + its separation (14) + 8 px of air fit under it. The
-## window cannot be resized under xvfb, so this reads the cap the panel computes instead of a rect: the
-## old budget was `viewport - 210`, which let the last row of a long tab run under Back at 800 px.
+## #479: with Controls scrolled to its end, the bottom of the last row must sit 8 px above Back. Real
+## rects on the real canvas, not the height formula the panel uses to size itself.
 func _settings_back(menu: Node) -> void:
-	var panel := menu.get_node("Center/Settings/SettingsPanel") as Control
 	menu.show_screen("settings")
+	var panel := menu.get_node("Center/Settings/SettingsPanel") as ScrollContainer
 	if panel.has_method("show_tab"):
 		panel.call("show_tab", 2) # Controls, the long tab from the issue
-	await get_tree().process_frame
-	await get_tree().create_timer(0.2).timeout
-	var vh := get_viewport().get_visible_rect().size.y
-	var cap: float = panel.custom_maximum_size.y
-	var need := 210.0 + 36.0 + 14.0 + 8.0
-	_ok(cap <= vh - need + 0.5, "the list is capped at %.0f, under %.0f (viewport %.0f)" % [cap, vh - need, vh])
+	await get_tree().create_timer(0.5).timeout
+	panel.scroll_vertical = 1 << 20 # to the bottom of the list
+	await get_tree().create_timer(0.4).timeout
+	var body := panel.get_node_or_null("Body") as Control
+	if body == null:
+		_ok(false, "no Body in the settings panel")
+		return
+	var last: Control = null
+	for c in body.get_children():
+		if c is Control and (c as Control).is_visible_in_tree() and (c as Control).size.y > 4.0:
+			last = c
+	if last == null:
+		_ok(false, "no rows in the settings panel")
+		return
+	var back := menu.get_node("Center/Settings/BackButton") as Control
+	var row_bottom := last.get_global_rect().end.y
+	var back_top := back.get_global_rect().position.y
+	var panel_bottom := (panel as Control).get_global_rect().end.y
+	_ok(row_bottom <= back_top - 8.0,
+		"Controls to the end: last row ends %.1f, Back starts %.1f" % [row_bottom, back_top])
+	# The VBox always keeps its 14 px separation, so the rects never overlap: what covered Back was the
+	# crystal frame drawn past the panel's rect, which scales with the panel's height. The height is
+	# therefore the thing to hold: the contract is viewport - 36 (Back) - 14 (separation) - 8 (air).
+	var cap: float = (panel as Control).custom_maximum_size.y
+	var limit := get_viewport().get_visible_rect().size.y - 36.0 - 14.0 - 8.0 - 210.0
+	_ok(cap <= limit + 0.5, "the list is capped at %.0f, under %.0f (panel rect %.0f)" % [cap, limit, panel_bottom])

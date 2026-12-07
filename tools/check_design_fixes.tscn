@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://tools/check_design_fixes.gd" id="1"]
 
-[node name="ShotMenus" type="Node"]
+[node name="CheckDesignFixes" type="Node"]
 script = ExtResource("1")
