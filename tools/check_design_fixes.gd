@@ -13,13 +13,21 @@ func _ok(cond: bool, what: String) -> void:
 
 func _ready() -> void:
 	await _perf_default()
-	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	add_child(main)
-	await get_tree().create_timer(1.5).timeout
-	var menu = main.get_node("CanvasLayer/Menu")
+	# Only the menu, not the whole game: main.tscn brings a 3D world and leaves resources at exit, and
+	# this check is about two menu screens and one setting.
+	var menu := (load("res://scenes/menu.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child.call_deferred(menu)
+	await get_tree().create_timer(0.8).timeout
 	await _tutorial(menu)
 	await _settings_back(menu)
 	print("DESIGN FIXES CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
+	# Free the scene before quitting: the suite runs this headless, and an instantiated main at exit
+	# leaves the paged allocator complaining (exit code 1 with a green check).
+	var menu_node := get_tree().root.get_node_or_null("Menu")
+	if menu_node:
+		menu_node.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
