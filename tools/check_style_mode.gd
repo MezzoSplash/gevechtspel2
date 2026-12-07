@@ -67,7 +67,9 @@ func _ready() -> void:
 	# #151 live: the server stamps the killstreak factor on the combo; death resets the streak.
 	Game._combos.erase(1)
 	Game.combo_move(1, Combo.WALLJUMP)
-	_ok(is_equal_approx(float(Game.combo_of(1).get("kf", 0.0)), Combo.streak_factor(int(Game.streak_progress.get(1, 0)))), "#151: combo carries the streak factor (%s)" % Game.combo_of(1).get("kf", "-"))
+	# #494: in a style mode the factor reads kill_progress (the streak counter counts style there).
+	var kp := int(Game.kill_progress.get(1, 0)) if Game.is_style_mode() else int(Game.streak_progress.get(1, 0))
+	_ok(is_equal_approx(float(Game.combo_of(1).get("kf", 0.0)), Combo.streak_factor(kp)), "#151: combo carries the streak factor (%s)" % Game.combo_of(1).get("kf", "-"))
 	Game._combos.erase(1)
 	for i in 7:
 		Game.award_move_trick(1, Style.WALL_TO_WALL) # 7 × 75 = 525
