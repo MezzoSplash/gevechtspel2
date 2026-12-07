@@ -85,6 +85,7 @@ func _ready() -> void:
 	var trick_pts := int(Game.best_trick.get("pts", 0))
 	_ok(trick_pts >= 1000 and int(Game.best_trick.get("bank", -1)) == 0, "no combo yet: the %d trick kill is best" % trick_pts)
 	Game.streak_progress.erase(1) # #151: baseline without the killstreak factor
+	Game.kill_progress.erase(1) # #494: the factor's own kill counter in a style mode
 	Game.combo_move(1, Combo.WALLRUN)
 	Game.combo_move(1, Combo.WALLJUMP)
 	var empty: Array[StringName] = []
