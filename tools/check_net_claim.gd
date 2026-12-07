@@ -110,7 +110,8 @@ func _ready() -> void:
 	var home := me.position
 	var c1 := me.corrections
 	var h1 := me.hard_corrections
-	me.position = home + Vector3(40.0, 0.0, 0.0)
+	var dir := _safe_dir(me, home, 40.0, "phase 2")
+	me.position = home + dir * 40.0
 	await _walk(me, 2.0)
 	var got := me.corrections - c1
 	var cuts := me.hard_corrections - h1
@@ -124,9 +125,10 @@ func _ready() -> void:
 	# Phase 3: two claims inside a second. The repeat rule cuts the second one.
 	var c2 := me.corrections
 	var h2 := me.hard_corrections
-	me.position = me.position + Vector3(40.0, 0.0, 0.0)
+	var dir3 := _safe_dir(me, me.position, 40.0, "phase 3")
+	me.position = me.position + dir3 * 40.0
 	await get_tree().create_timer(0.35).timeout
-	me.position = me.position + Vector3(40.0, 0.0, 0.0)
+	me.position = me.position + dir3 * 40.0
 	await get_tree().create_timer(1.2).timeout
 	var repeat := me.corrections - c2
 	var repeat_cuts := me.hard_corrections - h2
@@ -200,3 +202,25 @@ func _settle(me: Player, tag: String) -> void:
 		else:
 			still = 0
 	_ok(false, "%s: the pawn never settled (floor=%s vy=%.2f d=%.1f m)" % [tag, me.is_on_floor(), me.velocity.y, me.position.distance_to(me._net_target)])
+
+
+## #141: a claim may not land over the edge — a pawn that falls afterwards fails phases that are about
+## the rule, not about gravity. Pick a direction whose target has floor under it: towards the middle of
+## the map first, then the four axes. No floor anywhere is a FAIL, not a silent skip.
+func _safe_dir(_me: Player, from: Vector3, dist: float, tag: String) -> Vector3:
+	var cands: Array[Vector3] = []
+	var to_mid := Vector3.ZERO - from
+	to_mid.y = 0.0
+	if to_mid.length() > 0.5:
+		cands.append(to_mid.normalized())
+	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		cands.append(d)
+	var space: PhysicsDirectSpaceState3D = _me.get_world_3d().direct_space_state
+	for c in cands:
+		var target: Vector3 = from + c * dist
+		var q := PhysicsRayQueryParameters3D.create(target + Vector3(0.0, 3.0, 0.0), target + Vector3(0.0, -3.0, 0.0))
+		var hit: Dictionary = space.intersect_ray(q)
+		if not hit.is_empty() and absf(from.y - float(hit["position"].y)) < 6.0:
+			return c
+	_ok(false, "no floor for %s" % tag)
+	return Vector3(1, 0, 0)
