@@ -82,9 +82,13 @@ if [[ -n "$fl" ]]; then
 	# Horizontaal en verticaal hebben hun eigen cap en dus hun eigen grens: op Quay valt een pawn
 	# legitiem 20-40 m, en dat mag niet als "lek" in de horizontale grens meetellen.
 	# Exact token-bucket invariant: one full bucket (cap x NET_CLAIM_MAX_DT) plus cap x window. No margin.
-	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
-	bound_v=$(awk -v v="${NET_CLAIM_V_CAP:-45}" -v t="$fsecs" 'BEGIN{printf "%.1f", v*t + v*0.5}')
-	echo "flood: accepted h=${mh:-?} m (bound $bound_h), v=${mv:-?} m (bound $bound_v), server window ${fsecs}s cap ${fcap}"
+	# Exacte invariant: h <= emmer_max + cap x (t_last - t_first) + 0,001 x N. Geen andere marge.
+	fn=$(sed -n 's/.* n=\([0-9]*\).*/\1/p' <<< "$line")
+	fms=$(sed -n 's/.* ms=\([0-9]*\).*/\1/p' <<< "$line")
+	fn=${fn:-0}
+	bound_h=$(awk -v c="$fcap" -v t="$fsecs" -v n="$fn" 'BEGIN{printf "%.1f", c*t + c*0.5 + 0.001*n}')
+	bound_v=$(awk -v v="${NET_CLAIM_V_CAP:-45}" -v t="$fsecs" -v n="$fn" 'BEGIN{printf "%.1f", v*t + v*0.5 + 0.001*n}')
+	echo "flood: accepted h=${mh:-?} m (bound $bound_h), v=${mv:-?} m (bound $bound_v), server window ${fms:-?}ms (${fsecs}s) cap ${fcap} claims ${fn}"
 	if [[ -z "$mh" || -z "$mv" ]]; then
 		echo "FAIL the server logged no accepted metres for the flood peer"; rc=1
 	else
@@ -103,7 +107,7 @@ fi
 # (a respawn or a fall counts in it), so what it must not keep is what the SERVER accepted.
 CHEAT_OUT="/tmp/gsp_cheat_out.log"
 GSP_CLAIM_CHEAT_ONLY=1 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$CHEAT_OUT" 2>&1
-cheat=$(sed -n 's/^\(CHEAT secs=.*\)$/\1/p' "$CHEAT_OUT" | tail -1)
+cheat=$(grep -m1 "CHEAT secs=" "$CHEAT_OUT" | tr -d "\r")
 if [[ -n "$cheat" ]]; then
 	read -r cs cc cpeer <<< "${cheat#CHEAT }"
 	csecs=${cs#secs=}; ccap=${cc#cap=}

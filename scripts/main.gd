@@ -902,8 +902,9 @@ func _on_peer_disconnected(id: int) -> void:
 	NetGuard.note_leave(id, _live_per_ip, _ip_of_peer)
 	var meter := ClaimMeter.take(id)
 	if not meter.is_empty():
-		var win := maxf(float(int(meter["t1"]) - int(meter["t0"])) / 1000.0, 0.001)
-		print(NetLog.claim_accepted_line(id, float(meter["h"]), float(meter["v"]), win, float(meter["cap"])))
+		var wms := maxi(int(meter["t1"]) - int(meter["t0"]), 1)
+		var win := maxf(float(wms) / 1000.0, 0.001)
+		print(NetLog.claim_accepted_line(id, float(meter["h"]), float(meter["v"]), win, float(meter["cap"]), int(meter["n"]), wms))
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)
