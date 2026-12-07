@@ -95,6 +95,11 @@ const GAP_DECAY := 0.98 # per 1/30 s: the delay target falls back within a secon
 ## pass their own timeline. A jump the server would refuse as a claim is a teleport (respawn, LOS snap,
 ## a correction) and is drawn at once instead of sliding the pawn over the map.
 static func push_remote_pose(p: Player, pos: Vector3, sent_ms: int = 0, at_ms: int = -1) -> void:
+	# #141: the server's copy of a human moves only through the claim check (accept_claim). This path
+	# writes `p.position` straight in, unchecked: an idle client's copy jumped 65 m that way while the
+	# client stood still and its claims were all refused or dropped.
+	if p.multiplayer.is_server() and not p.is_bot:
+		return
 	var arrival := Time.get_ticks_msec() if at_ms < 0 else at_ms
 	var t := arrival
 	if sent_ms > 0:
@@ -284,21 +289,122 @@ static func receive_net_pos(p: Player, v: Vector3, sent_ms: int = 0) -> void:
 	push_remote_pose(p, v, sent_ms)
 
 
+## #B1: the time window a claim is judged against. Bounded on both sides: the floor stops a burst
+## (several packets in one frame) from judging a normal step as a teleport, and the ceiling stops a
+## stalled link from buying travel it never proved — without a cap, three idle seconds hand a client
+## `cap × 3 s` = 40 m of free teleport, and a cheat is simply "stop sending, then jump" (#141).
+static func claim_window(p: Player, now_ms: int) -> float:
+	return clampf(float(now_ms - p._net_pos_ms) / 1000.0, p.NET_CLAIM_MIN_DT, p.NET_CLAIM_MAX_DT)
+
+
+## #141: the claim budget as a token bucket in metres, on the server's own clock. It fills at the speed
+## cap and holds at most `cap × NET_CLAIM_MAX_DT` (~13 m), and a claim spends the distance it moves.
+## This is what makes bursts honest: four packets in one frame simply spend real distance instead of
+## being handed 50 ms each, so a client cannot buy budget by sending more often, and a slowdown or a
+## stall hands out at most one bucketful — never `cap × every packet it sent`.
+static func pump_budget(p: Player, now_ms: int) -> void:
+	# Two packets can be judged inside one millisecond (a burst, or the stamp path and the fallback in
+	# the same tick). Filling twice for the same millisecond would hand out double the cap, so a call
+	# that does not advance the clock does not fill.
+	if now_ms <= p._claim_budget_ms:
+		return
+	var dt := minf(float(now_ms - p._claim_budget_ms) / 1000.0, 2.0)
+	p._claim_budget_ms = now_ms
+	var cap_h := p.claim_h_cap()
+	var before := p._claim_budget_h
+	p._claim_budget_h = minf(p._claim_budget_h + cap_h * dt, cap_h * p.NET_CLAIM_MAX_DT)
+	if OS.has_environment("GSP_BUCKET_TRACE"):
+		print("[refill] dt_ms=%d before=%.2f after=%.2f cap_h=%.1f" % [
+			now_ms - (now_ms - int(dt * 1000.0)), before, p._claim_budget_h, cap_h])
+	p._claim_budget_v = minf(p._claim_budget_v + p.NET_CLAIM_V_CAP * dt, p.NET_CLAIM_V_CAP * p.NET_CLAIM_MAX_DT)
+
+
 ## #B1 server authority over position. Accept a claim only if the pawn could have reached it since the
 ## last accepted one; otherwise keep our own copy and send a correction (rate limited). Without this a
 ## modified client could teleport anywhere and shoot from there — and origin_plausible would agree,
 ## because it compares the shot against the position that same client just claimed.
-static func accept_claim(p: Player, v: Vector3) -> void:
+static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	var now := Time.get_ticks_msec()
-	var dt := maxf(float(now - p._net_pos_ms) / 1000.0, p.NET_CLAIM_MIN_DT)
-	if p.is_dead or p._claim_reachable(v, dt):
+	# A delayed packet can land after a newer one; its pose is older than what we already judged, and
+	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
+	if now < p._claim_grace_until:
+		if OS.has_environment("GSP_BUCKET_TRACE"):
+			print("[drop] reason=grace peer=%d left_ms=%d" % [p.peer_id, p._claim_grace_until - now])
+		# #141: dropping a claim is fine, dropping a desync is not. If the body is further away than the
+		# bucket could pay for, correct it through the same path as a refused claim.
+		pump_budget(p, now)
+		var dh_g := Vector2(v.x - p.position.x, v.z - p.position.z).length()
+		if dh_g > p._claim_budget_h + 0.001:
+			_send_correction(p, v, now)
+		return # #141: a pose from before the respawn is not movement
+	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
+		# A stamp far behind is not a delayed packet but a restarted timeline (a clock jump, a
+		# reconnect): start over instead of dropping every claim from then on.
+		if sent_ms < p._claim_sent_ms - 5000:
+			p._claim_sent_ms = 0
+		else:
+			if OS.has_environment("GSP_BUCKET_TRACE"):
+				print("[drop] reason=stale peer=%d sent=%d stored=%d" % [p.peer_id, sent_ms, p._claim_sent_ms])
+			pump_budget(p, now)
+			var dh_s := Vector2(v.x - p.position.x, v.z - p.position.z).length()
+			if dh_s > p._claim_budget_h + 0.001:
+				_send_correction(p, v, now)
+			return
+	pump_budget(p, now)
+	var d := v - p.position
+	var dh := Vector2(d.x, d.z).length()
+	var dv := absf(d.y)
+	if p.is_dead:
 		p.position = v
 		p._net_pos_ms = now
+		if sent_ms > 0:
+			p._claim_sent_ms = sent_ms
+		return
+	# A millimetre of slack: the bucket fills with the same float maths that spends it, and an honest
+	# runner at exactly the cap must not lose a claim to rounding. Per claim that is 1 mm, so it cannot
+	# be farmed — 100 claims a second buys 0.1 m/s, against a 25 m/s cap.
+	if OS.has_environment("GSP_BUCKET_TRACE"):
+		print("[bucket] dh=%.2f budget=%.2f dv=%.2f bv=%.2f dt_ms=%d dead=%s" % [
+			dh, p._claim_budget_h, dv, p._claim_budget_v, now - p._claim_budget_ms, p.is_dead])
+	if dh <= p._claim_budget_h + 0.001 and dv <= p._claim_budget_v + 0.001:
+		ClaimMeter.note(p.peer_id, dh, dv, now, p.claim_h_cap())
+		p._claim_budget_h = maxf(p._claim_budget_h - dh, 0.0)
+		p._claim_budget_v = maxf(p._claim_budget_v - dv, 0.0)
+		p.position = v
+		p._net_pos_ms = now
+		if sent_ms > 0:
+			p._claim_sent_ms = sent_ms
 		return
 	# Refused. Reset the window as well, so the budget cannot pile up and turn into a slow teleport.
 	p._net_pos_ms = now
-	if now - p._corr_ms >= p.NET_CORRECTION_MS and Game.is_networked() and p.peer_id in p.multiplayer.get_peers():
+	if sent_ms > 0:
+		p._claim_sent_ms = sent_ms
+	_send_correction(p, v, now)
+
+
+## Send the server's copy back, rate limited and quiet while the client is closing the gap. Both a
+## refused claim and a dropped one (grace, stale stamp) come through here, so no client can walk out of
+## step in silence whatever the reason was (#141).
+static func _send_correction(p: Player, v: Vector3, now: int) -> void:
+	var dist := p.position.distance_to(v)
+	var closing := dist < p._claim_dist - 0.01
+	p._claim_dist = dist
+	# Quiet after a correction, and quiet while the client is closing the gap: that is the glide
+	# travelling back, and on a starved client that takes longer in wall-clock time than 0.2 s. Only a
+	# claim that is NOT closing in (a cheater repeating an impossible position) gets another
+	# correction, and that one cuts.
+	var quiet_for := now - p._corr_ms
+	if quiet_for < p.NET_CORRECTION_QUIET_MS:
+		return
+	if closing and quiet_for < p.NET_CORRECTION_QUIET_MAX_MS:
+		return # the glide is still travelling; a hard correction now would only cut it short
+	if Game.is_networked() and p.peer_id in p.multiplayer.get_peers():
 		p._corr_ms = now
+		# Logflood (#457, zoals #460 voor loadouts): de eerste correctie direct, daarna hooguit één
+		# samenvattingsregel per peer per 30 s; de teller telt alles.
+		var line := CorrectionLog.note(p.peer_id, dist, now)
+		if line != "":
+			print(line)
 		Game.correct_position.rpc_id(p.peer_id, p.peer_id, p.position)
 
 

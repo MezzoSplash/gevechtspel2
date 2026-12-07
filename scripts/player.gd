@@ -315,7 +315,27 @@ const NET_CLAIM_H_CAP := CARRY_MAX * 1.4 # m/s: surf exit boost and dive stay un
 const NET_CLAIM_V_CAP := 45.0 # m/s: free fall with a dive
 const NET_CLAIM_SLACK := 0.6 # m: a step up, a landing, one late snapshot
 const NET_CLAIM_MIN_DT := 0.05 # s: never judge against a window smaller than this
-const NET_CORRECTION_MS := 250 # ms between corrections: one is enough, we do not spam
+## s: the most travel one claim may buy, however long the link stalled.
+## The trade-off, measured by net_claim phase 4: after 3.5 s of silence a hidden 10 m is accepted
+## (0,5 s of window still covers it), and after 8 s of silence a hidden ~26 m is refused exactly once
+## and pulled back with a glide, never a cut. Without the ceiling that 8 s silence would have accepted
+## the same 26 m — and 40 m from a client that simply stops sending, which is a free teleport instead
+## of a lag spike. The cap costs an honest player the distance he hid beyond it (a short glide back);
+## no cap costs the match.
+## Tolerance on the sender's clock: its spacing may be a little ahead of the real time between two
+## judged packets (jitter, one frame), but never much. Anything more is a client inflating its stamps
+## to buy a bigger budget per packet.
+const NET_CLAIM_CLOCK_TOLERANCE := 0.03
+const NET_CLAIM_MAX_DT := 0.5
+## #141: a correction is followed by a quiet window. The client glides back to the server's copy, and
+## that glide is itself a movement the claim rule would refuse (40 m in 0.2 s), so a correction sent
+## inside the glide turns the soft pull into a hard cut. One correction per episode; the client's own
+## catch-up is not a new violation.
+const NET_CORRECTION_QUIET_MS := 600 # ms after a correction in which no second one is sent
+## The quiet may not last forever: a client that is still gliding is left alone, but one that keeps
+## drifting away from the copy must be pulled back even while it is closing in, or the deviation only
+## grows. After this many ms the server corrects regardless.
+const NET_CORRECTION_QUIET_MAX_MS := 2000
 var _net_target := Vector3.ZERO # last pose applied as a cut (snap, correction); the drawn pose is _pose_buf
 var _net_has := false # _net_target holds a real pose
 var _pose_buf: Array = [] # #361: [[send_time_local_ms, pos], ...] for remote humans and bots, drawn in PawnNet
@@ -331,8 +351,25 @@ var _pose_rx_pos := Vector3.ZERO # last net_pos a client received, waiting for i
 var _pose_rx_sent := 0 # last net_sent_ms received
 var _pose_rx_dirty := false # a packet landed: push it on the next tick, once both halves are in
 var _net_sent := 0 # owner side: our clock at the last movement tick, sent with net_pos
+## Testhaak (#141): alleen tools/check_net_claim.gd zet dit, om een client na te bootsen die zijn eigen
+## klok opblaast. Een echte client kan zijn stempel niet vervalsen zonder de code te wijzigen, en dat is
+## precies wat de regel moet afvangen.
+var _clock_cheat_ms := 0
 var _net_pos_ms := 0 # server: when we last accepted a position claim (#B1)
 var _corr_ms := 0 # server: when we last sent a correction (rate limit)
+var _claim_dist := 0.0 # server: distance of the last refused claim to our copy (is the client closing in?)
+var _claim_rx := Vector3.ZERO # server: the pose a claim packet carried, waiting for its stamp
+var _claim_rx_wait := false
+var _claim_sent_ms := 0 # server: sender stamp of the last judged claim (#141)
+## #141: na een respawn (dood, ronde-start) zijn er nog poses onderweg van de oude plek. Die mogen niet
+## als sprong gelden: de pawn begint per definitie ergens anders. Korte adempauze, en de emmer vol.
+var _claim_grace_until := 0
+const NET_RESPAWN_GRACE_MS := 400
+## #141: the claim budget, in metres, as a token bucket (see PawnNet.pump_budget). Horizontal and
+## vertical apart, because a fall and a run have different caps.
+var _claim_budget_h := 0.0
+var _claim_budget_v := 0.0
+var _claim_budget_ms := 0
 ## #141: a correction glides instead of cutting. A cut mid-run reads as a teleport on the player's own
 ## screen, while the server's copy is the truth either way. The body is pulled to the server's copy
 ## over CORRECTION_GLIDE_S; a second correction inside CORRECTION_SNAP_MS is a cut, so a client that
@@ -342,6 +379,7 @@ var _corr_ms := 0 # server: when we last sent a correction (rate limit)
 const CORRECTION_GLIDE_S := 0.2 # s: how long the body takes to reach the server's copy
 const CORRECTION_SNAP_MS := 1000 # ms: a second correction inside this window is a cut, not a glide
 var corrections := 0 # checks: how many corrections this pawn has taken
+var hard_corrections := 0 # of which a cut instead of a glide (a repeat inside CORRECTION_SNAP_MS)
 var _corr_off := Vector3.ZERO # m: how far the body still has to move to reach the server's copy
 var _corr_left := 0.0 # s of glide left; 0 = none
 var _corr_last_ms := 0 # client: when the last correction landed (the repeat rule above)
@@ -351,6 +389,12 @@ var _corr_last_ms := 0 # client: when the last correction landed (the repeat rul
 ## The server applies it raw: hit tests and the lag-comp history must use the true pose.
 var net_pos: Vector3:
 	get:
+		# #141: during the correction glide the client does not claim. Sending the old (pre-correction)
+		# pose would be a claim the server must refuse, which is the second correction that turned a
+		# glide into a cut; sending the server's own copy is a zero-distance claim, a no-op. The glide is
+		# bounded by CORRECTION_GLIDE_S, and after it the body claims again from where it landed.
+		if _corr_left > 0.0 and _net_has:
+			return _net_target
 		return position
 	set(v):
 		_receive_net_pos(v)
@@ -364,7 +408,13 @@ var net_sent_ms: int:
 		return _net_sent
 	set(v):
 		_net_sent = v
-		if multiplayer.is_server() or is_local():
+		if multiplayer.is_server():
+			# #141: net_pos (0) lands before its stamp (8), so the claim is judged here, with both halves in.
+			if _claim_rx_wait:
+				_claim_rx_wait = false
+				PawnNet.accept_claim(self, _claim_rx, v)
+			return
+		if is_local():
 			return
 		_on_pose_stamp(v)
 
@@ -743,7 +793,7 @@ func _physics_process(delta: float) -> void:
 		_tick_feet(delta)
 		return
 	# The owner stamps its own clock with each pose, so every receiver has the send time (#365).
-	_net_sent = Time.get_ticks_msec()
+	_net_sent = Time.get_ticks_msec() + _clock_cheat_ms
 	# #141: a correction pulls the body toward the server's copy over a few frames; the movement tick
 	# below runs from where it lands.
 	_tick_correction(delta)
@@ -832,7 +882,8 @@ func _enemy_in_sight() -> bool:
 ## the #B1 claim check, not a buffered pose.
 func _receive_net_pos(v: Vector3) -> void:
 	if multiplayer.is_server() and not is_bot:
-		PawnNet.receive_net_pos(self, v)
+		_claim_rx = v
+		_claim_rx_wait = true # judged when its stamp lands (see net_sent_ms), or on the next tick
 		return
 	_pose_rx_pos = v
 	_pose_rx_dirty = true
@@ -851,6 +902,10 @@ func _on_pose_stamp(v: int) -> void:
 
 ## Fallback: a pose whose stamp did not come with it (should not happen), pushed on the next tick.
 func _flush_remote_pose() -> void:
+	if _claim_rx_wait:
+		# #141: a claim from a peer that sends no stamp (an older build): judge it on this tick.
+		_claim_rx_wait = false
+		PawnNet.accept_claim(self, _claim_rx, 0)
 	if not _pose_rx_dirty:
 		return
 	_pose_rx_dirty = false
@@ -866,8 +921,8 @@ func claim_h_cap() -> float:
 ## last accepted one; otherwise keep our own copy and send a correction (rate limited). Without this a
 ## modified client could teleport anywhere and shoot from there — and origin_plausible would agree,
 ## because it compares the shot against the position that same client just claimed.
-func _accept_claim(v: Vector3) -> void:
-	PawnNet.accept_claim(self, v)
+func _accept_claim(v: Vector3, sent_ms := 0) -> void:
+	PawnNet.accept_claim(self, v, sent_ms)
 
 
 ## Could a pawn have gone from where we have it to `v` in `dt` seconds?
@@ -885,7 +940,14 @@ func apply_position_correction(v: Vector3) -> void:
 	_net_target = v
 	_net_has = true
 	_pose_buf.clear() # #361: the server's copy wins at once, no glide from our own buffer
+	if _corr_left > 0.0 and not is_dead:
+		# #141: a correction that lands while the glide is still running restarts the glide. The client
+		# does not claim during the glide, so this is not a repeat offence and it must not become a cut.
+		_corr_off = position - v
+		_corr_left = CORRECTION_GLIDE_S
+		return
 	if repeat or is_dead:
+		hard_corrections += 1
 		_corr_left = 0.0
 		_corr_off = Vector3.ZERO
 		position = v

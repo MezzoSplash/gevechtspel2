@@ -364,6 +364,8 @@ func _tick_freeze(delta: float) -> void:
 		_match_state = MatchState.PLAYING
 		_state_timer = 0.0
 		_match_status("Round started!")
+		if Game.is_networked():
+			Game.notify_round_started.rpc()
 
 
 func _start_round() -> void:
@@ -900,6 +902,11 @@ func _on_peer_disconnected(id: int) -> void:
 	else:
 		leave_addr = _peer_addr(id)
 	NetGuard.note_leave(id, _live_per_ip, _ip_of_peer)
+	var meter := ClaimMeter.take(id)
+	if not meter.is_empty():
+		var wms := maxi(int(meter["t1"]) - int(meter["t0"]), 1)
+		var win := maxf(float(wms) / 1000.0, 0.001)
+		print(NetLog.claim_accepted_line(id, float(meter["h"]), float(meter["v"]), win, float(meter["cap"]), int(meter["n"]), wms))
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	var team := 0
 	var leave_name := Game._display_name_for(id)
@@ -915,6 +922,12 @@ func _on_peer_disconnected(id: int) -> void:
 	Game.clear_peer_hp(id)
 	# Bots are not in the spawner's replication (Sync visibility off): send the new roster.
 	broadcast_pawns.call_deferred()
+	# #141: flush the correction summary only after the pawn is freed. Flushing before let a correction
+	# that was still in flight for that frame land after the summary, which made the client count one
+	# more than the server logged ("client saw 5, the server logged 4").
+	var corr_line := CorrectionLog.flush(id)
+	if corr_line != "":
+		print(corr_line)
 
 
 func _spawn_player(peer_id: int, team: int = -1) -> void:
@@ -1059,6 +1072,9 @@ func _spawn_player_node(data: Variant) -> Node:
 		p.set_multiplayer_authority(id, true)
 	Game.set_hp(p, Player.MAX_HP)
 	Game.register_participant(id, p.display_name, p.team_id)
+	# #141: a respawn that came before this pawn existed (a second match start, a join) is applied now
+	# instead of being lost, so the client does not keep standing where the server no longer has it.
+	Game.take_pending_respawn(id, p)
 	return p
 
 

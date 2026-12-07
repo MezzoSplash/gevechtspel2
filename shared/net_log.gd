@@ -45,6 +45,24 @@ static func reject_line(peer_id: int, addr: String, reason: String) -> String:
 	return "[net] %s reject peer=%d addr=%s reason=%s" % [stamp(), peer_id, safe(addr, 48), reason]
 
 
+## Een correctie: de server weigerde een claim en stuurt de client zijn eigen copy terug. De eerste
+## direct, daarna als samenvatting door CorrectionLog (logflood, zie #460).
+static func correction_line(peer_id: int, metres: float) -> String:
+	return "[net] %s correction peer=%d dist=%.1fm first=1" % [stamp(), peer_id, metres]
+
+
+## De samenvatting: K correcties sinds de laatste regel voor deze peer, en de grootste afstand.
+static func correction_summary(peer_id: int, count: int, max_dist: float, window_s: int) -> String:
+	return "[net] %s correction peer=%d count=%d max_dist=%.1fm window=%ds" % [
+		stamp(), peer_id, count, max_dist, window_s]
+
+
+## #141: hoeveel afstand de server voor deze peer heeft geaccepteerd (zie ClaimMeter). Bij leave, naast
+## de correctie-samenvatting, zodat een netcheck "bewogen meters" tegen `cap × tijd` kan leggen.
+static func claim_accepted_line(peer_id: int, h: float, v: float, secs: float, cap: float, n: int, ms: int) -> String:
+	return "[net] %s claim_accepted peer=%d h=%.1f v=%.1f secs=%.2f ms=%d cap=%.2f n=%d" % [stamp(), peer_id, h, v, secs, ms, cap, n]
+
+
 ## De duur van een verbinding in hele seconden, uit de tijd dat hij begon.
 static func duration_s(started_at: float, now := -1.0) -> float:
 	var t := now if now >= 0.0 else Time.get_unix_time_from_system()

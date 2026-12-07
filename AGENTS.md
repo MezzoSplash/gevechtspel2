@@ -61,6 +61,37 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 
 ## Recent work
 
+- **Beveiliging (#141), voor de release note:** `PawnNet.push_remote_pose` schreef de servercopy van een
+  mensenpawn ongecontroleerd bij (`p.position = pos`) zonder de claim-check van #B1. Dat zat ook in
+  v0.6.7 en op main, dus de positiecontrole was op een live server te omzeilen via dat posebuffer-pad.
+  Sinds deze PR doet die functie op de server niets meer voor een mensenpawn; alleen `accept_claim` en
+  een respawn verzetten de copy. Een publieke server van vóór deze PR moet als kwetsbaar gelden.
+- Servercopy van een client-pawn (#141): de server mag die copy alleen via de claimcontrole verplaatsen.
+  `PawnNet.push_remote_pose` schreef `p.position` ongecontroleerd binnen (het posebuffer-pad), waardoor
+  een stilstaande client zijn copy 65 m zag wegschuiven en daarna een "idle correctie" kreeg — de bug
+  die in vier reeksen telkens één keer op tien opdook. Die functie doet op de server nu niets voor een
+  mensenpawn; alleen `accept_claim` (en een respawn) verzetten hem. Na een respawn volgt een adempauze
+  van 400 ms waarin poses van vóór de respawn geen beweging zijn, met een volle emmer. Bewijs: de
+  flood-fase accepteert precies `cap × tijd` (50,4 m in 2 s, grens 63) en de client-corrections matchen
+  de serverregels (`client=8 server=8`). `NET_VERSION` blijft 0.5.24.
+
+- Claimvenster begrensd (#141): de drie flakheidsbronnen uit de `net_claim`-runs op een belaste
+  machine zijn geen timing meer maar regels. (1) Het oordeelsvenster was `now - laatste claim` zonder
+  plafond: drie seconden stilte gaf `cap × 3 s` ≈ 40 m gratis teleport in één pakket, en de run met
+  92,9 m afstand was precies dat — geaccepteerde sprongen, geen correcties. Het venster is nu
+  geklemd (`PawnNet.claim_window`, `NET_CLAIM_MAX_DT` 0,5 s), dus één pakket koopt hooguit
+  `cap × 0,5 s + slack`. (2) De correctie-glide van de client (40 m in 0,2 s) is zélf een claim die de
+  regel weigert, dus de tweede correctie landde binnen `CORRECTION_SNAP_MS` en werd een knip; na een
+  correctie volgt nu een rustvenster (`NET_CORRECTION_QUIET_MS` 600 ms), en zolang de client de afstand
+  tot de servercopy kleiner maakt is er helemaal geen nieuwe correctie — dat is de glide, en op een
+  geteisterde client duurt die langer dan 0,2 s. (3) Een claim wordt nu met de klok van de zender
+  beoordeeld (`net_sent_ms`), niet met de aankomsttijd: een burst van pakketten in één frame is dan
+  nog steeds 50 ms beweging, en een pakket dat later aankomt dan een nieuwer pakket wordt weggegooid in
+  plaats van als sprong beoordeeld. Nieuw `tools/check_net_claim_rules` houdt de regel vast zonder
+  netwerk. Bewijs: `net_claim.sh` 10× op rij groen onder last (8 spinners, client op nice 10) en 10×
+  groen met de mc-container draaiend (load 2–4,5) — de patronen die eerst faalden (2 correcties +
+  knip, de geaccepteerde teleport, de idle-correctie) zijn alle drie groen. `NET_VERSION` blijft 0.5.24.
+
 - Netchecks op een vrije poort (#141): elke `tools/net_*.sh` vraagt de kernel om een vrije UDP-poort
   (`tools/net_port.sh`), start zijn server daarop, geeft de client dezelfde poort mee (`-- port=NNNN`,
   gelezen door `_port()` in elke client-check) en houdt zijn eigen `mktemp`-log dat via de trap wordt
@@ -126,6 +157,17 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   getallen als aliassen naar `RcXdDrive` en `_step`/`_bump`/`_keep_slope_speed`/`_read_controls` als
   dunne wrappers, zodat de tiks onveranderd blijven. `rc_xd.gd` 889 -> 739. Geen gedragswijziging;
   `check_rcxd` en de replay dragen het bewijs. `NET_VERSION` blijft 0.5.24.
+
+- Eén claim, één correctie (#141): een geweigerde claim kost precies één correctie, ook als de client
+  daarna twee seconden doorloopt. `tools/check_net_claim.gd` bewijst het met drie fasen (stilstand kost
+  niets, één 40 m-sprong kost één glijdende correctie, twee sprongen binnen een seconde geven een knip)
+  en `tools/net_claim.sh` vergelijkt wat de client zag met de correctieregels in server.log. Die regels
+  zijn begrensd zoals #460 dat voor loadouts deed: `shared/correction_log.gd` logt de eerste correctie
+  van een peer direct en daarna hooguit één samenvatting per 30 s (`count=K max_dist=..m window=30s`),
+  met de rest bij leave. De teller telt alles - 200 claims in 10 s kosten 2 regels
+  (`tools/check_correction_log.gd`) - zodat een valsspeler niet 4 regels per seconde per peer schrijft.
+  Zonder de vaste vergelijking was een tweede correctie tijdens de glide onzichtbaar en sloeg elke
+  zachte correctie alsnog om in een knip. `NET_VERSION` blijft 0.5.24.
 
 - Motor-split (#317): de motorklink van de RC-XD (één loop per auto, toonhoogte en volume volgen
   snelheid en gas) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_motor.gd`, als pure
