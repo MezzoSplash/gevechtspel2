@@ -940,6 +940,12 @@ func apply_position_correction(v: Vector3) -> void:
 	_net_target = v
 	_net_has = true
 	_pose_buf.clear() # #361: the server's copy wins at once, no glide from our own buffer
+	if _corr_left > 0.0 and not is_dead:
+		# #141: a correction that lands while the glide is still running restarts the glide. The client
+		# does not claim during the glide, so this is not a repeat offence and it must not become a cut.
+		_corr_off = position - v
+		_corr_left = CORRECTION_GLIDE_S
+		return
 	if repeat or is_dead:
 		hard_corrections += 1
 		_corr_left = 0.0
