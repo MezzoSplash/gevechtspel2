@@ -364,6 +364,8 @@ func _tick_freeze(delta: float) -> void:
 		_match_state = MatchState.PLAYING
 		_state_timer = 0.0
 		_match_status("Round started!")
+		if Game.is_networked():
+			Game.notify_round_started.rpc()
 
 
 func _start_round() -> void:

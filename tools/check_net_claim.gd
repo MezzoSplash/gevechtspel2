@@ -80,10 +80,20 @@ func _ready() -> void:
 	# #141: one fixed anchor on Quay with 80 m of flat floor in one direction (found by GSP_CLAIM_SCAN,
 	# verified here): the phases teleport the pawn there server-side, so they are deterministic.
 	await _place(me, ANCHOR)
-	for _i in 600: # up to 30 s: the real round start, not a timer
+	# #141: wait for the SERVER's own "Round started!" (a reliable RPC), not for a client flag: on a
+	# starved client the freeze flag drops before the server has started the round, and phase 1 then ran
+	# during "Get ready" and counted the round-start correction as an idle one.
+	var sig_from := Game.round_started_ms
+	for _i in 600: # up to 30 s
 		await get_tree().create_timer(0.05).timeout
-		if not Game.play_locked() and not me.is_dead:
+		if Game.round_started_ms > sig_from:
 			break
+	# ... and a full second with no correction and no respawn after that signal.
+	var quiet_from_c := me.corrections
+	for _i in 20:
+		await get_tree().create_timer(0.05).timeout
+	_ok(me.corrections == quiet_from_c,
+		"one quiet second after the round start (%d corrections)" % (me.corrections - quiet_from_c))
 	_ok(not me.is_dead and not Game.play_locked(), "the round is running before the phases start")
 	await _place(me, ANCHOR)
 	await _settle(me, "before phase 1")

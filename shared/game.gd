@@ -940,6 +940,16 @@ func _reroll_bot_gun(p: Player) -> void:
 ## #141: een respawn die aankomt voordat de pawn bestaat (join, of een tweede match-start) werd stil
 ## weggegooid: de client bleef op zijn oude plek staan terwijl de servercopy al verhuisd was, en de
 ## eerstvolgende claim werd dan een "correctie". Onthoud hem en pas hem toe zodra de pawn er is.
+## #141: the round really is live. The server sends this at the same moment it prints "Round started!",
+## so a check (or a client) never has to infer the round state from the freeze flag alone.
+var round_started_ms := 0
+
+
+@rpc("authority", "call_local", "reliable", 0)
+func notify_round_started() -> void:
+	round_started_ms = Time.get_ticks_msec()
+
+
 var _pending_respawn: Dictionary = {}
 
 
