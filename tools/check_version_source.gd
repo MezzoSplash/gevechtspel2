@@ -36,9 +36,11 @@ func _ready() -> void:
 	_ok(str(info.get("build", "")) == Game.build_version(), "info() carries the build (%s)" % info.get("build", ""))
 	_ok(info.has("map") and info.has("players") and info.has("bots"), "the rest of the info query is unchanged")
 
+	# #481: the menu carries the build only; the protocol sits where a host or a join needs it. The
+	# protocol coverage stays below, through the info query and the version notice.
 	var line := MainMenu.version_line()
-	_ok(line.contains("v" + Game.build_version()) and line.contains("protocol " + Game.NET_VERSION),
-		"menu shows build and protocol (%s)" % line)
+	_ok(line == "v" + Game.build_version(), "menu shows the build only (%s)" % line)
+	_ok(not line.to_lower().contains("protocol"), "and no protocol number on the menu (%s)" % line)
 
 	var older := VersionNotice.message("0.5.20", "0.5.21", "0.6.0", "0.6.1")
 	_ok(older.contains("protocol 0.5.20") and older.contains("protocol 0.5.21"), "text names both protocols")
