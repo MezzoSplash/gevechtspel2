@@ -937,8 +937,13 @@ func test_place_player(pos: Vector3) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	var p := Game.player_for_peer(id)
-	if p == null or p.is_dead:
+	if p == null:
 		return
+	if p.is_dead:
+		# A body that fell off the platform is dead; the check still wants the anchor. Put it back alive
+		# rather than leaving the next phase to start from wherever it fell.
+		p.is_dead = false
+		p.velocity = Vector3.ZERO
 	p.position = pos
 	p.velocity = Vector3.ZERO
 	p._claim_grace_until = Time.get_ticks_msec() + 300

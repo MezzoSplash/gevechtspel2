@@ -120,7 +120,9 @@ func _ready() -> void:
 	var h1 := me.hard_corrections
 	var dir := ANCHOR_DIR
 	me.position = home + dir * 40.0
-	await _walk(me, 2.0)
+	# Standing still is the "normal two seconds": walking from here took the body off the platform, and
+	# the phases after it then ran from a pawn that had fallen and respawned elsewhere.
+	await get_tree().create_timer(2.0).timeout
 	var got := me.corrections - c1
 	var cuts := me.hard_corrections - h1
 	_ok(got == 1, "one 40 m claim gives exactly one correction (%d)" % got)
@@ -142,7 +144,7 @@ func _ready() -> void:
 	var repeat_cuts := me.hard_corrections - h2
 	_ok(repeat >= 2, "two claims inside a second are both refused (%d)" % repeat)
 	_ok(repeat_cuts >= 1, "the repeat is a cut, not a glide (%d cuts)" % repeat_cuts)
-	_ok(not me.is_dead, "no respawn during phase 3")
+	_ok(not me.is_dead, "no respawn during phase 3 (body at %.1f, %.1f, %.1f)" % [me.position.x, me.position.y, me.position.z])
 
 	if _fails > 0:
 		print("-- client position every 100 ms (the run that failed) --")
@@ -262,11 +264,19 @@ func _scan_line(me: Player) -> void:
 				var base: Vector3 = floor_hit["position"]
 				for d in dirs:
 					var ok := 0
+					var side := Vector3(-d.z, 0.0, d.x) # sideways across the line
 					for step in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]:
-						var t: Vector3 = base + d * step
-						var q := PhysicsRayQueryParameters3D.create(t + Vector3(0.0, 6.0, 0.0), t + Vector3(0.0, -40.0, 0.0))
-						var h: Dictionary = space.intersect_ray(q)
-						if h.is_empty() or absf(float(h["position"].y) - base.y) > 1.5:
+						var good := true
+						# A corridor, not a line: the body drifts sideways while it glides, and a pawn that
+						# slides off the line falls into whatever is next to it.
+						for off in [-3.0, 0.0, 3.0]:
+							var t: Vector3 = base + d * step + side * off
+							var q := PhysicsRayQueryParameters3D.create(t + Vector3(0.0, 6.0, 0.0), t + Vector3(0.0, -40.0, 0.0))
+							var h: Dictionary = space.intersect_ray(q)
+							if h.is_empty() or absf(float(h["position"].y) - base.y) > 2.5:
+								good = false
+								break
+						if not good:
 							break
 						ok += 1
 					if ok >= 8 and (best.is_empty() or ok > int(best["ok"])):
