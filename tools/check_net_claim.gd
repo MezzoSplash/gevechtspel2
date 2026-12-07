@@ -70,14 +70,22 @@ func _ready() -> void:
 		print("NET CLAIM CHECK FAILED (no pawn)")
 		get_tree().quit(1)
 		return
+	if OS.has_environment("GSP_CLAIM_SCAN"):
+		_scan_line(me)
+		get_tree().quit(0)
+		return
 	_sample(me) # fire and forget: fills _pos_trace for a failure report
 	# #141: wait for the round itself. A round-start respawn in the middle of a phase used to be
 	# measured as movement (the 66 m cheat-clock report): the pawn must be alive and playing.
+	# #141: one fixed anchor on Quay with 80 m of flat floor in one direction (found by GSP_CLAIM_SCAN,
+	# verified here): the phases teleport the pawn there server-side, so they are deterministic.
+	await _place(me, ANCHOR)
 	for _i in 600: # up to 30 s: the real round start, not a timer
 		await get_tree().create_timer(0.05).timeout
 		if not Game.play_locked() and not me.is_dead:
 			break
 	_ok(not me.is_dead and not Game.play_locked(), "the round is running before the phases start")
+	await _place(me, ANCHOR)
 	await _settle(me, "before phase 1")
 
 	# #141: the server counts accepted metres per peer for its whole session, so the flood gets its own
@@ -224,3 +232,47 @@ func _safe_dir(_me: Player, from: Vector3, dist: float, tag: String) -> Vector3:
 			return c
 	_ok(false, "no floor for %s" % tag)
 	return Vector3(1, 0, 0)
+
+
+## One-off: find a straight line on this map with 2 x 40 m of floor, for a fixed claim anchor.
+const ANCHOR := Vector3(-8.0, 0.0, -56.0) # Quay: 80 m flat floor along +Z (GSP_CLAIM_SCAN)
+const ANCHOR_DIR := Vector3(0.0, 0.0, 1.0)
+
+
+## Move the body to the anchor through the server-side test hook, then settle on it.
+func _place(me: Player, pos: Vector3) -> void:
+	if Game.is_networked():
+		rpc_id(1, "test_place_player", pos)
+		await get_tree().create_timer(0.4).timeout
+	await _settle(me, "at the anchor")
+
+
+func _scan_line(me: Player) -> void:
+	var space: PhysicsDirectSpaceState3D = me.get_world_3d().direct_space_state
+	var dirs := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+	var best := {}
+	for x in range(-56, 57, 8):
+		for z in range(-56, 57, 8):
+			for dy in [0.0, 2.0, 4.0]:
+				var from := Vector3(float(x), me.position.y + dy, float(z))
+				var q0 := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, 2.0, 0.0), from + Vector3(0.0, -40.0, 0.0))
+				var floor_hit: Dictionary = space.intersect_ray(q0)
+				if floor_hit.is_empty():
+					continue
+				var base: Vector3 = floor_hit["position"]
+				for d in dirs:
+					var ok := 0
+					for step in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]:
+						var t: Vector3 = base + d * step
+						var q := PhysicsRayQueryParameters3D.create(t + Vector3(0.0, 6.0, 0.0), t + Vector3(0.0, -40.0, 0.0))
+						var h: Dictionary = space.intersect_ray(q)
+						if h.is_empty() or absf(float(h["position"].y) - base.y) > 1.5:
+							break
+						ok += 1
+					if ok >= 8 and (best.is_empty() or ok > int(best["ok"])):
+						best = {"ok": ok, "from": base, "dir": d}
+	if best.is_empty():
+		print("QUAY LINE: none")
+		return
+	print("QUAY LINE: from=(%.1f, %.1f, %.1f) dir=(%.0f, 0, %.0f) steps=%d" % [
+		best["from"].x, best["from"].y, best["from"].z, best["dir"].x, best["dir"].z, best["ok"]])
