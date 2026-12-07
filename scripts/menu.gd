@@ -778,7 +778,9 @@ func _build_mp_tabs() -> void:
 	Game.server_query.server_info.connect(_on_server_info)
 	ip_edit.text_changed.connect(func(_t: String) -> void: _remember_typed())
 	port_edit.text_changed.connect(func(_t: String) -> void: _remember_typed())
-	$Center/Mp/Hint.text = "Click a server to fill in its address, double-click (or Join) to connect. Status comes from UDP port + 1."
+	# #482: the UDP port + 1 sentence explained the query to whoever builds it. A player picks a
+	# server and presses Connect; the query itself is unchanged.
+	$Center/Mp/Hint.text = "Click a server, then Connect."
 	_prefill_last_server()
 	set_mp_tab(_mp_tab)
 
