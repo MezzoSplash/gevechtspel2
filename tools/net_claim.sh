@@ -77,7 +77,9 @@ if [[ -n "$fl" ]]; then
 	mv=$(sed -n 's/.* v=\([0-9.]*\).*/\1/p' <<< "$line")
 	# Horizontaal en verticaal hebben hun eigen cap en dus hun eigen grens: op Quay valt een pawn
 	# legitiem 20-40 m, en dat mag niet als "lek" in de horizontale grens meetellen.
-	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
+	# The window starts at the FIRST accepted claim, so that claim may spend a bucket that filled before
+	# the window opened: one claim's worth (cap x NET_CLAIM_MAX_DT... a 50 ms tick) is part of the bound.
+	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5 + c*0.05}')
 	bound_v=$(awk -v v="${NET_CLAIM_V_CAP:-45}" -v t="$fsecs" 'BEGIN{printf "%.1f", v*t + v*0.5}')
 	echo "flood: accepted h=${mh:-?} m (bound $bound_h), v=${mv:-?} m (bound $bound_v)"
 	if [[ -z "$mh" || -z "$mv" ]]; then
