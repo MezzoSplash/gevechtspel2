@@ -58,16 +58,22 @@ func _measure(h: int) -> void:
 		_ok(n != null, "node exists")
 	if speed:
 		speed.visible = true # de meter verschijnt pas bij beweging; voor de meting zetten we hem aan
-		var vb := hud.get_node("Bottom") as VBoxContainer
-		vb.queue_sort()
-		await get_tree().process_frame
-		await get_tree().create_timer(0.2).timeout
-		print("vb align=%d flags h=%d v=%d" % [vb.alignment, speed.size_flags_horizontal, speed.size_flags_vertical])
+		# Wacht tot de containers echt gesorteerd zijn: anders staan alle slots nog op hun
+		# minimumpunt en keurt de check een beeld goed dat fout is.
+		for _i in 6:
+			await get_tree().process_frame
 	if bar == null or slots == null:
 		return
 
 	var br := _rect(bar)
-	var wr := _rect(slots)
+	# De rechterrand is het laatste ZICHTBARE slot, niet de HBox (die is breder dan zijn inhoud).
+	var last_slot: Control = null
+	for i in 4:
+		var s := slots.get_node_or_null("Slot%d" % i) as Control
+		if s != null and s.visible:
+			if last_slot == null or _rect(s).end.x > _rect(last_slot).end.x:
+				last_slot = s
+	var wr := _rect(last_slot) if last_slot != null else _rect(slots)
 	var sr := _rect(speed)
 	var bot := hud.get_node_or_null("Bottom") as Control
 	var kids: PackedStringArray = []

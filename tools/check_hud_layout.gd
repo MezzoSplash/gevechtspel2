@@ -86,18 +86,28 @@ func _check_size(sz: Vector2) -> void:
 	hud._apply_hud_settings()
 	for i in 2:
 		await get_tree().process_frame
-	# Bottom stack: the notice and RELOAD are rows of it now, not free-floating labels.
+	# #483: Notice en RELOAD zijn tijdelijk verborgen; zet ze aan met tekst en toets ze dan echt,
+	# anders wordt die overlap nooit getest.
+	var notice := hud.get_node_or_null("Bottom/Notice") as Control
+	var reload := hud.get_node_or_null("Bottom/Reloading") as Control
+	if notice:
+		notice.visible = true
+	if reload:
+		(reload as Label).text = "RELOAD"
+		reload.visible = true
+	for _i in 4:
+		await get_tree().process_frame
 	var rows := ["Bottom/Notice", "Bottom/Reloading", "Speed", "HpCorner/HpWrap", "WeaponCorner/Weapons"]
 	for i in rows.size():
 		for j in range(i + 1, rows.size()):
-			# Verborgen rijen (RELOAD, notice) hebben geen geldige rect; alleen zichtbare paren toetsen.
 			var a := hud.get_node_or_null(rows[i]) as Control
 			var b := hud.get_node_or_null(rows[j]) as Control
-			if a == null or b == null or not a.visible or not b.visible:
+			if a == null or b == null:
 				continue
 			var ra := a.get_global_rect()
 			var rb := b.get_global_rect()
 			_ok(not ra.intersects(rb), "%s clear of %s (%s / %s)" % [rows[i], rows[j], ra, rb])
+	# (Notice/RELOAD blijven aan tot na de combo-check hieronder.)
 	# The combo meter sits above the bottom stack at every size (#speed meter: the stack grew a row).
 	hud._on_combo_changed(1200, 3.5, 3.0, "SURF  WALLRUN  DIVE", "build", 0)
 	for i in 2:
@@ -108,6 +118,10 @@ func _check_size(sz: Vector2) -> void:
 	for n in ["Bottom/Notice", "Bottom/Reloading", "Speed", "HpCorner/HpWrap", "WeaponCorner/Weapons"]:
 		_ok(not combo.intersects(rects[n]), "combo meter clear of %s (%s / %s)" % [n, combo, rects[n]])
 	_ok(combo.position.y > sz.y * 0.5, "combo meter stays below the crosshair (%s)" % combo)
+	if notice:
+		notice.visible = false
+	if reload:
+		reload.visible = false
 	for n in rects:
 		var r: Rect2 = rects[n]
 		var inside := r.position.x >= -0.5 and r.position.y >= -0.5 \

@@ -110,7 +110,7 @@ func _ready() -> void:
 	add_child(overlay)
 	move_child(overlay, 0) # under every other HUD node, where Hud._draw used to draw
 	vitals = HudVitals.new($Bottom, get_node_or_null("HpCorner/HpWrap/HpBg") as ColorRect, hp_fill, hp_label, armour_bg, armour_fill, grenade_label)
-	weapons = WeaponBar.new(_slots, grenade_label)
+	weapons = WeaponBar.new(_slots, grenade_label, get_node_or_null("WeaponCorner/Weapons") as Control)
 	streaks = StreakColumn.new(self, streak_label, _streak_slots)
 	_style_bottom()
 	_facelift_hud()
