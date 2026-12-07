@@ -31,9 +31,9 @@ func _ready() -> void:
 	var skin := hud._slots[1].get_node("Skin").get_theme_stylebox("panel") as CrystalStyle
 	_ok(skin.pale and skin.seam_side == CrystalStyle.Side.BOTTOM, "the held slot is pale shell with a lit seam")
 	hud.set_grenades(2)
-	_ok(hud.grenade_label.text == "G  FRAG 2", "frags only")
+	_ok(hud.grenade_label.text == "G  2", "frags only (#483: geen FRAG-woord)")
 	hud.set_grenades(1, 3)
-	_ok(hud.grenade_label.text.ends_with("F  KNIFE 3"), "knives when carried")
+	_ok(hud.grenade_label.text.ends_with("F  3"), "knives when carried (#483)")
 
 	var s := hud.streaks
 	s.sel = 0

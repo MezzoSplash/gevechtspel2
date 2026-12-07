@@ -66,8 +66,8 @@ func _check_hud() -> void:
 	root.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await get_tree().process_frame
-	var m := hud.get_node_or_null("Bottom/Speed") as SpeedMeter
-	_ok(m != null and m == hud.speed_meter, "the meter is Bottom/Speed")
+	var m := hud.get_node_or_null("Speed") as SpeedMeter
+	_ok(m != null and m == hud.speed_meter, "the meter is the centred Speed node (#483)")
 	if m == null:
 		return
 	var hp_row := hud.get_node("Bottom/HpRow") as Control
