@@ -10,13 +10,13 @@ extends RefCounted
 const MAX_SLOTS := 3
 
 const CATALOG: Array[Dictionary] = [
-	{"id": &"uav", "kills": 3, "name": "UAV",
+	{"id": &"uav", "kills": 3, "style": 400, "name": "UAV",
 		"blurb": "25 s radar: your team sees the enemy on the minimap.", "bots": true},
-	{"id": &"rcxd", "kills": 5, "name": "RCXplodie",
+	{"id": &"rcxd", "kills": 5, "style": 1000, "name": "RCXplodie",
 		"blurb": "Drive a remote car and blow it up next to the enemy.", "bots": true},
-	{"id": &"los", "kills": 7, "name": "LOS",
+	{"id": &"los", "kills": 7, "style": 1600, "name": "LOS",
 		"blurb": "Your hands leave the body and fight on their own.", "bots": false},
-	{"id": &"overdrive", "kills": 7, "name": "Overdrive",
+	{"id": &"overdrive", "kills": 7, "style": 1600, "name": "Overdrive",
 		"blurb": "10 s: faster, endless wallruns, dives on tap, a lunge on every gun.", "bots": true},
 ]
 
@@ -34,6 +34,12 @@ static func has(id: StringName) -> bool:
 
 static func kills(id: StringName) -> int:
 	return int(def(id).get("kills", 0))
+
+
+## #494: what the streak costs in style points in a style mode (kills stay the cost elsewhere).
+## Constants on purpose: the first values come from a bot measurement, a playtest will tune them.
+static func style(id: StringName) -> int:
+	return int(def(id).get("style", 0))
 
 
 static func name_of(id: StringName) -> String:

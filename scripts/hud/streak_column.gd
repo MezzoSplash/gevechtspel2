@@ -93,6 +93,15 @@ func build() -> void:
 
 ## A new radar charge plays "Radar on standby", a new RC-XD charge "RC-XD ready for deployment".
 ## Only the player who owns the streak gets this. The slot stays armed until Enter, including after death.
+## #494: in a style mode the counter and the slot costs are style points, not kills.
+var style_mode := false
+
+
+func set_style_mode(on: bool) -> void:
+	style_mode = on
+	refresh()
+
+
 func set_streak(kills: int, held: int, earned_bits: int) -> void:
 	var radar_new := (charges & Game.CHARGE_RADAR) == 0 and (held & Game.CHARGE_RADAR) != 0
 	var rcxd_new := (charges & Game.CHARGE_RCXD) == 0 and (held & Game.CHARGE_RCXD) != 0
@@ -223,7 +232,13 @@ func _refresh_extras() -> void:
 			continue
 		var is_ready := (charges & _charge_bit(i)) != 0
 		var cost := _cost(i)
-		c.text = "READY · ENTER" if is_ready else ("%d KILLS" % cost if cost > 0 else "—")
+		var s_cost := _cost_style(i)
+		if is_ready:
+			c.text = "READY · ENTER"
+		elif style_mode:
+			c.text = "%d / %d" % [n, s_cost] if s_cost > 0 else "—"
+		else:
+			c.text = "%d KILLS" % cost if cost > 0 else "—"
 		var on_shell := is_ready and i == sel # refresh paints that slot pale
 		c.add_theme_color_override("font_color", HudLayout.SLOT_TEXT_ON if on_shell else (HudLayout.ACCENT if is_ready else Color(0.62, 0.66, 0.72, 0.85)))
 
@@ -232,6 +247,12 @@ func _refresh_extras() -> void:
 func set_choice(ids: Array) -> void:
 	choice = ids
 	refresh()
+
+
+## #494: what slot i costs in style points (0 when the slot is empty).
+func _cost_style(i: int) -> int:
+	var id := _id_at(i)
+	return StreakDefs.style(id) if id != &"" else 0
 
 
 func _id_at(i: int) -> StringName:

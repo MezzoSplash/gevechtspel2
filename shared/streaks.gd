@@ -11,9 +11,20 @@ extends RefCounted
 static func bump_streak(g: GameState, killer_peer_id: int, victim_peer_id: int) -> void:
 	if victim_peer_id != 0:
 		g.streak_progress[victim_peer_id] = 0
+		g.style_progress[victim_peer_id] = 0
+		g.kill_progress[victim_peer_id] = 0
 		g.streak_earned[victim_peer_id] = 0
 		push_streak(g, victim_peer_id)
 	if killer_peer_id == 0:
+		return
+	# #494: #151 reads kills this life from its own counter, so a style-mode streak that counts style
+	# points does not inflate the factor and the other way round.
+	# Capped like the old counter, so the style factor cannot run past 7 kills this life.
+	var kp := int(g.kill_progress.get(killer_peer_id, 0))
+	if kp < g.LOS_AT:
+		g.kill_progress[killer_peer_id] = kp + 1
+	if g.is_style_mode():
+		# A style mode pays streaks in style points: a kill only resets what the victim had.
 		return
 	var n := int(g.streak_progress.get(killer_peer_id, 0))
 	# The counter runs to the most expensive streak the player picked, and never past LOS's 7
@@ -39,6 +50,36 @@ static func bump_streak(g: GameState, killer_peer_id: int, victim_peer_id: int) 
 	push_streak(g, killer_peer_id)
 
 
+## #494: style points onto the life's counter, and every picked streak whose style threshold is passed
+## banks once. Only called in a style mode; the kill path above stays exactly as it was elsewhere.
+static func bump_style(g: GameState, peer_id: int, points: int) -> void:
+	if not g.is_style_mode() or peer_id == 0 or points <= 0:
+		return # #494: kills stay the currency everywhere else
+	var n := int(g.style_progress.get(peer_id, 0)) + points
+	g.style_progress[peer_id] = n
+	var charges := int(g.streak_charges.get(peer_id, 0))
+	var earned := int(g.streak_earned.get(peer_id, 0))
+	for raw in StreakSelect.choice_for(g, peer_id):
+		var id := StringName(raw)
+		var bit := StreakDefs.bit(id)
+		if bit == 0 or n < StreakDefs.style(id) or (earned & bit) != 0:
+			continue
+		if bit == g.CHARGE_LOS and peer_id < 0:
+			continue
+		earned |= bit
+		charges |= bit
+	g.streak_earned[peer_id] = earned
+	g.streak_charges[peer_id] = charges
+	push_streak(g, peer_id)
+
+
+## The streak counter the HUD shows: style points in a style mode, kills elsewhere.
+static func counter(g: GameState, peer_id: int) -> int:
+	if g.is_style_mode():
+		return int(g.style_progress.get(peer_id, 0))
+	return int(g.streak_progress.get(peer_id, 0))
+
+
 ## The most expensive streak in a peer's pick; 0 when the pick is empty.
 static func top_cost(g: GameState, peer_id: int) -> int:
 	var top := 0
@@ -49,7 +90,7 @@ static func top_cost(g: GameState, peer_id: int) -> int:
 
 ## Sends one peer its streak state: HUD locally, RPC to a remote human; bots have no HUD.
 static func push_streak(g: GameState, peer_id: int) -> void:
-	var n := int(g.streak_progress.get(peer_id, 0))
+	var n := counter(g, peer_id)
 	var charges := int(g.streak_charges.get(peer_id, 0))
 	var earned := int(g.streak_earned.get(peer_id, 0))
 	if peer_id < 0:
@@ -64,6 +105,7 @@ static func push_streak(g: GameState, peer_id: int) -> void:
 static func apply_streak_local(g: GameState, n: int, charges: int, earned: int) -> void:
 	var hud := g.get_tree().get_first_node_in_group("hud") as Hud
 	if hud:
+		hud.set_streak_style(g.is_style_mode()) # #494
 		hud.set_streak(n, charges, earned)
 
 

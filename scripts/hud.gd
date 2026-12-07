@@ -357,6 +357,11 @@ func set_streak(n: int, charges: int, earned: int) -> void:
 	streaks.set_streak(n, charges, earned)
 
 
+## #494: style modes count style points in the streak column.
+func set_streak_style(on: bool) -> void:
+	streaks.set_style_mode(on)
+
+
 ## #387: the server's accepted pick, so the slots name the right streaks.
 func set_streak_choice(ids: Array) -> void:
 	streaks.set_choice(ids)

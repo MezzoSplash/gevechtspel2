@@ -122,6 +122,8 @@ static func reset_session(game: GameState) -> void:
 	game._regen_dirty.clear()
 	game.lobby.clear()
 	game.streak_progress.clear()
+	game.style_progress.clear()
+	game.kill_progress.clear()
 	game.streak_charges.clear()
 	game.streak_earned.clear()
 	game.streak_choices.clear() # #387: the server's accepted picks; the local pick stays saved
