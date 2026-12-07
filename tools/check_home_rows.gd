@@ -51,11 +51,11 @@ func _measure(h: int) -> void:
 	for c in home.get_children():
 		print("  child %s %s" % [c.name, _rect(c)])
 	# 1. de vier hoofdkeuzes, aflopend in breedte, oplopend naar beneden
-	_ok(absf(solo.custom_minimum_size.x - 560.0) <= 1.0 and absf(_rect(solo).size.y - 60.0) <= 1.0,
-		"Singleplayer 560x60 (%s)" % _rect(solo))
-	_ok(absf(mp.custom_minimum_size.x - 500.0) <= 1.0, "Multiplayer 500 (%s)" % _rect(mp))
-	_ok(absf(settings.custom_minimum_size.x - 410.0) <= 1.0, "Settings 410 (%s)" % _rect(settings))
-	_ok(absf(quit.custom_minimum_size.x - 340.0) <= 1.0, "Quit 340 (%s)" % _rect(quit))
+	_ok(absf(solo.custom_minimum_size.x - 600.0) <= 1.0 and absf(_rect(solo).size.y - 60.0) <= 1.0,
+		"Singleplayer 600x60 (%s)" % _rect(solo))
+	_ok(absf(mp.custom_minimum_size.x - 540.0) <= 1.0, "Multiplayer 540 (%s)" % _rect(mp))
+	_ok(absf(settings.custom_minimum_size.x - 450.0) <= 1.0, "Settings 450 (%s)" % _rect(settings))
+	_ok(absf(quit.custom_minimum_size.x - 380.0) <= 1.0, "Quit 380 (%s)" % _rect(quit))
 	_ok(_rect(solo).end.y <= _rect(mp).position.y and _rect(mp).end.y <= _rect(settings).position.y
 		and _rect(settings).end.y <= _rect(quit).position.y, "de vier staan in volgorde onder elkaar")
 
@@ -69,8 +69,11 @@ func _measure(h: int) -> void:
 	var names: PackedStringArray = []
 	for b in small:
 		names.append(b.name)
+		_ok(b.get_theme_font_size("font_size") >= 16, "%s is minstens 16 px (nu %d)" % [b.name, b.get_theme_font_size("font_size")])
 		_ok(absf(b.size.y - 44.0) <= 1.0, "%s is 44 px hoog (nu %.0f)" % [b.name, b.size.y])
 		_ok(absf(b.global_position.y - small[0].global_position.y) <= 1.0, "%s staat op dezelfde regel" % b.name)
+	for b in small:
+		print("  small %s w=%.0f min=%.0f font=%d" % [b.name, b.size.x, b.get_combined_minimum_size().x, b.get_theme_font_size("font_size")])
 	_ok(String(", ").join(names) == "ClassesButton, StreaksButton, TrialsButton, TutorialButton",
 		"de rij is Classes, Killstreaks, Trials, Tutorial (nu %s)" % ", ".join(names))
 	_ok(_rect(row).end.x <= _rect(solo).end.x + 1.0, "de rij past binnen de kolom (%s / %s)" % [_rect(row), _rect(solo)])
@@ -86,15 +89,43 @@ func _measure(h: int) -> void:
 	var fo := get_viewport().gui_get_focus_owner()
 	_ok(fo == solo, "focus staat bij openen op Singleplayer (nu %s)" % (fo.name if fo else "niets"))
 
-	# 5. de navigatie komt langs alle knoppen (dezelfde keten die pijltjes en de pad gebruiken)
-	var seen: PackedStringArray = []
-	var cur: Control = solo
-	for _i in 24:
-		if cur == null:
-			break
-		if not seen.has(cur.name):
-			seen.append(cur.name)
-		cur = cur.find_next_valid_focus()
-	_ok(seen.size() >= 7, "de navigatie komt langs minstens zeven knoppen (nu %d: %s)" % [seen.size(), ", ".join(seen)])
-	for want in ["SoloButton", "MpButton", "SettingsButton", "QuitButton", "ClassesButton", "StreaksButton", "TutorialButton"]:
-		_ok(seen.has(want), "navigatie bereikt %s" % want)
+	# 5. de navigatie met echte ui_*-acties: elke stap moet de verwachte knop hebben
+	await _step("ui_down", mp, "Solo ↓ Mp")
+	await _step("ui_down", settings, "Mp ↓ Settings")
+	await _step("ui_down", quit, "Settings ↓ Quit")
+	await _step("ui_down", small[0], "Quit ↓ Classes")
+	await _step("ui_right", small[1], "Classes → Killstreaks")
+	await _step("ui_right", small[2], "Killstreaks → Trials")
+	await _step("ui_right", small[3], "Trials → Tutorial")
+	var start := menu._tutorial_start() as Button
+	if start != null and start.is_visible_in_tree():
+		await _press("ui_right")
+		_ok(get_viewport().gui_get_focus_owner() == start, "Tutorial → START van de NEW HERE-kaart")
+		await _step("ui_left", small[3], "START ← Tutorial")
+	else:
+		await _step("ui_right", small[3], "Tutorial → blijft staan (geen kaart)")
+	await _step("ui_up", quit, "Tutorial ↑ Quit")
+	await _step("ui_down", small[0], "Quit ↓ Classes")
+	await _step("ui_left", small[0], "Classes ← blijft staan")
+	solo.grab_focus()
+	await get_tree().process_frame
+	await _step("ui_up", solo, "Solo ↑ blijft staan")
+
+
+func _press(action: StringName) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	var u := InputEventAction.new()
+	u.action = action
+	u.pressed = false
+	Input.parse_input_event(u)
+	await get_tree().process_frame
+
+
+func _step(action: StringName, want: Control, label: String) -> void:
+	await _press(action)
+	var got := get_viewport().gui_get_focus_owner()
+	_ok(got == want, "%s (focus nu %s)" % [label, got.name if got else "niets"])

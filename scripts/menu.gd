@@ -229,7 +229,7 @@ func _crystal_home() -> void:
 	# kleine knoppen van 44 px, samen op één regel. Zo staat er geen enkele knop meer alleen.
 	var loadout := HBoxContainer.new()
 	loadout.name = "LoadoutRow"
-	loadout.add_theme_constant_override("separation", 8)
+	loadout.add_theme_constant_override("separation", 6)
 	loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	home.add_child(loadout)
 	home.move_child(loadout, $Center/Home/QuitButton.get_index() + 1)
@@ -241,19 +241,37 @@ func _crystal_home() -> void:
 			continue
 		# Kleinere letters en krappere marges, zodat de knop echt 44 px hoog wordt (de
 		# MenuButtonBig-variatie is op 22 px en ~51 px hoog gebouwd).
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_font_size_override("font_size", 16)
 		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 			var sb := btn.get_theme_stylebox(st)
 			if sb is StyleBoxFlat:
 				var copy := (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
 				copy.content_margin_top = 4
 				copy.content_margin_bottom = 4
-				copy.content_margin_left = 14
-				copy.content_margin_right = 14
+				copy.content_margin_left = 10
+				copy.content_margin_right = 10
 				btn.add_theme_stylebox_override(st, copy)
 		btn.custom_minimum_size.y = 44
 		btn.reparent(loadout, false)
-	CrystalUi.stagger(small, [132, 148, 108, 124])
+	for b in small:
+		(b as Button).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# #485: de focus-buren expliciet. Zonder dit springt ←/→ de rij uit en slaat ↑ Quit over.
+	var q := $Center/Home/QuitButton as Button
+	var s0 := $Center/Home/SoloButton as Button
+	s0.focus_neighbor_top = s0.get_path_to(s0) # Solo blijft bovenaan staan
+	q.focus_neighbor_bottom = q.get_path_to(small[0] as Control)
+	var chain: Array = small
+	for i in chain.size():
+		var btn := chain[i] as Button
+		btn.focus_neighbor_top = btn.get_path_to(q)
+		var left := chain[i - 1] as Button if i > 0 else btn
+		var right: Button = btn
+		if i + 1 < chain.size():
+			right = chain[i + 1] as Button
+		elif _tutorial_start() != null and _tutorial_start().is_visible_in_tree():
+			right = _tutorial_start() # de laatste knop mag door naar NEW HERE
+		btn.focus_neighbor_left = btn.get_path_to(left)
+		btn.focus_neighbor_right = btn.get_path_to(right)
 	var buttons := [$Center/Home/SoloButton, $Center/Home/MpButton,
 		$Center/Home/SettingsButton, $Center/Home/QuitButton]
 	# Playtest: the small caption on the right of each button ran into the title (KILLSTREAKS over
@@ -261,7 +279,7 @@ func _crystal_home() -> void:
 	# title only.
 	for i in buttons.size():
 		(buttons[i] as Button).custom_minimum_size.y = 60 if i == 0 else 54
-	CrystalUi.stagger(buttons, [560, 500, 410, 340])
+	CrystalUi.stagger(buttons, [600, 540, 450, 380])
 	CrystalUi.seam_color($Center/Home/QuitButton, CrystalUi.DANGER)
 	# Status (connection errors; empty when there is nothing to say) under the buttons, not inside
 	# the hero block.
@@ -271,6 +289,22 @@ func _crystal_home() -> void:
 		$Center/Home/SoloButton.grab_focus()
 	for b in [$Center/Settings/BackButton, $Center/Solo/BackButton, $Center/Mp/BackButton]:
 		CrystalUi.back_button(b)
+
+
+## De START-knop in de NEW HERE-kaart (null als de kaart er niet is).
+func _tutorial_start() -> Button:
+	var card := get_node_or_null("TutorialOffer")
+	if card == null:
+		return null
+	var found: Array[Button] = []
+	var stack: Array[Node] = [card]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+			if c is Button:
+				found.append(c as Button)
+	return found.front() if not found.is_empty() else null
 
 
 ## #484: Back is the same dark shard on every screen that has one.
@@ -497,7 +531,8 @@ func show_screen(id: String) -> void:
 	# #387: the grid navigates left and right too; every other screen keeps the hint it had.
 	var footer := get_node_or_null("Footer") as Label
 	if footer:
-		CrystalUi.footer_text.call_deferred(footer, HINT_GRID if id == "streaks" else HINT_DEFAULT)
+		# #485: home heeft ook een rij waar je met ←/→ doorheen gaat.
+		CrystalUi.footer_text.call_deferred(footer, HINT_GRID if (id == "streaks" or id == "home") else HINT_DEFAULT)
 	$Center/Home.visible = id == "home"
 	# #487: the one-time tutorial offer belongs to home. As a child of the whole menu it stayed on top of
 	# Solo, Mp, Host and Settings, which put a second "start" (START on the card) next to the menu button.
