@@ -463,6 +463,11 @@ func show_screen(id: String) -> void:
 	if footer:
 		CrystalUi.footer_text.call_deferred(footer, HINT_GRID if id == "streaks" else HINT_DEFAULT)
 	$Center/Home.visible = id == "home"
+	# #487: the one-time tutorial offer belongs to home. As a child of the whole menu it stayed on top of
+	# Solo, Mp, Host and Settings, which put a second "start" (START on the card) next to the menu button.
+	var offer := get_node_or_null("TutorialOffer") as Control
+	if offer:
+		offer.visible = id == "home"
 	$Center/Solo.visible = id == "solo"
 	$Center/Mp.visible = id == "mp"
 	$Center/Settings.visible = id == "settings"

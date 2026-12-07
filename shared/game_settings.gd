@@ -6,9 +6,11 @@ extends RefCounted
 
 ## Reads user://settings.cfg. Missing keys keep the defaults, so an older file (audio + mouse
 ## only) still loads. Applies audio and, unless this process is headless, the video settings.
-static func load_settings(g: GameState) -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load("user://settings.cfg") == OK:
+## `from` lets a check feed an in-memory file instead of the one on disk (#486): the defaults for a
+## missing key are part of what the issue is about, and they cannot be tested through user://.
+static func load_settings(g: GameState, from: ConfigFile = null) -> void:
+	var cfg := from if from != null else ConfigFile.new()
+	if from != null or cfg.load("user://settings.cfg") == OK:
 		g.master_vol = clampf(float(cfg.get_value("audio", "master", 1.0)), 0.0, 1.0)
 		g.sfx_vol = clampf(float(cfg.get_value("audio", "sfx", 1.0)), 0.0, 1.0)
 		g.enemies_vol = clampf(float(cfg.get_value("audio", "enemies", g.ENEMIES_VOL_DEFAULT)), 0.0, g.ENEMIES_VOL_MAX)
@@ -53,7 +55,9 @@ static func load_settings(g: GameState) -> void:
 		g.render_scale = snap_scale(g, float(cfg.get_value("video", "render_scale", 1.0)))
 		g.msaa = clampi(int(cfg.get_value("video", "msaa", 2)), 0, 3)
 		# Older settings files only carry the bool: on -> the full overlay, off -> nothing.
-		var perf_default := 3 if bool(cfg.get_value("hud", "show_fps", true)) else 0
+		# #486: with no setting at all the overlay is Off. A legacy `show_fps = true` means FPS — the
+		# one-line counter — and never the full block (index 3) that drew fps/cpu/gpu/draws/renderer.
+		var perf_default := 1 if bool(cfg.get_value("hud", "show_fps", false)) else 0
 		g.perf_overlay = clampi(int(cfg.get_value("hud", "perf_overlay", perf_default)), 0, g.PERF_NAMES.size() - 1)
 		g.renderer_choice = clampi(int(cfg.get_value("video", "renderer", 0)), 0, g.RENDERER_NAMES.size() - 1)
 		g.gfx_quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, 2)

@@ -91,7 +91,9 @@ func _fit_height() -> void:
 	# Hidden on the first frame the minimum can still be 0. A floor keeps the list from collapsing.
 	if want < 40.0:
 		want = 480.0
-	var avail := get_viewport().get_visible_rect().size.y - 210.0
+	# #479: the Back row sits in the same VBox (36 px) plus its 14 px separation. Without them the last
+	# row of a long tab ran under Back at 1280x800. The extra 8 px is the air the issue asks for.
+	var avail := get_viewport().get_visible_rect().size.y - 210.0 - 36.0 - 14.0 - 8.0
 	var h := minf(want, maxf(avail, 280.0))
 	custom_minimum_size.y = h
 	custom_maximum_size = Vector2(520.0, h)
