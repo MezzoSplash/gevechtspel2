@@ -75,7 +75,12 @@ func _check_pause() -> void:
 	pause.refresh_score()
 	_ok(_num(pause._score_left) == "9" and _num(pause._score_right) == "12", "FFA: you against the leader")
 	var leave := pause.get_node("Center/Buttons/LeaveButton") as Button
-	_ok(is_equal_approx((leave.get_theme_stylebox("hover") as CrystalStyle).seam_color.r, CrystalUi.DANGER.r), "pause: leave has the red seam")
+	var quit := pause.get_node("Center/Buttons/QuitButton") as Button
+	# #488: only Quit keeps the red seam; Leave goes back to the menu and must not look as dangerous.
+	_ok(not is_equal_approx((leave.get_theme_stylebox("hover") as CrystalStyle).seam_color.r, CrystalUi.DANGER.r),
+		"pause: leave has the ordinary seam")
+	_ok(is_equal_approx((quit.get_theme_stylebox("hover") as CrystalStyle).seam_color.r, CrystalUi.DANGER.r),
+		"pause: quit keeps the red seam")
 	pause._show_settings()
 	_ok(not pause._footer.visible, "pause: the key footer hides behind settings")
 	pause._show_buttons()

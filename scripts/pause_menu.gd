@@ -66,7 +66,8 @@ func _crystal() -> void:
 		b.custom_minimum_size.y = 58 if i == 0 else 50
 	CrystalUi.button_hint($Center/Buttons/ResumeButton, "ESC")
 	CrystalUi.stagger(list, [420, 380, 350, 320, 270], true)
-	CrystalUi.seam_color($Center/Buttons/LeaveButton, CrystalUi.DANGER)
+	# #488: only Quit ends the game, so only Quit wears the red seam. Leave to menu goes back to the
+	# menu; two red buttons made a misstep close the game.
 	CrystalUi.seam_color($Center/Buttons/QuitButton, CrystalUi.DANGER)
 	var foot := CenterContainer.new()
 	foot.name = "Footer"
