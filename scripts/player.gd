@@ -389,6 +389,12 @@ var _corr_last_ms := 0 # client: when the last correction landed (the repeat rul
 ## The server applies it raw: hit tests and the lag-comp history must use the true pose.
 var net_pos: Vector3:
 	get:
+		# #141: during the correction glide the client does not claim. Sending the old (pre-correction)
+		# pose would be a claim the server must refuse, which is the second correction that turned a
+		# glide into a cut; sending the server's own copy is a zero-distance claim, a no-op. The glide is
+		# bounded by CORRECTION_GLIDE_S, and after it the body claims again from where it landed.
+		if _corr_left > 0.0 and _net_has:
+			return _net_target
 		return position
 	set(v):
 		_receive_net_pos(v)
