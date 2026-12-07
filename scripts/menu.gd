@@ -201,6 +201,9 @@ func _ready() -> void:
 ## each button, unequal widths, a red seam on Quit and the key hints as a footer shard.
 func _crystal_home() -> void:
 	var home := $Center/Home as VBoxContainer
+	# #485: de kolom hangt onder de bovenmarge in plaats van gecentreerd; met de Loadout-rij erbij
+	# paste hij anders niet meer op 800 en 720.
+	home.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var mark := CrystalUi.wordmark()
 	home.add_child(mark)
 	home.move_child(mark, 0)
@@ -209,7 +212,7 @@ func _crystal_home() -> void:
 	# Air between the tag line and the buttons, like the mockup's hero block.
 	var gap := Control.new()
 	gap.name = "Gap"
-	gap.custom_minimum_size = Vector2(0, 28)
+	gap.custom_minimum_size = Vector2(0, 12)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	home.add_child(gap)
 	home.move_child(gap, tag.get_index() + 1)
@@ -222,19 +225,50 @@ func _crystal_home() -> void:
 	home.add_child(streak_btn)
 	home.move_child(streak_btn, $Center/Home/ClassesButton.get_index() + 1)
 	streak_btn.pressed.connect(func() -> void: show_screen("streaks"))
-	var buttons := [$Center/Home/SoloButton, $Center/Home/MpButton, $Center/Home/ClassesButton,
-		streak_btn, $Center/Home/SettingsButton, $Center/Home/QuitButton]
+	# #485: Loadout-rij onder de vier hoofdkeuzes — Classes, Killstreaks, Trials en Tutorial als
+	# kleine knoppen van 44 px, samen op één regel. Zo staat er geen enkele knop meer alleen.
+	var loadout := HBoxContainer.new()
+	loadout.name = "LoadoutRow"
+	loadout.add_theme_constant_override("separation", 8)
+	loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	home.add_child(loadout)
+	home.move_child(loadout, $Center/Home/QuitButton.get_index() + 1)
+	var small: Array = [$Center/Home/ClassesButton, streak_btn,
+		$Center/Home/TrialsButton, $Center/Home/TutorialButton]
+	for b in small:
+		var btn := b as Button
+		if btn == null:
+			continue
+		# Kleinere letters en krappere marges, zodat de knop echt 44 px hoog wordt (de
+		# MenuButtonBig-variatie is op 22 px en ~51 px hoog gebouwd).
+		btn.add_theme_font_size_override("font_size", 13)
+		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			var sb := btn.get_theme_stylebox(st)
+			if sb is StyleBoxFlat:
+				var copy := (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+				copy.content_margin_top = 4
+				copy.content_margin_bottom = 4
+				copy.content_margin_left = 14
+				copy.content_margin_right = 14
+				btn.add_theme_stylebox_override(st, copy)
+		btn.custom_minimum_size.y = 44
+		btn.reparent(loadout, false)
+	CrystalUi.stagger(small, [132, 148, 108, 124])
+	var buttons := [$Center/Home/SoloButton, $Center/Home/MpButton,
+		$Center/Home/SettingsButton, $Center/Home/QuitButton]
 	# Playtest: the small caption on the right of each button ran into the title (KILLSTREAKS over
 	# "3 KILLS · 5 KILLS · 7 KILLS") and only repeated what the button says. The buttons carry their
 	# title only.
 	for i in buttons.size():
 		(buttons[i] as Button).custom_minimum_size.y = 60 if i == 0 else 54
-	CrystalUi.stagger(buttons, [560, 500, 440, 430, 410, 340])
+	CrystalUi.stagger(buttons, [560, 500, 410, 340])
 	CrystalUi.seam_color($Center/Home/QuitButton, CrystalUi.DANGER)
 	# Status (connection errors; empty when there is nothing to say) under the buttons, not inside
 	# the hero block.
 	home.move_child(status_label, home.get_child_count() - 1)
 	CrystalUi.footer($Footer)
+	if _screen == "home" and not $Center/Home/SoloButton.has_focus():
+		$Center/Home/SoloButton.grab_focus()
 	for b in [$Center/Settings/BackButton, $Center/Solo/BackButton, $Center/Mp/BackButton]:
 		CrystalUi.back_button(b)
 
