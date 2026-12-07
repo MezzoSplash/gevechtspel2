@@ -169,6 +169,10 @@ static func apply_respawn_state(p: Player) -> void:
 	# Alleen de adempauze, GEEN volle emmer: een respawn die tijdens een flood opnieuw ingaat zou de
 	# emmer anders elke keer bijvullen en dan lekt de flood (36-92 m in 2 s in plaats van <= 63).
 	p._claim_grace_until = Time.get_ticks_msec() + p.NET_RESPAWN_GRACE_MS
+	# #141: the clock restarts with the body. A stamp from before the respawn is higher than the client's
+	# new ones, so the stale-stamp guard dropped every claim for up to five seconds while the player
+	# walked away — a real desync with no correction at all.
+	p._claim_sent_ms = 0
 	p._spawn_protect = p.SPAWN_PROTECT
 	p.collision_layer = 2
 	p.velocity = Vector3.ZERO

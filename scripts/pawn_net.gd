@@ -328,6 +328,8 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	# A delayed packet can land after a newer one; its pose is older than what we already judged, and
 	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
 	if now < p._claim_grace_until:
+		if OS.has_environment("GSP_BUCKET_TRACE"):
+			print("[drop] reason=grace peer=%d left_ms=%d" % [p.peer_id, p._claim_grace_until - now])
 		return # #141: a pose from before the respawn is not movement
 	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
 		# A stamp far behind is not a delayed packet but a restarted timeline (a clock jump, a
@@ -335,6 +337,8 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 		if sent_ms < p._claim_sent_ms - 5000:
 			p._claim_sent_ms = 0
 		else:
+			if OS.has_environment("GSP_BUCKET_TRACE"):
+				print("[drop] reason=stale peer=%d sent=%d stored=%d" % [p.peer_id, sent_ms, p._claim_sent_ms])
 			return
 	pump_budget(p, now)
 	var d := v - p.position
