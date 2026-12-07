@@ -1,6 +1,6 @@
 extends Node
 ## #141 headless: a refused claim corrects the body without cutting it. One correction glides over
-## CORRECTION_GLIDE_S, a repeat inside CORRECTION_SNAP_MS is a hard cut, and the glide always ends
+## CORRECTION_GLIDE_S, a correction during the glide restarts it, a repeat after it is a hard cut,
 ## exactly on the server's copy (no overshoot, no leftover offset).
 ##   godot --headless --path . res://tools/check_position_correction.tscn   → "POSITION CORRECTION CHECK OK"
 var fails := 0
@@ -55,14 +55,30 @@ func _ready() -> void:
 	_ok(monotone, "the glide only moves toward the copy")
 	_ok(not overshoot, "the glide does not overshoot")
 
-	# 3. A second correction inside the window is a cut.
+	# 3. A correction that lands while the glide is still running restarts the glide (#141): the client
+	#    does not claim during a glide, so this is not a repeat offence and it must not become a cut.
 	var r := _spawn()
 	r.position = Vector3(5.0, 0.0, 0.0)
 	r.apply_position_correction(Vector3(4.0, 0.0, 0.0))
+	r._tick_correction(0.01) # the glide is running
 	r.apply_position_correction(Vector3(1.0, 0.0, 0.0))
-	_ok(r.position.distance_to(Vector3(1.0, 0.0, 0.0)) < 0.01,
-		"a second correction inside CORRECTION_SNAP_MS is a hard cut")
+	_ok(r.position.distance_to(Vector3(1.0, 0.0, 0.0)) > 0.01,
+		"a correction during the glide restarts the glide, it does not cut")
+	_ok(r._corr_left > 0.0, "and the glide is running again")
 	_ok(r.corrections == 2, "both corrections are counted")
+	for _i in 25:
+		r._tick_correction(0.01)
+	_ok(r.position.distance_to(Vector3(1.0, 0.0, 0.0)) < 0.01, "the restarted glide still arrives on the copy")
+
+	# 3b. A repeat after the glide finished is a cut: that one is a client claiming again.
+	var r2 := _spawn()
+	r2.position = Vector3(5.0, 0.0, 0.0)
+	r2.apply_position_correction(Vector3(4.0, 0.0, 0.0))
+	for _i in 25:
+		r2._tick_correction(0.01)
+	r2.apply_position_correction(Vector3(1.0, 0.0, 0.0))
+	_ok(r2.position.distance_to(Vector3(1.0, 0.0, 0.0)) < 0.01,
+		"a repeat after the glide is a hard cut")
 
 	# 4. Once the window has passed, a correction glides again.
 	var s := _spawn()
