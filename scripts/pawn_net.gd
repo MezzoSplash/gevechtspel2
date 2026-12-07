@@ -330,6 +330,12 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	if now < p._claim_grace_until:
 		if OS.has_environment("GSP_BUCKET_TRACE"):
 			print("[drop] reason=grace peer=%d left_ms=%d" % [p.peer_id, p._claim_grace_until - now])
+		# #141: dropping a claim is fine, dropping a desync is not. If the body is further away than the
+		# bucket could pay for, correct it through the same path as a refused claim.
+		pump_budget(p, now)
+		var dh_g := Vector2(v.x - p.position.x, v.z - p.position.z).length()
+		if dh_g > p._claim_budget_h + 0.001:
+			_send_correction(p, v, now)
 		return # #141: a pose from before the respawn is not movement
 	if sent_ms > 0 and sent_ms <= p._claim_sent_ms:
 		# A stamp far behind is not a delayed packet but a restarted timeline (a clock jump, a
@@ -339,6 +345,10 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 		else:
 			if OS.has_environment("GSP_BUCKET_TRACE"):
 				print("[drop] reason=stale peer=%d sent=%d stored=%d" % [p.peer_id, sent_ms, p._claim_sent_ms])
+			pump_budget(p, now)
+			var dh_s := Vector2(v.x - p.position.x, v.z - p.position.z).length()
+			if dh_s > p._claim_budget_h + 0.001:
+				_send_correction(p, v, now)
 			return
 	pump_budget(p, now)
 	var d := v - p.position
@@ -369,6 +379,13 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	p._net_pos_ms = now
 	if sent_ms > 0:
 		p._claim_sent_ms = sent_ms
+	_send_correction(p, v, now)
+
+
+## Send the server's copy back, rate limited and quiet while the client is closing the gap. Both a
+## refused claim and a dropped one (grace, stale stamp) come through here, so no client can walk out of
+## step in silence whatever the reason was (#141).
+static func _send_correction(p: Player, v: Vector3, now: int) -> void:
 	var dist := p.position.distance_to(v)
 	var closing := dist < p._claim_dist - 0.01
 	p._claim_dist = dist
@@ -385,7 +402,7 @@ static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 		p._corr_ms = now
 		# Logflood (#457, zoals #460 voor loadouts): de eerste correctie direct, daarna hooguit één
 		# samenvattingsregel per peer per 30 s; de teller telt alles.
-		var line := CorrectionLog.note(p.peer_id, p.position.distance_to(v), now)
+		var line := CorrectionLog.note(p.peer_id, dist, now)
 		if line != "":
 			print(line)
 		Game.correct_position.rpc_id(p.peer_id, p.peer_id, p.position)
