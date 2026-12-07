@@ -56,6 +56,8 @@ static func clear_peer_hp(game: GameState, peer_id: int) -> void:
 	game.pending_names.erase(peer_id)
 	game.pending_teams.erase(peer_id)
 	game.streak_progress.erase(peer_id)
+	game.style_progress.erase(peer_id)
+	game.kill_progress.erase(peer_id)
 	game.streak_charges.erase(peer_id)
 	game.streak_earned.erase(peer_id)
 	game.streak_choices.erase(peer_id) # #387: its pick goes with it

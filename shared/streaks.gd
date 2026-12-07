@@ -221,11 +221,15 @@ static func clear_radar(g: GameState) -> void:
 ## banked last round is still usable after intermission. Clients hear it via sync_streak.
 static func clear_round_streaks(g: GameState) -> void:
 	var humans := {}
-	for src in [g.streak_progress, g.streak_charges, g.streak_earned]:
+	for src in [g.streak_progress, g.style_progress, g.kill_progress, g.streak_charges, g.streak_earned]:
 		for id in src:
 			if int(id) > 0:
 				humans[int(id)] = true
 	g.streak_progress.clear()
+	# #494: a new round starts from zero, exactly like streak_progress. Without these a style round
+	# inherited the style (and the #151 kill count) of the round before it.
+	g.style_progress.clear()
+	g.kill_progress.clear()
 	g.streak_charges.clear()
 	g.streak_earned.clear()
 	var me := g.multiplayer.get_unique_id() if g.is_networked() else 1

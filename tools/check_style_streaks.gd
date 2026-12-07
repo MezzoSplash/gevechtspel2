@@ -65,5 +65,17 @@ func _ready() -> void:
 	Streaks.bump_style(Game, -7, 400)
 	_ok(_radar(-7), "a bot banks its UAV on style too")
 
+	# 6. A new round clears the style counter and the #151 kill count (the bug this check was missing).
+	_reset(Game.MODE_STYLE_FFA)
+	Streaks.bump_style(Game, 7, 1500)
+	for _i in 5:
+		Streaks.bump_streak(Game, 7, 8) # kills bank nothing here, but #151 counts them
+	_ok(int(Game.streak_charges.get(7, 0)) > 0, "before the round flip 1500 style banked something")
+	Streaks.clear_round_streaks(Game)
+	_ok(int(Game.style_progress.get(7, 0)) == 0, "a new round clears the style counter (%d)" % int(Game.style_progress.get(7, 0)))
+	_ok(int(Game.kill_progress.get(7, 0)) == 0, "and the #151 kill count (%d)" % int(Game.kill_progress.get(7, 0)))
+	Streaks.bump_style(Game, 7, 1)
+	_ok(not _radar(7), "one style point in the new round banks nothing (%d)" % int(Game.streak_charges.get(7, 0)))
+
 	print("STYLE STREAK CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
