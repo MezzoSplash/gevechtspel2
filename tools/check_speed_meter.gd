@@ -70,8 +70,19 @@ func _check_hud() -> void:
 	_ok(m != null and m == hud.speed_meter, "the meter is the centred Speed node (#483)")
 	if m == null:
 		return
-	var hp_row := hud.get_node("Bottom/HpRow") as Control
-	_ok(m.get_index() == hp_row.get_index() - 1, "it sits right above the HP row")
+	# #483: de meter hangt niet meer in de Bottom-stack; hij staat vast in het midden onderaan,
+	# boven de HP-balk.
+	var bar := hud.get_node("HpCorner/HpWrap") as Control
+	hud.size = Vector2(1280, 720)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# Zelfde onderlijn als de HP-balk, maar ernaast: geen overlap.
+	_ok(absf(m.get_global_rect().end.y - bar.get_global_rect().end.y) <= 2.0,
+		"it shares the bottom line with the HP bar (%s / %s)" % [m.get_global_rect(), bar.get_global_rect()])
+	_ok(not m.get_global_rect().intersects(bar.get_global_rect()),
+		"it does not overlap the HP bar (%s / %s)" % [m.get_global_rect(), bar.get_global_rect()])
+	_ok(absf(m.get_global_rect().get_center().x - hud.size.x * 0.5) <= 2.0,
+		"it is centred (%s)" % m.get_global_rect())
 	hud._player = null
 	await get_tree().process_frame
 	_ok(not m.visible, "hidden without a local pawn")
