@@ -77,14 +77,8 @@ func _ready() -> void:
 		await get_tree().create_timer(0.05).timeout
 		if not Game.play_locked() and not me.is_dead:
 			break
-	var quiet_pos := me.position
-	var quiet_from := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - quiet_from < 1000:
-		await get_tree().create_timer(0.05).timeout
-		if me.is_dead or me.position.distance_to(quiet_pos) > 20.0:
-			quiet_from = Time.get_ticks_msec() # a respawn: the quiet second starts over
-			quiet_pos = me.position
 	_ok(not me.is_dead and not Game.play_locked(), "the round is running before the phases start")
+	await _settle(me, "before phase 1")
 
 	# #141: the server counts accepted metres per peer for its whole session, so the flood gets its own
 	# pass (GSP_CLAIM_FLOOD_ONLY): then that peer's total IS the flood, and net_claim.sh can hold it
@@ -110,6 +104,7 @@ func _ready() -> void:
 	await get_tree().create_timer(2.0).timeout
 	_ok(me.corrections - c0 == 0, "two idle seconds cost no correction (%d)" % (me.corrections - c0))
 	_ok(not me.is_dead, "no respawn during phase 1")
+	await _settle(me, "before phase 2")
 
 	# Phase 2: one claim the pawn could not have reached, then normal movement for two seconds.
 	var home := me.position
@@ -122,6 +117,7 @@ func _ready() -> void:
 	_ok(got == 1, "one 40 m claim gives exactly one correction (%d)" % got)
 	_ok(cuts == 0, "and it glides, it does not cut (%d cuts)" % cuts)
 	_ok(not me.is_dead, "no respawn during phase 2")
+	await _settle(me, "before phase 3")
 	_ok(me.position.distance_to(home) < 25.0,
 		"the body ends up near the server's copy (%.1f m)" % me.position.distance_to(home))
 
@@ -179,3 +175,28 @@ func _cheat(me: Player) -> void:
 	var secs := float(Time.get_ticks_msec() - t0) / 1000.0
 	await get_tree().create_timer(1.0).timeout
 	print("CHEAT secs=%.2f cap=%.2f claimed=520.0 peer=%d" % [secs, cap, me.peer_id])
+
+
+## #141: a phase may only start from a pawn the server agrees with — on the floor, not falling, and
+## within half a metre of the server's copy — held for half a second. A claim made while the pawn is
+## still dropping off the Quay spawn earns an extra correction, which then reads as a broken rule.
+func _settle(me: Player, tag: String) -> void:
+	var still := 0
+	for _i in 600:
+		await get_tree().create_timer(0.05).timeout
+		if me.is_dead:
+			still = 0
+			continue
+		# The client has no continuous server copy: `_net_target` is the target of the LAST correction and
+		# goes stale the moment the pawn walks away from it. So accept either "within half a metre of that
+		# target" (right after a correction) or "no correction for a second while standing still", which
+		# is the same statement once the glide has finished.
+		var since_corr := Time.get_ticks_msec() - me._corr_last_ms
+		var at_copy := me.position.distance_to(me._net_target) < 0.5 or since_corr > 1000
+		if me.is_on_floor() and absf(me.velocity.y) < 0.15 and at_copy:
+			still += 1
+			if still >= 10: # 0.5 s of all three at once
+				return
+		else:
+			still = 0
+	_ok(false, "%s: the pawn never settled (floor=%s vy=%.2f d=%.1f m)" % [tag, me.is_on_floor(), me.velocity.y, me.position.distance_to(me._net_target)])
