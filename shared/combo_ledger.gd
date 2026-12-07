@@ -39,6 +39,9 @@ static func award_style(game: Node, kill_info: Dictionary, tricks_in: Array[Stri
 		bt["vbot"] = victim_is_bot # #149: player kills outrank bot kills at the same payout
 		bt["kbot"] = killer_is_bot # #358: a human's kill outranks a bot's at the same payout
 		game.best_trick = bt
+	# #494: in a style mode the style just earned also feeds the streak counter.
+	if game.is_style_mode():
+		game._bump_style(k, pts)
 	var packed := Style.pack(tricks)
 	game._apply_trick(k, int(kill_info.v), packed, pts, mult, total, game._trick_seq, is_best)
 	if game.is_networked():
@@ -56,7 +59,10 @@ static func move(game: Node, peer_id: int, move_id: StringName) -> void:
 		return
 	# #151: style modes pay more per move the longer you stay alive and keep killing (streak resets on death).
 	if game.is_style_mode():
-		c["kf"] = Combo.streak_factor(int(game.streak_progress.get(peer_id, 0)))
+		# #494: in a style mode the factor reads its own kill counter (the streak counter counts style
+		# there); everywhere else it reads streak_progress exactly as before, so TDM is unchanged.
+		var kp := int(game.kill_progress.get(peer_id, 0)) if game.is_style_mode() else int(game.streak_progress.get(peer_id, 0))
+		c["kf"] = Combo.streak_factor(kp)
 	game._combos[peer_id] = c
 	send(game, peer_id, c, "build", 0)
 

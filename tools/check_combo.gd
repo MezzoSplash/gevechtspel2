@@ -51,6 +51,7 @@ func _ready() -> void:
 	events.clear()
 	s0 = _style()
 	Game.streak_progress.erase(1) # #151: baseline without the killstreak factor
+	Game.kill_progress.erase(1) # #494: the factor's own kill counter in a style mode
 	Game.combo_move(1, Combo.WALLRUN)
 	Game.combo_move(1, Combo.WALLJUMP)
 	_ok(_style() == s0, "moves alone bank nothing")
