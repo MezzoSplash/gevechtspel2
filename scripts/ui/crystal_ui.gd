@@ -113,30 +113,16 @@ static func stagger(buttons: Array, widths: Array, centred := false) -> void:
 		b.custom_minimum_size.x = widths[mini(i, widths.size() - 1)]
 
 
-## #484: one back button everywhere. Dark shard, `‹  BACK`, 160x44, #E7EDF5 — never the white
-## primary style, which made Back look like the main action on Settings.
+## #484: one back button everywhere. It wears the ordinary dark crystal shard of the menu buttons
+## (the same shape and seam as Change class and Settings), with only the text, the 160x44 size and the
+## #E7EDF5 colour pinned — never the white PrimaryButton, which made Back look like the main action.
+## Focus is the menu's own, so keyboard and controller users see it the way they see every other button.
 static func back_button(b: Button) -> void:
-	b.theme_type_variation = &""
+	b.theme_type_variation = &"MenuButtonBig"
 	b.text = "‹  BACK"
 	b.custom_minimum_size = Vector2(160, 44)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.065, 0.085, 0.92)
-	sb.border_color = Color(0.62, 0.68, 0.76, 0.35)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 14.0
-	var hover: StyleBoxFlat = sb.duplicate()
-	hover.bg_color = Color(0.10, 0.115, 0.14, 0.95)
-	var pressed: StyleBoxFlat = sb.duplicate()
-	pressed.bg_color = Color(0.02, 0.025, 0.035, 0.95)
-	for pair in [["normal", sb], ["hover", hover], ["pressed", pressed], ["focus", hover], ["disabled", sb]]:
-		b.add_theme_stylebox_override(String(pair[0]), pair[1])
 	b.add_theme_color_override("font_color", Color("#E7EDF5"))
-	b.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
-	b.add_theme_color_override("font_pressed_color", Color("#E7EDF5"))
-	b.add_theme_color_override("font_focus_color", Color("#FFFFFF"))
 
 
 static func bold_font() -> FontVariation:

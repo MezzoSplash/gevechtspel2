@@ -10,6 +10,11 @@ func _ready() -> void:
 	var menu = main.get_node("CanvasLayer/Menu")
 	menu.show_screen("settings")
 	await get_tree().create_timer(0.6).timeout
+	if OS.get_environment("SHOT_FOCUS") == "1":
+		# The way a keyboard or a controller gets there.
+		var back := menu.get_node("Center/Settings/BackButton") as Button
+		back.grab_focus()
+		await get_tree().create_timer(0.3).timeout
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(String(OS.get_environment("SHOT_OUT")))
