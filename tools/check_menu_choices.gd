@@ -18,6 +18,13 @@ func _ready() -> void:
 	get_tree().quit(0 if fails == 0 else 1)
 
 
+func _collect_buttons(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Button and (c as Button).visible:
+			out.append(c)
+		_collect_buttons(c, out)
+
+
 ## The real menu on main.tscn: the rows the match flow reads, plus the clicks that set them.
 func _check_behaviour() -> void:
 	print("-- behaviour")
@@ -27,11 +34,12 @@ func _check_behaviour() -> void:
 	var menu = main.get_node("CanvasLayer/Menu")
 	# Playtest: the small captions on the home buttons ran into the titles, and the first-start
 	# tutorial offer lay over the buttons. No captions; the offer stays clear of every button.
+	# #485: de Loadout-knoppen zitten in een rij, dus tel alle knoppen onder Home (niet alleen de
+	# directe kinderen): vier hoofdkeuzes plus Classes, Killstreaks, Trials en Tutorial.
 	var home_buttons: Array = []
-	for b in menu.get_node("Center/Home").get_children():
-		if b is Button and b.visible:
-			home_buttons.append(b)
-	_ok(home_buttons.size() >= 6 and home_buttons.all(func(b): return b.get_node_or_null("Hint") == null), "home buttons carry no small caption")
+	_collect_buttons(menu.get_node("Center/Home"), home_buttons)
+	_ok(home_buttons.size() >= 8 and home_buttons.all(func(b): return b.get_node_or_null("Hint") == null),
+		"home buttons carry no small caption (%d knoppen)" % home_buttons.size())
 	var offer := menu.get_node_or_null("TutorialOffer") as Control
 	if offer and offer.visible:
 		var clear := true
