@@ -498,12 +498,11 @@ static func version_text() -> String:
 	return "" if v.is_empty() else "v" + v
 
 
-## "v0.6.0 · protocol 0.5.20": what this binary is and what it speaks (#356). The build is the
-## release; the protocol only moves when an older peer can no longer play. Shown top-right.
+## "v0.6.0" on the menu (#481): the protocol number was on the same line at 0.45 alpha, which put a
+## 1.5:1 build stamp in the corner of a screen a player looks at. The protocol still appears where a
+## host or a join actually needs it — the lobby notice, the join refusal, the server query (#356).
 static func version_line() -> String:
-	var b := version_text()
-	var proto := "protocol " + Game.NET_VERSION
-	return proto if b.is_empty() else "%s · %s" % [b, proto]
+	return version_text()
 
 
 func set_status(t: String) -> void:
