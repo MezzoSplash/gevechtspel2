@@ -118,7 +118,7 @@ func _ready() -> void:
 	var home := me.position
 	var c1 := me.corrections
 	var h1 := me.hard_corrections
-	var dir := _safe_dir(me, home, 40.0, "phase 2")
+	var dir := ANCHOR_DIR
 	me.position = home + dir * 40.0
 	await _walk(me, 2.0)
 	var got := me.corrections - c1
@@ -133,7 +133,7 @@ func _ready() -> void:
 	# Phase 3: two claims inside a second. The repeat rule cuts the second one.
 	var c2 := me.corrections
 	var h2 := me.hard_corrections
-	var dir3 := _safe_dir(me, me.position, 40.0, "phase 3")
+	var dir3 := ANCHOR_DIR
 	me.position = me.position + dir3 * 40.0
 	await get_tree().create_timer(0.35).timeout
 	me.position = me.position + dir3 * 40.0
