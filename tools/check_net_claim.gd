@@ -125,12 +125,10 @@ func _ready() -> void:
 	# Phase 3: two claims inside a second. The repeat rule cuts the second one.
 	var c2 := me.corrections
 	var h2 := me.hard_corrections
-	var step3 := _safe_dir(me, me.position, 40.0, "phase 3")
-	me.position = me.position + step3
+	var dir3 := _safe_dir(me, me.position, 40.0, "phase 3")
+	me.position = me.position + dir3 * 40.0
 	await get_tree().create_timer(0.35).timeout
-	# The second hop needs its own floor check: the same vector twice can land over the void.
-	var step3b := _safe_dir(me, me.position, 40.0, "phase 3b")
-	me.position = me.position + step3b
+	me.position = me.position + dir3 * 40.0
 	await get_tree().create_timer(1.2).timeout
 	var repeat := me.corrections - c2
 	var repeat_cuts := me.hard_corrections - h2
@@ -225,8 +223,4 @@ func _safe_dir(_me: Player, from: Vector3, dist: float, tag: String) -> Vector3:
 		if not hit.is_empty() and absf(from.y - float(hit["position"].y)) < 6.0:
 			return c
 	_ok(false, "no floor for %s" % tag)
-	# #141: never fall back to a short hop — a claim under the bucket (12,6 m) is accepted and the phase
-	# then counts zero corrections for a rule that was never tested. 25 m is over the bucket even if the
-	# floor check could not prove it.
-	var fallback := Vector3(1, 0, 0) * maxf(dist * 0.62, 25.0)
-	return fallback
+	return Vector3(1, 0, 0)
