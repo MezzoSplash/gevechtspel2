@@ -61,10 +61,6 @@ client=$(sed -n 's/^CORRECTIONS total=\([0-9]*\).*/\1/p' "$OUT" | tail -1)
 # `count=K` for a summary (window rollover or the flush at leave). Sum those.
 server=$(grep " correction peer=" "$LOG" | sed -n 's/.*first=1.*/1/p; s/.*count=\([0-9]*\).*/\1/p' | awk '{s+=$1} END{print s+0}')
 echo "corrections: client=$client server=$server"
-# #141: de flood-fase print `FLOOD secs= cap=` en de server logt `claim_accepted peer=N metres=X` bij
-# leave. Die X is het totaal van de HELE sessie van die peer, niet van de flood, dus hij wordt hier nog
-# niet tegen de flood-grens gelegd: daarvoor moet de check met GSP_CLAIM_FLOOD_ONLY als eigen sessie
-# draaien. De teller en de regel staan er; de tweede doorgang is de volgende stap.
 # Flood, second pass: its own connection, so the peer's accepted metres are the flood and nothing else.
 FLOOD_OUT="$(mktemp)"
 GSP_CLAIM_FLOOD_ONLY=1 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$FLOOD_OUT" 2>&1
@@ -75,13 +71,20 @@ if [[ -n "$fl" ]]; then
 	line=$(grep "claim_accepted peer=$fpeer " "$LOG" | tail -1)
 	mh=$(sed -n 's/.* h=\([0-9.]*\).*/\1/p' <<< "$line")
 	mv=$(sed -n 's/.* v=\([0-9.]*\).*/\1/p' <<< "$line")
+	# #141: the bound uses the SERVER's window and cap from the claim_accepted line (first to last accepted
+	# claim, server clock), not the client's loop time: claims still in flight land after the client stops.
+	ssecs=$(sed -n 's/.* secs=\([0-9.]*\).*/\1/p' <<< "$line")
+	scap=$(sed -n 's/.* cap=\([0-9.]*\).*/\1/p' <<< "$line")
+	if [[ -z "$ssecs" || -z "$scap" ]]; then
+		echo "FAIL the server's claim_accepted line has no secs/cap for the flood peer"; rc=1
+	fi
+	fsecs="${ssecs:-0}"; fcap="${scap:-0}"
 	# Horizontaal en verticaal hebben hun eigen cap en dus hun eigen grens: op Quay valt een pawn
 	# legitiem 20-40 m, en dat mag niet als "lek" in de horizontale grens meetellen.
-	# The window starts at the FIRST accepted claim, so that claim may spend a bucket that filled before
-	# the window opened: one claim's worth (cap x NET_CLAIM_MAX_DT... a 50 ms tick) is part of the bound.
-	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5 + c*0.05}')
+	# Exact token-bucket invariant: one full bucket (cap x NET_CLAIM_MAX_DT) plus cap x window. No margin.
+	bound_h=$(awk -v c="$fcap" -v t="$fsecs" 'BEGIN{printf "%.1f", c*t + c*0.5}')
 	bound_v=$(awk -v v="${NET_CLAIM_V_CAP:-45}" -v t="$fsecs" 'BEGIN{printf "%.1f", v*t + v*0.5}')
-	echo "flood: accepted h=${mh:-?} m (bound $bound_h), v=${mv:-?} m (bound $bound_v)"
+	echo "flood: accepted h=${mh:-?} m (bound $bound_h), v=${mv:-?} m (bound $bound_v), server window ${fsecs}s cap ${fcap}"
 	if [[ -z "$mh" || -z "$mv" ]]; then
 		echo "FAIL the server logged no accepted metres for the flood peer"; rc=1
 	else
