@@ -46,17 +46,20 @@ func _ready() -> void:
 	_ok(got.is_equal_approx(want), "the label is #E7EDF5 (%s)" % got.to_html(false))
 	_ok(got.a >= 0.999, "and fully opaque (alpha %.2f)" % got.a)
 
-	# 3. Contrast against the backdrop the label is drawn on. The menu dims the world by 25 %, so the
-	#    worst case is a black world: 0.03/0.04/0.05 at 25 % over black.
-	var dim := (menu.get_node("Dim") as ColorRect).color
-	var back := Color(dim.r * dim.a, dim.g * dim.a, dim.b * dim.a)
-	var ratio := _contrast(got, back)
-	_ok(ratio >= 4.5, "contrast against the dimmed backdrop is %.1f:1 (min 4.5)" % ratio)
-	#    And against a bright sky, where the old 45 % white also failed: the dim alone is not enough.
-	var sky := Color(0.55, 0.62, 0.72) # a mid sky pixel of the menu backdrop
-	var over_sky := sky.lerp(Color.BLACK, 0.0).lerp(back, 0.25)
-	var ratio_sky := _contrast(got, over_sky)
-	print("    [info] contrast over a mid sky: %.1f:1" % ratio_sky)
+	# 3. Worst case (#481): the version pill over pure white, then the text on it. The pill is drawn as
+	#    StyleBoxFlat (the label's `normal`), fixed colour x alpha, so this is measured, not guessed.
+	var pill := label.get_theme_stylebox("normal") as StyleBoxFlat
+	if pill == null:
+		_ok(false, "the label has a StyleBoxFlat pill")
+		return
+	var pbg: Color = pill.bg_color
+	var over_white := Color(
+		pbg.r * pbg.a + 1.0 * (1.0 - pbg.a),
+		pbg.g * pbg.a + 1.0 * (1.0 - pbg.a),
+		pbg.b * pbg.a + 1.0 * (1.0 - pbg.a))
+	var ratio := _contrast(got, over_white)
+	_ok(ratio >= 4.5, "worst case: #E7EDF5 on the pill over white is %.1f:1 (min 4.5)" % ratio)
+	print("    [info] pill bg %s at alpha %s" % [pbg.to_html(false), "%.2f" % pbg.a])
 
 	main.queue_free()
 	await get_tree().process_frame

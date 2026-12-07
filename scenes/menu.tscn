@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/settings_panel.tscn" id="2_settings"]
@@ -12,6 +12,17 @@ colors = PackedColorArray(0.02, 0.025, 0.035, 0.94, 0.02, 0.025, 0.035, 0.6, 0.0
 gradient = SubResource("Gradient_shade")
 width = 256
 height = 8
+
+[sub_resource type="StyleBoxFlat" id="VersionPill"]
+bg_color = Color(0.03, 0.04, 0.05, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
 
 [node name="Menu" type="Control"]
 process_mode = 3
@@ -372,13 +383,14 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -240.0
-offset_top = 14.0
-offset_right = -18.0
-offset_bottom = 38.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = 40.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.905882, 0.929412, 0.960784, 1)
 theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("VersionPill")
 horizontal_alignment = 2
 
 [node name="Footer" type="Label" parent="."]
