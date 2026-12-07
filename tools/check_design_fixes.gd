@@ -16,9 +16,10 @@ func _ok(cond: bool, what: String) -> void:
 
 func _ready() -> void:
 	_perf_default()
+	# One frame first: in _ready() the root is still setting up children, so add_child() fails, and
+	# add_child.call_deferred() leaves a lambda that outlives quit() ("Lambda capture was freed").
+	await get_tree().process_frame
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	# add_child directly, not call_deferred: the deferred lambda outlives quit() and the suite reports
-	# "Lambda capture at index 0 was freed" as a failure.
 	get_tree().root.add_child(main)
 	await get_tree().create_timer(1.2).timeout
 	var menu = main.get_node("CanvasLayer/Menu")
