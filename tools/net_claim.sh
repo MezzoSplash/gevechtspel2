@@ -23,9 +23,7 @@ LOG="$(mktemp "${TMPDIR:-/tmp}/net_claim_server.XXXXXX.log")"
 : > "$LOG"
 SRV=""
 for _try in 1 2 3 4 5; do
-	# GSP_CLAIM_TEST=1 zet de testhook aan waarmee de check de pawn op een vaste plek zet (#141); in een
-	# normale build bestaat de hook wel maar doet hij niets.
-	GSP_CLAIM_TEST=1 timeout 900 "$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
+	timeout 900 "$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
 	SRV=$!
 	for _i in $(seq 1 60); do
 		grep -q "Server started on port" "$LOG" && break

@@ -70,16 +70,9 @@ func _ready() -> void:
 		print("NET CLAIM CHECK FAILED (no pawn)")
 		get_tree().quit(1)
 		return
-	if OS.has_environment("GSP_CLAIM_SCAN"):
-		_scan_line(me)
-		get_tree().quit(0)
-		return
 	_sample(me) # fire and forget: fills _pos_trace for a failure report
 	# #141: wait for the round itself. A round-start respawn in the middle of a phase used to be
 	# measured as movement (the 66 m cheat-clock report): the pawn must be alive and playing.
-	# #141: one fixed anchor on Quay with 80 m of flat floor in one direction (found by GSP_CLAIM_SCAN,
-	# verified here): the phases teleport the pawn there server-side, so they are deterministic.
-	await _place(me, ANCHOR)
 	# #141: wait for the SERVER's own "Round started!" (a reliable RPC), not for a client flag: on a
 	# starved client the freeze flag drops before the server has started the round, and phase 1 then ran
 	# during "Get ready" and counted the round-start correction as an idle one.
@@ -95,7 +88,6 @@ func _ready() -> void:
 	_ok(me.corrections == quiet_from_c,
 		"one quiet second after the round start (%d corrections)" % (me.corrections - quiet_from_c))
 	_ok(not me.is_dead and not Game.play_locked(), "the round is running before the phases start")
-	await _place(me, ANCHOR)
 	await _settle(me, "before phase 1")
 
 	# #141: the server counts accepted metres per peer for its whole session, so the flood gets its own
@@ -128,8 +120,7 @@ func _ready() -> void:
 	var home := me.position
 	var c1 := me.corrections
 	var h1 := me.hard_corrections
-	var dir := ANCHOR_DIR
-	me.position = home + dir * 40.0
+	me.position = home + _safe_dir(me, home, 40.0, "phase 2")
 	# Standing still is the "normal two seconds": walking from here took the body off the platform, and
 	# the phases after it then ran from a pawn that had fallen and respawned elsewhere.
 	await get_tree().create_timer(2.0).timeout
@@ -145,11 +136,10 @@ func _ready() -> void:
 	# Phase 3: two claims inside a second. The repeat rule cuts the second one.
 	var c2 := me.corrections
 	var h2 := me.hard_corrections
-	var dir3 := ANCHOR_DIR
-	# The same impossible point twice, measured from the anchor: that is the repeat the rule must refuse.
-	# A second claim at anchor + 80 m would still be a 40 m jump from where the body ended up; a claim
-	# back to the anchor would be a 0 m claim that the server accepts and that tests nothing.
-	var cheat_at := ANCHOR + dir3 * 40.0
+	# The same impossible point twice: that is the repeat the rule must refuse. Going back to the copy
+	# would be a 0 m claim the server accepts, and +80 m would be a 40 m jump from wherever the body
+	# ended up — neither tests the repeat.
+	var cheat_at: Vector3 = me.position + _safe_dir(me, me.position, 40.0, "phase 3")
 	me.position = cheat_at
 	# 0,65 s: still inside the same second, but past NET_CORRECTION_QUIET_MS (600 ms). At 0,35 s the
 	# server's own quiet window suppressed the second correction, so the phase counted one instead of two.
@@ -244,61 +234,13 @@ func _safe_dir(_me: Player, from: Vector3, dist: float, tag: String) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = _me.get_world_3d().direct_space_state
 	for c in cands:
 		var target: Vector3 = from + c * dist
-		var q := PhysicsRayQueryParameters3D.create(target + Vector3(0.0, 3.0, 0.0), target + Vector3(0.0, -3.0, 0.0))
+		var q := PhysicsRayQueryParameters3D.create(target + Vector3(0.0, 3.0, 0.0), target + Vector3(0.0, -25.0, 0.0))
 		var hit: Dictionary = space.intersect_ray(q)
-		if not hit.is_empty() and absf(from.y - float(hit["position"].y)) < 6.0:
-			return c
+		# Any floor under the target counts, even 20 m lower: a pawn that lands in a pit still stands on
+		# something. Only a target over the void (no hit at all) is refused.
+		if not hit.is_empty() and float(hit["position"].y) > from.y - 20.0:
+			return c * dist # the offset itself: a unit vector would be a 1 m claim the server accepts
 	_ok(false, "no floor for %s" % tag)
-	return Vector3(1, 0, 0)
-
-
-## One-off: find a straight line on this map with 2 x 40 m of floor, for a fixed claim anchor.
-const ANCHOR := Vector3(-8.0, 0.0, -56.0) # Quay: 80 m flat floor along +Z (GSP_CLAIM_SCAN)
-const ANCHOR_DIR := Vector3(0.0, 0.0, 1.0)
-
-
-## Move the body to the anchor through the server-side test hook, then settle on it.
-func _place(me: Player, pos: Vector3) -> void:
-	if Game.is_networked():
-		rpc_id(1, "test_place_player", pos)
-		await get_tree().create_timer(0.4).timeout
-	await _settle(me, "at the anchor")
-
-
-func _scan_line(me: Player) -> void:
-	var space: PhysicsDirectSpaceState3D = me.get_world_3d().direct_space_state
-	var dirs := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
-	var best := {}
-	for x in range(-56, 57, 8):
-		for z in range(-56, 57, 8):
-			for dy in [0.0, 2.0, 4.0]:
-				var from := Vector3(float(x), me.position.y + dy, float(z))
-				var q0 := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, 2.0, 0.0), from + Vector3(0.0, -40.0, 0.0))
-				var floor_hit: Dictionary = space.intersect_ray(q0)
-				if floor_hit.is_empty():
-					continue
-				var base: Vector3 = floor_hit["position"]
-				for d in dirs:
-					var ok := 0
-					var side := Vector3(-d.z, 0.0, d.x) # sideways across the line
-					for step in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]:
-						var good := true
-						# A corridor, not a line: the body drifts sideways while it glides, and a pawn that
-						# slides off the line falls into whatever is next to it.
-						for off in [-3.0, 0.0, 3.0]:
-							var t: Vector3 = base + d * step + side * off
-							var q := PhysicsRayQueryParameters3D.create(t + Vector3(0.0, 6.0, 0.0), t + Vector3(0.0, -40.0, 0.0))
-							var h: Dictionary = space.intersect_ray(q)
-							if h.is_empty() or absf(float(h["position"].y) - base.y) > 2.5:
-								good = false
-								break
-						if not good:
-							break
-						ok += 1
-					if ok >= 8 and (best.is_empty() or ok > int(best["ok"])):
-						best = {"ok": ok, "from": base, "dir": d}
-	if best.is_empty():
-		print("QUAY LINE: none")
-		return
-	print("QUAY LINE: from=(%.1f, %.1f, %.1f) dir=(%.0f, 0, %.0f) steps=%d" % [
-		best["from"].x, best["from"].y, best["from"].z, best["dir"].x, best["dir"].z, best["ok"]])
+	# Never fall back to a short hop: a claim under the bucket is accepted, so the phase would count
+	# zero corrections for a rule it never tested.
+	return Vector3(1, 0, 0) * maxf(dist, 25.0)

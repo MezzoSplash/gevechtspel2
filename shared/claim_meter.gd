@@ -22,6 +22,8 @@ static func note(peer: int, h: float, v: float, now_ms: int, cap: float) -> void
 	# Only a claim that moved something counts: after the flood the client stands still and keeps
 	# claiming 0 m, which would stretch the server window and loosen the bound.
 	if maxf(h, 0.0) + maxf(v, 0.0) > 0.005:
+		if int(e["n"]) == 0:
+			e["t0"] = now_ms # the window starts at the first claim that actually moved
 		e["t1"] = now_ms
 		e["n"] = int(e["n"]) + 1
 	e["cap"] = maxf(float(e["cap"]), cap)

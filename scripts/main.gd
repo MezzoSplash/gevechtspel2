@@ -930,30 +930,6 @@ func _on_peer_disconnected(id: int) -> void:
 		print(corr_line)
 
 
-## Test only: place a peer's pawn at a fixed spot for the deterministic claim check (#141). Inert in
-## any normal build — it requires GSP_CLAIM_TEST on the SERVER, and it never runs on a client.
-@rpc("any_peer", "call_remote", "reliable")
-func test_place_player(pos: Vector3) -> void:
-	if not multiplayer.is_server():
-		return
-	if not OS.has_environment("GSP_CLAIM_TEST"):
-		return
-	var id := multiplayer.get_remote_sender_id()
-	var p := Game.player_for_peer(id)
-	if p == null:
-		return
-	if p.is_dead:
-		# A body that fell off the platform is dead; the check still wants the anchor. Put it back alive
-		# rather than leaving the next phase to start from wherever it fell.
-		p.is_dead = false
-		p.velocity = Vector3.ZERO
-	p.position = pos
-	p.velocity = Vector3.ZERO
-	p._claim_grace_until = Time.get_ticks_msec() + 300
-	p._claim_sent_ms = 0
-	Game.correct_position.rpc_id(id, id, pos)
-
-
 func _spawn_player(peer_id: int, team: int = -1) -> void:
 	print("SERVER: _spawn_player called for peer %d" % peer_id)
 	if players_root.get_node_or_null(str(peer_id)):
