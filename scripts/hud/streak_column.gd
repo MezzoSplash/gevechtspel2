@@ -218,7 +218,9 @@ func refresh() -> void:
 
 func _refresh_extras() -> void:
 	if label:
-		label.text = "KILLSTREAKS" # #484: the menu and the streak screen already say this
+		# #484 says KILLSTREAKS; #494 says the column counts style points in a style mode, and there the
+		# caption follows the currency (the menu calls it SCORESTREAKS too).
+		label.text = "SCORESTREAKS" if style_mode else "KILLSTREAKS"
 	if pips:
 		for i in pips.get_child_count():
 			var sb := (pips.get_child(i) as Panel).get_theme_stylebox("panel") as CrystalStyle
