@@ -136,9 +136,15 @@ func _ready() -> void:
 	var c2 := me.corrections
 	var h2 := me.hard_corrections
 	var dir3 := ANCHOR_DIR
-	me.position = me.position + dir3 * 40.0
-	await get_tree().create_timer(0.35).timeout
-	me.position = me.position + dir3 * 40.0
+	# The same impossible point twice, measured from the anchor: that is the repeat the rule must refuse.
+	# A second claim at anchor + 80 m would still be a 40 m jump from where the body ended up; a claim
+	# back to the anchor would be a 0 m claim that the server accepts and that tests nothing.
+	var cheat_at := ANCHOR + dir3 * 40.0
+	me.position = cheat_at
+	# 0,65 s: still inside the same second, but past NET_CORRECTION_QUIET_MS (600 ms). At 0,35 s the
+	# server's own quiet window suppressed the second correction, so the phase counted one instead of two.
+	await get_tree().create_timer(0.65).timeout
+	me.position = cheat_at
 	await get_tree().create_timer(1.2).timeout
 	var repeat := me.corrections - c2
 	var repeat_cuts := me.hard_corrections - h2
