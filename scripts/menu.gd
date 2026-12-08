@@ -103,10 +103,13 @@ func _offer_tutorial() -> void:
 	start.pressed.connect(func() -> void:
 		Tutorial.mark_seen()
 		panel.visible = false
+		$Center/Home/SoloButton.grab_focus() # #498
 		tutorial_pressed.emit())
 	later.pressed.connect(func() -> void:
 		Tutorial.mark_seen() # niet meer spontaan aanbieden
-		panel.visible = false)
+		panel.visible = false
+		# #498: de focus stond op de nu verborgen knop, dus een controller zat vast op home.
+		$Center/Home/SoloButton.grab_focus())
 	add_child(panel)
 
 
