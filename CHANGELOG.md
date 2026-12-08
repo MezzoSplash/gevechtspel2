@@ -2,6 +2,20 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.6.8** — Een nieuw jasje voor HUD en menu, streaks in de style-modi, en een veiligere server.
+
+De **HUD** is opnieuw ingedeeld. Linksonder staan je HP-balk met het getal ernaast, de gem en je granaten. Rechtsonder staat het wapen dat je vasthoudt, groot met naam en munitie, en je andere wapens als kleine chips. De snelheidsmeter staat vast in het midden onderaan. Alles ligt op één onderlijn en niets stapelt meer op je geweer.
+
+Het **hoofdmenu** heeft vier hoofdkeuzes: Singleplayer, Multiplayer, Settings en Quit. Daaronder staat een Loadout-rij met Classes, Killstreaks, Trials en Tutorial. De map blijft op de achtergrond spelen. De **modi** zijn gegroepeerd per soort: KILLS (TDM, FFA, Gun Game), STYLE (Team, FFA) en GOAL (CTF, Defuse), met een regel eronder die uitlegt wat de modus is. Het hoofdmenu en de moduskeuze werken met controller en pijltjes, van boven naar beneden en binnen elke rij.
+
+In de **style-modi** verdien je je scorestreaks nu met style-punten in plaats van kills. Wie mooi speelt, krijgt zijn UAV of RC-XD. De HUD toont hoeveel punten je nog nodig hebt.
+
+De **server** is strenger geworden. Elke actie die een speler naar de server stuurt wordt gecontroleerd, er is een limiet per IP-adres met afkoelperiode, en joins, vertrekken en weigeringen komen in het serverlog. **Beveiliging:** in 0.6.7 kon de positiecontrole van de server via het posebuffer worden omzeild. Dat lek is dicht. Correcties glijden nu in plaats van te knippen en komen één keer per claim.
+
+Verder: **bots** surfen op alle maps zoals spelers, een host opent zijn poorten zelf via **UPnP**, het eindscherm is rustiger, en een reeks kleine designfixes: de versieregel, de join-uitleg, één donkere Back-knop, KILLSTREAKS overal hetzelfde, de rode naad alleen bij Quit, en de focus na NOT NOW op de tutorialkaart.
+
+**Let op: iedereen moet updaten.** Het protocol gaat van 0.5.24 naar 0.5.25, omdat de streaks in de style-modi anders over de lijn gaan. Een 0.6.7-client wordt geweigerd.
+
 **v0.6.7** — Defuse, een tutorial die je de movement leert, en een eindscherm met je eigen cijfers.
 
 Er is een nieuwe modus: **Defuse**. Twee teams, één bom. De aanvallers pakken de bom op, kiezen een site en planten hem; de verdedigers houden de sites en ontmantelen wat er ligt. De ontploffing is groot genoeg om te voelen, en de tekst in beeld is teruggebracht tot wat je op dat moment moet weten.

@@ -439,6 +439,17 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   ~1620 lines. Checks: 19 checks on hits, deaths, pickups, killcam, speed FX and movement; the movement
   trace (`tools/probe_move_trace`) still matches main byte for byte; `check_death_report -- --net` against
   a local 8-bot server, no script errors on either side. No behaviour or protocol change.
+- v0.6.8 (released): the reskin - HUD corners (#483: HP, gem and grenade bottom-left, the held weapon
+  big with chips bottom-right, speed meter centred), the home screen with four main choices and a
+  Loadout row (#485) and the modes grouped as KILLS / STYLE / GOAL (#480), with explicit focus
+  neighbours checked by real ui_* actions; style modes earn scorestreaks from style points (#494);
+  design-critic fixes (#481, #482, #484, #486, #487, #488) and the NOT NOW focus fix (#498) and
+  FreezeGrade null fix (#499). Server hardening (#457): RPC validation on every any_peer RPC, a
+  per-IP limit with cooldown, join/leave/refusal logging; #141: `push_remote_pose` no longer moves a
+  human's server copy (the position check could be bypassed on 0.6.7), corrections glide instead of
+  snapping and come once per claim. Smarter bots that surf on every map (#150, #270, #404), UPnP port
+  opening for hosts (#425), a calm end screen, and the #317 refactors (weapon, RC-XD, menu).
+  `NET_VERSION` moved to 0.5.25: a 0.6.7 client is refused and everyone must update.
 - v0.6.7 (released): Defuse (#435, #436, #441) - a new mode with a planted bomb, its own rounds and
   a bigger blast; the movement tutorial (#429, #439, #442, #443, #444) as a Trials line with one
   technique per step, real bindings in the prompt, surf ramps left and right, a short Defuse lesson
