@@ -97,6 +97,9 @@ func set_groups(groups: Array, chip_font: int = 16) -> void:
 			b.text = b.text.to_upper()
 		box.add_child(row)
 	# #480: ↑↓ gaat naar dezelfde plek in de volgende/vorige rij; ←/→ blijft binnen de rij.
+	# De bovenste en onderste rij houden hun buitenste buur leeg, zodat de geometrie de weg naar
+	# het veld buiten de groep (naam, kills, team) vindt. Wezen ze naar zichzelf, dan zat een
+	# controller muurvast in de groep (#500 review).
 	for gi in box.get_child_count():
 		var row := box.get_child(gi) as HBoxContainer
 		var chips: Array[Button] = []
@@ -107,8 +110,13 @@ func set_groups(groups: Array, chip_font: int = 16) -> void:
 			var b := chips[k]
 			var up_row := box.get_child(gi - 1) as HBoxContainer if gi > 0 else null
 			var dn_row := box.get_child(gi + 1) as HBoxContainer if gi + 1 < box.get_child_count() else null
-			b.focus_neighbor_top = _chip_neighbor(b, up_row, k)
-			b.focus_neighbor_bottom = _chip_neighbor(b, dn_row, k)
+			if up_row != null:
+				b.focus_neighbor_top = _chip_neighbor(b, up_row, k)
+			if dn_row != null:
+				b.focus_neighbor_bottom = _chip_neighbor(b, dn_row, k)
+			# ←/→ blijft binnen de rij; zonder dit sprong hij van de laatste chip de groep uit.
+			b.focus_neighbor_left = b.get_path_to(chips[maxi(k - 1, 0)])
+			b.focus_neighbor_right = b.get_path_to(chips[mini(k + 1, chips.size() - 1)])
 
 
 ## De chip op plek `k` van `row`, of de laatste als die rij korter is; zichzelf als er geen rij is.

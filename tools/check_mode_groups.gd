@@ -119,3 +119,112 @@ func _measure(menu: Node) -> void:
 	_ok(get_viewport().gui_get_focus_owner() == c, "↓ gaat naar de volgende rij")
 	await _press("ui_up")
 	_ok(get_viewport().gui_get_focus_owner() == b, "↑ gaat terug naar de rij erboven")
+
+	# 6. ←→ loopt elke chip van elke groeprij langs en blijft binnen die rij (#500)
+	for gi in groups.get_child_count():
+		var row := groups.get_child(gi) as HBoxContainer
+		var chips: Array[Button] = []
+		for ch in row.get_children():
+			if ch is Button:
+				chips.append(ch as Button)
+		if chips.size() < 2:
+			continue
+		chips[0].grab_focus()
+		await get_tree().process_frame
+		for k in range(1, chips.size()):
+			await _press("ui_right")
+			_ok(get_viewport().gui_get_focus_owner() == chips[k],
+				"→ in %s gaat naar %s" % [row.name, chips[k].text])
+		await _press("ui_right")
+		_ok(get_viewport().gui_get_focus_owner() == chips[chips.size() - 1],
+			"→ vanaf de laatste chip van %s blijft in de rij" % row.name)
+		await _press("ui_left")
+		_ok(get_viewport().gui_get_focus_owner() == chips[chips.size() - 2],
+			"← gaat terug binnen %s" % row.name)
+
+	# 7. de controller komt de groep weer uit (#500): Play ↑ Name, Name ↓ Play, en onderweg
+	#    komt hij elke rij tegen. Vóór de fix wees de bovenste rij ↑ naar zichzelf en zat hij vast.
+	var solo := menu.get_node("Center/Solo")
+	var play := solo.get_node("PlayButton") as Button
+	var name_edit := solo.get_node("NameRow/NameEdit") as LineEdit
+	var up := await _walk(play, "ui_up", name_edit, 24)
+	_ok(up["reached"], "↑ vanaf Play komt bij Name (eindigde op %s)" % up["last"])
+	var down := await _walk(name_edit, "ui_down", play, 24)
+	_ok(down["reached"], "↓ vanaf Name komt terug bij Play (eindigde op %s)" % down["last"])
+	var seen := {}
+	for n in up["chain"]:
+		seen[n] = true
+	for n in down["chain"]:
+		seen[n] = true
+	for path in ["NameRow/NameEdit", "TeamRow/BlueButton", "TeamRow/OrangeButton",
+			"KillsRow", "TimeRow", "BotsAllyRow", "BotsEnemyRow", "BotSkillRow"]:
+		var row := solo.get_node_or_null(path)
+		if row != null:
+			_ok(_any_focus_in(seen, row), "↑↓ komt langs %s" % path)
+
+	# 8. elke MAP-chip is vanaf Name bereikbaar (↓ plus ←/→), dus de groep houdt de kaartrij niet tegen
+	var reach := await _reachable(name_edit, 3)
+	var map_grid := solo.get_node_or_null("Map/Grid")
+	if map_grid:
+		for ch in map_grid.get_children():
+			if ch is Button:
+				_ok(reach.has(ch), "MAP-chip %s is bereikbaar vanaf Name" % (ch as Button).text)
+
+	# 9. hetzelfde op het MP-scherm, waar de modusrij ook groepen heeft (#500)
+	menu.show_screen("mp")
+	menu.set_mp_tab(0)
+	await get_tree().create_timer(0.4).timeout
+	var mp := menu.get_node("Center/Mp")
+	var host := mp.get_node("HostButton") as Button
+	var mp_name := mp.get_node("NameRow/NameEdit") as LineEdit
+	var mp_up := await _walk(host, "ui_up", mp_name, 24)
+	_ok(mp_up["reached"], "MP: ↑ vanaf Host komt bij Name (eindigde op %s)" % mp_up["last"])
+	var mp_down := await _walk(mp_name, "ui_down", host, 24)
+	_ok(mp_down["reached"], "MP: ↓ vanaf Name komt terug bij Host (eindigde op %s)" % mp_down["last"])
+
+
+func _name_of(c: Control) -> String:
+	return c.name if c != null else "niets"
+
+
+## Loopt met echte ui_*-acties van `from` naar `goal`; stopt zodra hij er is.
+func _walk(from: Control, action: StringName, goal: Control, max_steps: int) -> Dictionary:
+	from.grab_focus()
+	await get_tree().process_frame
+	var chain: Array[Control] = [from]
+	for i in max_steps:
+		await _press(action)
+		var f := get_viewport().gui_get_focus_owner()
+		chain.append(f)
+		if f == goal:
+			return {"reached": true, "chain": chain, "last": _name_of(f)}
+	return {"reached": false, "chain": chain, "last": _name_of(get_viewport().gui_get_focus_owner())}
+
+
+## Alle focusbare controls die je vanaf `start` binnen `depth` stappen met ↑↓←→ bereikt.
+func _reachable(start: Control, depth: int) -> Dictionary:
+	var seen := {start: true}
+	var frontier: Array[Control] = [start]
+	for _d in depth:
+		var next: Array[Control] = []
+		for n in frontier:
+			for dir in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+				n.grab_focus()
+				await get_tree().process_frame
+				await _press(dir)
+				var f := get_viewport().gui_get_focus_owner()
+				if f != null and not seen.has(f):
+					seen[f] = true
+					next.append(f)
+		frontier = next
+	return seen
+
+
+## Staat een van de focusbare kinderen van `n` in de walk?
+func _any_focus_in(seen: Dictionary, n: Node) -> bool:
+	if seen.has(n):
+		return true
+	for ch in n.get_children(true):
+		if _any_focus_in(seen, ch):
+			return true
+	return false
