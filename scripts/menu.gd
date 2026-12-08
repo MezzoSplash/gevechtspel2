@@ -26,6 +26,7 @@ var class_editor: ClassEditor
 var streak_editor: StreakEditor
 var _map_opts: Array[ChoiceRow] = [] # Solo + Mp (host) pickers, kept in sync
 var _mode_opts: Array[ChoiceRow] = []
+var _mode_hints: Array[Label] = [] # #480: de hintregel onder de modus-chips
 var _kill_boxes: Array[SpinBox] = []
 var _time_boxes: Array[SpinBox] = []
 var _bot_boxes: Array[SpinBox] = [] # the total (FFA, and the sum in team modes)
@@ -532,7 +533,7 @@ func show_screen(id: String) -> void:
 	var footer := get_node_or_null("Footer") as Label
 	if footer:
 		# #485: home heeft ook een rij waar je met ←/→ doorheen gaat.
-		CrystalUi.footer_text.call_deferred(footer, HINT_GRID if (id == "streaks" or id == "home") else HINT_DEFAULT)
+		CrystalUi.footer_text.call_deferred(footer, HINT_GRID if (id == "streaks" or id == "home" or id == "solo" or id == "mp") else HINT_DEFAULT)
 	$Center/Home.visible = id == "home"
 	# #487: the one-time tutorial offer belongs to home. As a child of the whole menu it stayed on top of
 	# Solo, Mp, Host and Settings, which put a second "start" (START on the card) next to the menu button.

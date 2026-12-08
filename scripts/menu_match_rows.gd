@@ -26,6 +26,22 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 	mode_opt.setup("Mode", 3)
 	for m in Game.MODE_NAMES.size():
 		mode_opt.add_item(Game.mode_short_name(m), "%s  ·  %s" % [Game.mode_name(m), Game.mode_hint(m)])
+	# #480: per soort gegroepeerd, met een eigen label per rij. TDM=0, FFA=1, Style TDM=2,
+	# Style FFA=3, Gun Game=4, CTF=5, Defuse=6.
+	mode_opt.set_groups([
+		{"label": "KILLS", "items": [0, 1, 4]},
+		{"label": "STYLE", "items": [2, 3]},
+		{"label": "GOAL", "items": [5, 6]},
+	])
+	# De Style-chips heten in de rij TEAM en FFA; het volledige label staat in de hint eronder.
+	mode_opt.set_item_text(2, "TEAM")
+	mode_opt.set_item_text(3, "FFA")
+	var mode_hint := Label.new()
+	mode_hint.name = "ModeHint"
+	mode_hint.add_theme_font_size_override("font_size", 14)
+	mode_hint.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86))
+	mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mode_hint.custom_minimum_size = Vector2(0, 34)
 	var kill_box := make_spin(Game.KILLS_MIN, Game.KILLS_MAX, 1, "")
 	var time_box := make_spin(Game.TIME_MIN_MINUTES, Game.TIME_MAX_MINUTES, 1, "min")
 	var bot_box := make_spin(0, Game.BOT_COUNT_MAX, 1, "")
@@ -48,6 +64,7 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 	var rows: Array = [
 		map_opt,
 		mode_opt,
+		mode_hint,
 		labeled_row("KillsRow", "Kills", kill_box),
 		labeled_row("TimeRow", "Time", time_box),
 		labeled_row("BotsRow", "Bots", bot_box),
@@ -61,6 +78,7 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 		screen.move_child(rows[i], at + i)
 	menu._map_opts.append(map_opt)
 	menu._mode_opts.append(mode_opt)
+	menu._mode_hints.append(mode_hint)
 	menu._kill_boxes.append(kill_box)
 	menu._time_boxes.append(time_box)
 	menu._bot_boxes.append(bot_box)
@@ -264,7 +282,23 @@ func defuse_maps() -> String:
 ## #82: style modes reuse the Kills box as the style limit in hundreds (30 → 3000 style).
 ## Gun Game, CTF and Defuse hide the row: their rules fix the limit. Defuse also hides Time: its
 ## rounds have their own clock and the match ends on rounds won.
+## #480: de hintregel onder de chips noemt de volledige modusnaam; bij Style zegt hij ook dat
+## stijlpunten je streaks opleveren (#494).
+func refresh_mode_hint(mo: int) -> void:
+	# mode_hint begint zelf al met de volledige naam; alleen aanvullen als dat niet zo is.
+	var full := Game.mode_name(mo)
+	var line := Game.mode_hint(mo)
+	if not line.begins_with(full):
+		line = "%s — %s" % [full, line]
+	if Game.is_style_mode(mo):
+		line += " Style points win the round and they earn your streaks too."
+	for l in menu._mode_hints:
+		if l != null:
+			(l as Label).text = line
+
+
 func refresh_limit_labels(mo: int) -> void:
+	refresh_mode_hint(mo)
 	var style := Game.is_style_mode(mo)
 	for b in menu._time_boxes:
 		show_match_row(b, not Game.is_defuse(mo))
