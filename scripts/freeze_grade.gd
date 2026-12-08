@@ -20,6 +20,7 @@ func _ready() -> void:
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
+	_mat.set_shader_parameter("amount", 0.0) # #499: zonder deze waarde geeft de getter null
 	_rect.material = _mat
 	_rect.visible = false
 	add_child(_rect)
@@ -27,7 +28,9 @@ func _ready() -> void:
 
 
 func amount() -> float:
-	return float(_mat.get_shader_parameter("amount"))
+	# #499: de shader-parameter is null zolang hij niet gezet is; float(null) gooit een error.
+	var v: Variant = _mat.get_shader_parameter("amount")
+	return 0.0 if v == null else float(v)
 
 
 func _on_freeze(frozen: bool) -> void:
