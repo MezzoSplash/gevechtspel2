@@ -158,6 +158,11 @@ func set_item_tooltip(i: int, text: String) -> void:
 	_buttons[i].tooltip_text = base if text.strip_edges() == "" else "%s\n%s" % [base, text]
 
 
+## De chip van optie i, ook als hij in een groeprij staat (#480).
+func chip_at(i: int) -> Button:
+	return _buttons[i] if i >= 0 and i < _buttons.size() else null
+
+
 func set_item_text(i: int, text: String) -> void:
 	if i >= 0 and i < _buttons.size():
 		_buttons[i].text = text

@@ -124,7 +124,8 @@ func _check_geometry() -> void:
 
 
 func _chip(row: ChoiceRow, i: int) -> Button:
-	return (row.get_node("Grid") as GridContainer).get_child(i) as Button
+	# #480: de modus-chips staan in groeprijen; de rij houdt zelf de knoppen bij.
+	return row.chip_at(i)
 
 
 func _click(row: ChoiceRow, i: int) -> void:
@@ -133,8 +134,10 @@ func _click(row: ChoiceRow, i: int) -> void:
 
 
 func _lit(row: ChoiceRow) -> int:
+	# #480: tel via de API, zodat het werkt voor een grid én voor groeprijen.
 	var n := 0
-	for chip in (row.get_node("Grid") as GridContainer).get_children():
-		if (chip as Button).button_pressed:
+	for i in row.item_count:
+		var chip := row.chip_at(i)
+		if chip != null and chip.button_pressed:
 			n += 1
 	return n
