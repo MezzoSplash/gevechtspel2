@@ -150,10 +150,16 @@ func _footer() -> void:
 	await get_tree().process_frame
 	var f := menu.get_node("Footer") as Label
 	_ok(f.text.contains("←") and f.text.contains("→"), "the killstreak footer shows left and right (%s)" % f.text)
-	menu.show_screen("home")
+	# #485: home heeft óók een rij (Loadout), dus daar staat ←→ terecht. Een scherm zonder rij
+	# (Settings) houdt de ↑↓-hint.
+	menu.show_screen("settings")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok(not f.text.contains("←") and not f.text.contains("→"), "another screen keeps the up/down hint (%s)" % f.text)
+	menu.show_screen("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(f.text.contains("←") and f.text.contains("→"), "home shows left and right for the Loadout row (%s)" % f.text)
 	_ok(f.text.contains("↑") and f.text.contains("↓"), "and still shows up and down")
 	menu.queue_free()
 	await get_tree().process_frame
