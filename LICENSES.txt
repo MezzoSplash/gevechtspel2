@@ -1,0 +1,100 @@
+GEVECHTSPEL - LICENSES AND CREDITS
+==================================
+
+This file lists every third-party component in the game and the licence it ships under. It belongs
+next to the game binary. The full asset inventory (what came from where, file by file) is in
+ASSETS.md and CREDITS.md in the source repository.
+
+Sections 1 and 2 are notices that must travel with the build. Sections 3 and 4 are credits: the
+sounds and models are CC0, so no attribution is required, but we credit them anyway.
+
+
+1. GODOT ENGINE 4.7
+-------------------
+
+This game is made with the Godot Engine, https://godotengine.org
+Copyright (c) 2014-present Godot Engine contributors.
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The engine bundles further third-party libraries (FreeType, HarfBuzz, libpng, zlib and others).
+Their notices ship with the engine: they are printed at runtime by Engine.get_copyright_info() and
+Engine.get_license_text(), and they are listed in COPYRIGHT.txt in the Godot source tree.
+Godot's built-in default font is covered by those engine notices.
+
+
+2. DISCORD RICH PRESENCE
+------------------------
+
+addons/discord_rich_presence - discord-rich-presence-godot
+https://github.com/SlayHorizon/discord-rich-presence-godot
+Copyright (c) 2026 SlayHorizon (Ekonia Online)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+3. AUDIO
+--------
+
+Announcer voice lines
+  Spoken by Piper, https://github.com/rhasspy/piper (MIT licence), voice en_US-ljspeech-high by
+  Bryce Beattie. That voice model is MIT; it was trained on the LJ Speech dataset by Keith Ito and
+  Linda Johnson, which is in the public domain. We release the resulting clips as CC0.
+
+The Free Firearm Sound Library (CC0 1.0)
+  https://opengameart.org/content/the-free-firearm-sound-library
+  Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney. Base layers of the gunshots.
+
+Kenney (CC0 1.0)
+  https://kenney.nl - Impact Sounds, Sci-fi Sounds and Interface Sounds.
+  Footsteps, impacts, explosion layers and the trickshot chime.
+
+Everything else in assets/sounds is our own work, released as CC0 1.0: the synthesized sounds
+(tools/gen_sounds.py, tools/gen_unknown_sfx.py, tools/gen_combo_sfx.py, tools/build_sfx.py), the
+music cues (tools/gen_music.py) and the procedural maps and textures (tools/gen_*.py).
+
+Menu song "Reload"
+  Made with Mystellic for this project. The licence terms for commercial distribution still have to
+  be confirmed with Mystellic before a paid release (open item in #135).
+
+
+4. MODELS AND TEXTURES
+----------------------
+
+B1 crystal bodies, maps, props and the low-poly revolver, knife, LMG and slug are built in code or
+by scripts in tools/, our own work (CC0).
+
+The pistol, rifle, shotgun and sniper viewmodels with their textures, the SMG viewmodel with its
+fire animation and muzzle VFX, the RC-XD mesh and the UAV mesh are by sqorchtech, who gave
+permission for their use in this game, including a paid (Steam) release, to the project owner on
+11 December 2026. The credit is sqorchtech. The written message with that permission is held by the
+project owner.
+
+Moodboard reference images in docs/art/board are research only and are excluded from every build.

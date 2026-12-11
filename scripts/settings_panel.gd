@@ -183,6 +183,17 @@ func _build() -> void:
 	_section(body, "VIEW")
 	_sway = _options(_row(body, "Weapon sway"), ["Off", "Reduced", "Full"])
 	_sway.item_selected.connect(_on_sway)
+	# #135: de notices en credits. Iets om één keer te bekijken, dus onderaan bij de naam, niet tussen
+	# de instellingen.
+	_section(body, "ABOUT")
+	var notice_row := _row(body, "Notices")
+	var licenses := Button.new()
+	licenses.name = "LicensesButton"
+	licenses.text = "Licenses and credits"
+	licenses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	licenses.pressed.connect(_open_licenses)
+	notice_row.add_child(licenses)
+	_hint(body, "What ships with the game and who made it: Godot and its third-party notices, the audio packs, and every contributor.")
 
 	body = _pages[1] # Graphics
 	_section(body, "DISPLAY")
@@ -706,3 +717,25 @@ func _number_row(body: Node, label: String, lo: float, hi: float, step: float, a
 		apply.call(v)
 	)
 	return [slider, box]
+
+
+## #135: het licentiescherm hangt aan de CanvasLayer van het menu (of het pauzemenu), niet aan dit
+## paneel: dit paneel scrolt en zou het scherm meescrollen. Eén tegelijk.
+func _open_licenses() -> void:
+	var layer := _canvas_layer()
+	if layer == null:
+		return
+	if layer.has_node("LicensesView"):
+		return
+	var view := LicensesView.new()
+	view.name = "LicensesView"
+	layer.add_child(view)
+
+
+func _canvas_layer() -> Node:
+	var n: Node = self
+	while n != null:
+		if n is CanvasLayer:
+			return n
+		n = n.get_parent()
+	return null

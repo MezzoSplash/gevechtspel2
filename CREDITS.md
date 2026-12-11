@@ -1,5 +1,12 @@
 # Credits
 
+## Contributors
+
+**sqorchtech** — the pistol, rifle, shotgun and sniper viewmodels with their textures, the SMG
+viewmodel with its fire animation and muzzle VFX, the RC-XD mesh and the UAV mesh. Permission for
+their use in this game, including a paid (Steam) release, was given to Gianni on 11 December 2026;
+the written message is held by Gianni. Credit: sqorchtech.
+
 ## Discord
 
 Rich Presence uses [discord-rich-presence-godot](https://github.com/SlayHorizon/discord-rich-presence-godot) by SlayHorizon, MIT, in `addons/discord_rich_presence/`. On Linux without `nc` or `ncat`, that copy relays the local socket through `python3` instead.
@@ -34,6 +41,7 @@ They were trimmed, mixed to mono, faded and normalized with `tools/build_sfx.py`
 | `trickshot.wav` | Kenney *Interface Sounds* `maximize_005.ogg` (rising sweep) + `confirmation_002.ogg` (chime, plus an octave-up copy), mixed and saturated in `tools/build_sfx.py` | Kenney | CC0 |
 | `combo_ding.wav`, `combo_special.wav`, `combo_land.wav`, `combo_bail.wav` | Turntable scratches, drums and register clunk synthesised from scratch in `tools/gen_combo_sfx.py` (numpy, fixed seed; no samples) | MezzoSplash | CC0 |
 | `melee_swing.wav` | Synthesized in `tools/build_sfx.py` (band-passed noise whoosh) | this project | CC0 |
+| `lmg_fire.wav`, `slug_fire.wav`, `reload.wav`, `radar_standby.wav`, `round_starting.wav`, `land.wav`, `slide.wav`, `round_start.wav` | Synthesized from scratch in `tools/gen_unknown_sfx.py` (stdlib, fixed seeds, no samples). These eight replaced files whose origin was not documented (#135) | this project | CC0 |
 | `radar_friendly.wav`, `radar_enemy.wav`, `rcxd_ready.wav`, `rcxd_friendly.wav`, `rcxd_enemy.wav` | "Friendly radar online." / "Enemy radar online." / "RC-XD ready for deployment." / "Friendly RC-XD deployed." / "Enemy RC-XD inbound." spoken by the [Piper](https://github.com/rhasspy/piper) TTS, voice `en_US-ljspeech-high`, then radio-filtered in `tools/build_sfx.py` | voice: Bryce Beattie, trained on the LJ Speech dataset (Keith Ito, Linda Johnson) | voice model MIT, training data public domain; we release the clips as CC0 |
 
 
@@ -52,6 +60,6 @@ Main menu song "Reload" (`assets/sounds/songs/Reload.ogg`, 2:16, looped): made w
 
 `assets/ui/icon_melee.svg`, `icon_smg.svg`, `icon_revolver.svg` and `icon_knife.svg` (kill feed) are drawn for this project, like the other `icon_*.svg` files.
 
-The revolver and throwing-knife models (`assets/weapons/revolver.tscn`, `knife.tscn`) are low-poly boxes and cylinders built for this project by `tools/build_lowpoly_weapons.py` (CC0). The SMG viewmodel (`assets/weapons/smg/smg.tscn`, with its fire clip and muzzle flash) and the RC-XD mesh (`assets/gadgets/RCExplody.glb`) are by sqorchtech.
+The revolver and throwing-knife models (`assets/weapons/revolver.tscn`, `knife.tscn`) are low-poly boxes and cylinders built for this project by `tools/build_lowpoly_weapons.py` (CC0). The pistol, rifle, shotgun and sniper viewmodels (`assets/weapons/<id>/weapon_*.glb`), the SMG viewmodel (`assets/weapons/smg/smg.tscn`, with its fire clip and muzzle flash), the RC-XD mesh (`assets/gadgets/RCExplody.glb`) and the UAV mesh are by sqorchtech; permission for commercial use was given on 11 December 2026 (see Contributors).
 
-The other files in `assets/sounds/` (hit, headshot, kill, empty click, land, slide, reload, the older announcer lines `radar_standby` / `round_starting`, round music) are not from these packs; the gun clicks and ticks come from `tools/gen_sounds.py`.
+The hit ticks, headshot, kill, empty click and whoosh in `assets/sounds/` come from `tools/gen_sounds.py`. Every other sound is listed in the tables above; nothing in `assets/sounds/` is left without a source.
