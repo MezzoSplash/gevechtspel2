@@ -128,7 +128,7 @@ func _licenses_text() -> String:
 			var body := f.get_as_text().strip_edges()
 			if body != "":
 				return body
-	return "LICENSES\n\nGodot Engine 4.7 (MIT), discord-rich-presence-godot (MIT), Piper voice (MIT model, public-domain training data).\n\nWeapons: Pizdover and sqorchtech. SMG and RC-XD: sqorchtech. Sounds: The Free Firearm Sound Library and Kenney (CC0).\n\nThe full notices file (LICENSES.txt) is missing from this build."
+	return "LICENSES\n\nGodot Engine 4.7 (MIT), discord-rich-presence-godot (MIT), Piper voice (MIT model, public-domain training data).\n\nWeapons, SMG and RC-XD: sqorchtech. Sounds: The Free Firearm Sound Library and Kenney (CC0).\n\nThe full notices file (LICENSES.txt) is missing from this build."
 
 
 func close() -> void:
