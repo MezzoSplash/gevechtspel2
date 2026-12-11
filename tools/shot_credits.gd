@@ -1,6 +1,6 @@
 extends Node
 ## #135: screenshot van het licentie- en creditscherm, via het echte menu (Settings > Game).
-##   SHOT_SIZE=1280x800   SHOT_OUT=/pad.png
+##   SHOT_SIZE=1280x800   SHOT_OUT=/pad.png   SHOT_SCROLL=1 (naar de makercredits onderaan)
 ##   xvfb-run -a ~/.local/bin/godot --path . --resolution 1280x800 res://tools/shot_credits.tscn
 
 func _ready() -> void:
@@ -18,6 +18,12 @@ func _ready() -> void:
 	var btn := panel.find_child("LicensesButton", true, false) as Button
 	btn.pressed.emit()
 	await get_tree().create_timer(0.5).timeout
+	if OS.get_environment("SHOT_SCROLL") == "1":
+		var view := main.get_node_or_null("CanvasLayer/LicensesView")
+		var scroll := view.find_child("Scroll", true, false) as ScrollContainer if view else null
+		if scroll:
+			scroll.scroll_vertical = 1 << 20
+		await get_tree().create_timer(0.4).timeout
 	for _i in 3:
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()
