@@ -92,9 +92,12 @@ B1 crystal bodies, maps, props and the low-poly revolver, knife, LMG and slug ar
 by scripts in tools/, our own work (CC0).
 
 The sniper viewmodel and its texture, the SMG viewmodel with its fire animation and muzzle VFX,
-the RC-XD mesh and the UAV mesh are by sqorchtech, who gave permission for their use in this game,
-including a paid (Steam) release, to the project owner on 11 December 2026. The credit is
-sqorchtech. The written message with that permission is held by the project owner.
+and the RC-XD mesh are by sqorchtech, who gave permission for their use in this game, including a
+paid (Steam) release, to the project owner on 11 December 2026. The credit is sqorchtech. The
+written message with that permission is held by the project owner.
+
+The UAV mesh is also by sqorchtech. It is not covered by that permission and is still being cleared
+(open item in #135).
 
 The pistol, rifle and shotgun viewmodels with their textures are by Pizdover. Written permission for
 their commercial use is still being collected (open item in #135).
