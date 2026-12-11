@@ -1,5 +1,13 @@
 # Credits
 
+## Contributors
+
+**sqorchtech** — the pistol, rifle, shotgun and sniper viewmodels (with their textures), the SMG
+viewmodel with its fire animation and muzzle VFX, the RC-XD mesh and the UAV mesh. Permission for
+their use in this game, including a paid (Steam) release, was given to Gianni on 11 December 2026;
+the written message is held by Gianni. Credit: sqorchtech. (The UAV is not named in that permission
+yet, see #135.)
+
 ## Discord
 
 Rich Presence uses [discord-rich-presence-godot](https://github.com/SlayHorizon/discord-rich-presence-godot) by SlayHorizon, MIT, in `addons/discord_rich_presence/`. On Linux without `nc` or `ncat`, that copy relays the local socket through `python3` instead.
@@ -53,6 +61,6 @@ Main menu song "Reload" (`assets/sounds/songs/Reload.ogg`, 2:16, looped): made w
 
 `assets/ui/icon_melee.svg`, `icon_smg.svg`, `icon_revolver.svg` and `icon_knife.svg` (kill feed) are drawn for this project, like the other `icon_*.svg` files.
 
-The revolver and throwing-knife models (`assets/weapons/revolver.tscn`, `knife.tscn`) are low-poly boxes and cylinders built for this project by `tools/build_lowpoly_weapons.py` (CC0). The pistol, rifle, shotgun and sniper viewmodels (`assets/weapons/<id>/weapon_*.glb`), the SMG viewmodel (`assets/weapons/smg/smg.tscn`, with its fire clip and muzzle flash), the RC-XD mesh (`assets/gadgets/RCExplody.glb`) and the UAV mesh are by sqorchtech; written permission for commercial use is still being collected (#135).
+The revolver and throwing-knife models (`assets/weapons/revolver.tscn`, `knife.tscn`) are low-poly boxes and cylinders built for this project by `tools/build_lowpoly_weapons.py` (CC0). The pistol, rifle, shotgun and sniper viewmodels (`assets/weapons/<id>/weapon_*.glb`), the SMG viewmodel (`assets/weapons/smg/smg.tscn`, with its fire clip and muzzle flash), the RC-XD mesh (`assets/gadgets/RCExplody.glb`) and the UAV mesh are by sqorchtech; permission for commercial use was given on 11 December 2026 (see Contributors).
 
 The hit ticks, headshot, kill, empty click and whoosh in `assets/sounds/` come from `tools/gen_sounds.py`. Every other sound is listed in the tables above; nothing in `assets/sounds/` is left without a source.
