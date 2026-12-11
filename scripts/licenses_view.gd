@@ -34,13 +34,16 @@ func _ready() -> void:
 	_build()
 	_layout()
 	resized.connect(_layout)
+	get_viewport().size_changed.connect(_layout)
 	_back.grab_focus.call_deferred()
 
 
 func _build() -> void:
 	var dim := ColorRect.new()
 	dim.name = "Dim"
-	dim.color = Color(0.012, 0.016, 0.028, 0.92)
+	# Volledig dekkend, niet bijna: Godot mengt lineair, dus 8% transparant laat nog ~30% sRGB van het
+	# menu zien. Een licentiescherm hoort rustig te lezen, niet te mengen met de knoppen erachter.
+	dim.color = Color(0.02, 0.026, 0.038, 1.0)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
@@ -105,6 +108,11 @@ func _layout() -> void:
 	# De viewport-maat, niet die van dit Control: bij de eerste _ready is onze eigen rect nog niet
 	# uitgemeten, en dan zou het paneel met een halve maat op 0,0 belanden.
 	var vp := get_viewport_rect().size
+	# Onszelf ook echt op de viewport zetten: een Control onder een CanvasLayer krijgt zijn rect niet
+	# altijd van de anchors (dan blijft de dim een hoekje en schemert het menu erlangs).
+	if size != vp:
+		size = vp
+	position = Vector2.ZERO
 	var room := vp - Vector2(EDGE, EDGE) * 2.0
 	var want := Vector2(minf(PANEL_MAX.x, room.x), minf(PANEL_MAX.y, room.y))
 	_panel.size = want
