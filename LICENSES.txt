@@ -90,8 +90,8 @@ Menu song "Reload"
 
 B1 crystal bodies, maps, props and the low-poly revolver, knife, LMG and slug are built in code or
 by scripts in tools/, our own work (CC0). The pistol, rifle, shotgun and sniper viewmodels were made
-by Pizdover and sqorchtech for this project; the SMG viewmodel, the RC-XD and the UAV mesh are by
-sqorchtech. Written permission for commercial use from both is still being collected (open item in
-#135).
+by sqorchtech for this project, like the SMG viewmodel, the RC-XD and the UAV mesh. Written
+permission (or a licence) from sqorchtech for commercial use is still being collected; it has to
+cover the four viewmodels, the SMG, the RC-XD and the UAV (open item in #135).
 
 Moodboard reference images in docs/art/board are research only and are excluded from every build.

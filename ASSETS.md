@@ -25,8 +25,7 @@ Status: **OK** = own work or CC0/MIT, fine for commercial use · **ATTR** = fine
 | `lmg_fire.wav`, `slug_fire.wav` (#135) | 2 | Synthesized from scratch by `tools/gen_unknown_sfx.py` (stdlib, fixed seeds, no samples) | own (CC0) | OK |
 | `reload.wav`, `radar_standby.wav`, `round_starting.wav` (#135) | 3 | Synthesized from scratch by `tools/gen_unknown_sfx.py` | own (CC0) | OK |
 | `land.wav`, `slide.wav`, `round_start.wav` (#135) | 3 | Synthesized from scratch by `tools/gen_unknown_sfx.py` | own (CC0) | OK |
-| Viewmodels `pistol/rifle/shotgun.glb` (`weapon_pistol.glb` / `weapon_rifle.glb` / `weapon_shotgun_auto.glb`, each imported to `<id>.tscn` with a gradient palette texture) | 3 + 1 texture each | Pizdover (contributor), Paint 3D ("Microsoft GLTF Exporter") | not stated | **VERIFY** (written grant from Pizdover) |
-| Viewmodel `sniper.glb` (`weapon_sniper.glb` → `sniper.tscn` + gradient texture) | 1 + 1 texture | sqorchtech (repo contributor), Paint 3D | not stated | **VERIFY** (written grant from sqorchtech) |
+| Viewmodels pistol, rifle, shotgun and sniper (`weapon_pistol.glb` / `weapon_rifle.glb` / `weapon_shotgun_auto.glb` / `weapon_sniper.glb`, each imported to `<id>.tscn` with one gradient palette texture; the older `pistol.glb` + loose `*_N.png` files are gone from the tree) | 4 + 1 texture each | sqorchtech (repo contributor), Paint 3D ("Microsoft GLTF Exporter") | not stated | **VERIFY** (schriftelijke toestemming of licentie van sqorchtech volgt) |
 | SMG viewmodel, fire anim, muzzle VFX (`assets/weapons/smg/`) | 13 | sqorchtech (repo contributor), Blender | not stated | **VERIFY** (written grant) |
 | RC-XD mesh (`assets/gadgets/RCExplody.glb` + palette) | 2 | sqorchtech | not stated | **VERIFY** (written grant) |
 | UAV mesh (`assets/gadgets/UAV.glb` + palette) | 2 | sqorchtech | not stated | **VERIFY** (written grant) |

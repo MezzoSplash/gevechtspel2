@@ -53,6 +53,6 @@ Main menu song "Reload" (`assets/sounds/songs/Reload.ogg`, 2:16, looped): made w
 
 `assets/ui/icon_melee.svg`, `icon_smg.svg`, `icon_revolver.svg` and `icon_knife.svg` (kill feed) are drawn for this project, like the other `icon_*.svg` files.
 
-The revolver and throwing-knife models (`assets/weapons/revolver.tscn`, `knife.tscn`) are low-poly boxes and cylinders built for this project by `tools/build_lowpoly_weapons.py` (CC0). The SMG viewmodel (`assets/weapons/smg/smg.tscn`, with its fire clip and muzzle flash) and the RC-XD mesh (`assets/gadgets/RCExplody.glb`) are by sqorchtech.
+The revolver and throwing-knife models (`assets/weapons/revolver.tscn`, `knife.tscn`) are low-poly boxes and cylinders built for this project by `tools/build_lowpoly_weapons.py` (CC0). The pistol, rifle, shotgun and sniper viewmodels (`assets/weapons/<id>/weapon_*.glb`), the SMG viewmodel (`assets/weapons/smg/smg.tscn`, with its fire clip and muzzle flash), the RC-XD mesh (`assets/gadgets/RCExplody.glb`) and the UAV mesh are by sqorchtech; written permission for commercial use is still being collected (#135).
 
 The hit ticks, headshot, kill, empty click and whoosh in `assets/sounds/` come from `tools/gen_sounds.py`. Every other sound is listed in the tables above; nothing in `assets/sounds/` is left without a source.
