@@ -91,12 +91,12 @@ Menu song "Reload"
 B1 crystal bodies, maps, props and the low-poly revolver, knife, LMG and slug are built in code or
 by scripts in tools/, our own work (CC0).
 
-The pistol, rifle, shotgun and sniper viewmodels (with their textures), the SMG viewmodel with its
-fire animation and muzzle VFX, and the RC-XD mesh are by sqorchtech, who gave permission for their
-use in this game, including a paid (Steam) release, to the project owner on 11 December 2026. The
-credit is sqorchtech. The written message with that permission is held by the project owner.
+The sniper viewmodel and its texture, the SMG viewmodel with its fire animation and muzzle VFX,
+the RC-XD mesh and the UAV mesh are by sqorchtech, who gave permission for their use in this game,
+including a paid (Steam) release, to the project owner on 11 December 2026. The credit is
+sqorchtech. The written message with that permission is held by the project owner.
 
-The UAV mesh is also by sqorchtech; it is not named in that permission and is still being cleared
-(open item in #135).
+The pistol, rifle and shotgun viewmodels with their textures are by Pizdover. Written permission for
+their commercial use is still being collected (open item in #135).
 
 Moodboard reference images in docs/art/board are research only and are excluded from every build.
