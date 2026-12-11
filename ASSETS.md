@@ -22,11 +22,11 @@ Status: **OK** = own work or CC0/MIT, fine for commercial use · **ATTR** = fine
 | Music (`music_round_start/round_final.wav`) | 2 | Synthesized in `tools/gen_music.py` | own (CC0) | OK |
 | Menu song (`songs/Reload.ogg`, "Reload") | 1 | Made by the project owner with Mystellic | Mystellic terms (passed Mystellic's checks); confirm commercial use before a Steam release (#135) | Check |
 | Announcer lines (radar / RC-XD) | 5 | Piper TTS `en_US-ljspeech-high` | MIT model, PD dataset | OK (keep credit) |
-| `reload.wav`, `radar_standby.wav`, `round_starting.wav` | 3 | Unknown: ffmpeg-converted (Lavf tag), no generator script, no credit | unknown | **VERIFY** |
-| `lmg_fire.wav`, `slug_fire.wav` | 2 | Unknown: added in 4ce9324 with no source, ffmpeg-converted | unknown | **VERIFY** |
-| `land.wav`, `slide.wav`, `round_start.wav` | 3 | Probably generated (plain PCM, no metadata), but no script in the repo | probably own | **VERIFY** (low risk) |
-| Viewmodels `pistol/rifle/shotgun.glb` (+ their extracted `*_N.png` textures) | 3 + textures | Pizdover (contributor), Paint 3D ("Microsoft GLTF Exporter") | not stated | **VERIFY** (written grant from Pizdover) |
-| Viewmodel `sniper.glb` (+ textures) | 1 + textures | sqorchtech (repo contributor), Paint 3D | not stated | **VERIFY** (written grant from sqorchtech) |
+| `lmg_fire.wav`, `slug_fire.wav` (#135) | 2 | Synthesized from scratch by `tools/gen_unknown_sfx.py` (stdlib, fixed seeds, no samples) | own (CC0) | OK |
+| `reload.wav`, `radar_standby.wav`, `round_starting.wav` (#135) | 3 | Synthesized from scratch by `tools/gen_unknown_sfx.py` | own (CC0) | OK |
+| `land.wav`, `slide.wav`, `round_start.wav` (#135) | 3 | Synthesized from scratch by `tools/gen_unknown_sfx.py` | own (CC0) | OK |
+| Viewmodels `pistol/rifle/shotgun.glb` (`weapon_pistol.glb` / `weapon_rifle.glb` / `weapon_shotgun_auto.glb`, each imported to `<id>.tscn` with a gradient palette texture) | 3 + 1 texture each | Pizdover (contributor), Paint 3D ("Microsoft GLTF Exporter") | not stated | **VERIFY** (written grant from Pizdover) |
+| Viewmodel `sniper.glb` (`weapon_sniper.glb` → `sniper.tscn` + gradient texture) | 1 + 1 texture | sqorchtech (repo contributor), Paint 3D | not stated | **VERIFY** (written grant from sqorchtech) |
 | SMG viewmodel, fire anim, muzzle VFX (`assets/weapons/smg/`) | 13 | sqorchtech (repo contributor), Blender | not stated | **VERIFY** (written grant) |
 | RC-XD mesh (`assets/gadgets/RCExplody.glb` + palette) | 2 | sqorchtech | not stated | **VERIFY** (written grant) |
 | UAV mesh (`assets/gadgets/UAV.glb` + palette) | 2 | sqorchtech | not stated | **VERIFY** (written grant) |
@@ -51,4 +51,14 @@ Status: **OK** = own work or CC0/MIT, fine for commercial use · **ATTR** = fine
 
 ## Build hygiene
 
-`export_presets.cfg` uses `export_filter="all_resources"` and only excludes `testmodels/*`, so `docs/` (moodboard JPGs, PR screenshots) and `tools/` are packed too. Add `docs/*, tools/*` to `exclude_filter` before a release build.
+`export_presets.cfg` (both presets) uses `export_filter="all_resources"` with
+`exclude_filter="testmodels/*, docs/*, tools/*"`, so the moodboard JPGs, PR screenshots and the
+generator scripts stay out of the build. `include_filter="LICENSES.txt"` puts the notices in the
+pack; a release zip must also carry `LICENSES.txt` next to the binary, since the PCK is embedded.
+`tools/check_licenses.gd` fails when either filter or a notice goes missing.
+
+## Shipped notices
+
+[LICENSES.txt](LICENSES.txt) is the file that ships with the build: Godot MIT plus the pointer to
+the engine's third-party notices, the MIT notice for discord-rich-presence-godot, the Piper voice
+credit, and the CC0 credits for Kenney and The Free Firearm Sound Library.
