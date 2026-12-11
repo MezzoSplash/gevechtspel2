@@ -15,7 +15,7 @@ Rich Presence uses [discord-rich-presence-godot](https://github.com/SlayHorizon/
 
 | Shader | Source | Author | License |
 | --- | --- | --- | --- |
-| `shaders/speed_lines.gdshader` | Speedlines shader, Sqorchtech (PR #420) | rkos <mystellic@gmail.com> | volgt (#135) |
+| `shaders/speed_lines.gdshader` | Speedlines shader, Sqorchtech; de shader zelf is in PR #420 geschreven door Mystellic | Sqorchtech, Mystellic | volgt (#135) |
 
 ## Sounds
 
