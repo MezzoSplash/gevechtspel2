@@ -2,10 +2,12 @@
 
 ## Contributors
 
-**sqorchtech** — the pistol, rifle, shotgun and sniper viewmodels with their textures, the SMG
-viewmodel with its fire animation and muzzle VFX, the RC-XD mesh and the UAV mesh. Permission for
-their use in this game, including a paid (Steam) release, was given to Gianni on 11 December 2026;
-the written message is held by Gianni. Credit: sqorchtech.
+**sqorchtech (Mystellic)** — the pistol, rifle, shotgun and sniper viewmodels with their textures,
+the SMG viewmodel with its fire animation and muzzle VFX, the RC-XD mesh, the UAV mesh, the
+speed-lines shader and the main menu song "Reload". Permission for their use in this game, including
+a paid (Steam) release, was given to Gianni on 11 December 2026 (the viewmodels, SMG, RC-XD, UAV)
+and on 12 December 2026 (the shader and the song); the written messages are held by Gianni. Credit:
+sqorchtech (Mystellic).
 
 ## Discord
 
@@ -15,7 +17,7 @@ Rich Presence uses [discord-rich-presence-godot](https://github.com/SlayHorizon/
 
 | Shader | Source | Author | License |
 | --- | --- | --- | --- |
-| `shaders/speed_lines.gdshader` | Speedlines shader, Sqorchtech; de shader zelf is in PR #420 geschreven door Mystellic | Sqorchtech, Mystellic | volgt (#135) |
+| `shaders/speed_lines.gdshader` | Speedlines shader, PR #420 | sqorchtech (Mystellic) | toestemming 2026-12-12, incl. commercieel |
 
 ## Sounds
 
@@ -47,7 +49,7 @@ They were trimmed, mixed to mono, faded and normalized with `tools/build_sfx.py`
 
 Music cues `music_round_start.wav` (round goes live) and `music_round_final.wav` (looping, last 30 s or a leader 3 kills from the limit) are synthesized from scratch in `tools/gen_music.py` (no samples): this project, CC0.
 
-Main menu song "Reload" (`assets/sounds/songs/Reload.ogg`, 2:16, looped): made with Mystellic for this project; it passed Mystellic's checks. Its licence terms for commercial use still have to be confirmed before a Steam release (#135).
+Main menu song "Reload" (`assets/sounds/songs/Reload.ogg`, 2:16, looped): made by sqorchtech (Mystellic) for this project; it passed Mystellic's checks. Permission for use in this game, including a paid (Steam) release, was given to Gianni on 12 December 2026; the written message is held by Gianni.
 
 - The Free Firearm Sound Library: <https://opengameart.org/content/the-free-firearm-sound-library> ("Prepared SFX Library")
 - Kenney Impact Sounds: <https://kenney.nl/assets/impact-sounds>

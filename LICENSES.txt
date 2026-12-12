@@ -81,12 +81,13 @@ Everything else in assets/sounds is our own work, released as CC0 1.0: the synth
 music cues (tools/gen_music.py) and the procedural maps and textures (tools/gen_*.py).
 
 Menu song "Reload"
-  Made with Mystellic for this project. The licence terms for commercial distribution still have to
-  be confirmed with Mystellic before a paid release (open item in #135).
+  Made by sqorchtech (Mystellic) for this project. Permission for use in this game, including a paid
+  (Steam) release, was given to the project owner on 12 December 2026; the written message is held
+  by the project owner. Credit: sqorchtech (Mystellic).
 
 
-4. MODELS AND TEXTURES
-----------------------
+4. MODELS, TEXTURES AND SHADERS
+-------------------------------
 
 B1 crystal bodies, maps, props and the low-poly revolver, knife, LMG and slug are built in code or
 by scripts in tools/, our own work (CC0).
@@ -98,3 +99,6 @@ permission for their use in this game, including a paid (Steam) release, to the 
 project owner.
 
 Moodboard reference images in docs/art/board are research only and are excluded from every build.
+
+The speed-lines shader (shaders/speed_lines.gdshader, PR #420) is by sqorchtech (Mystellic). The same
+permission of 12 December 2026 covers it, including a paid release.
