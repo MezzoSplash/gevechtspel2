@@ -10,6 +10,7 @@ signal clip_play_pressed(path: String) # #427: een bewaarde killcam-clip afspele
 signal tutorial_pressed # #429: de movement-tutorial
 signal host_pressed
 signal connect_pressed
+signal spectate_pressed # #431: verbinden als kijker
 signal start_match_pressed
 signal lobby_leave_pressed
 signal lobby_team_picked(team: int)

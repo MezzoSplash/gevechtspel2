@@ -195,7 +195,7 @@ static func start_server(m: Node, port: int, dedicated: bool, map_id: StringName
 	m._reset_match_state()
 	m._menu_match = false
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, 10)
+	var err := peer.create_server(port, Spectator.max_peers(m)) # #431: plus kijkplekken
 	if err != OK:
 		m._menu_match = true # still in the menu: the background match starts again
 		m._set_status(m.tr("Could not host on port %d (err %d)") % [port, err])
@@ -258,6 +258,9 @@ static func on_connected_to_server(m: Node) -> void:
 	menu.refresh_recent_servers()
 	DisplayServer.window_set_title("Gevechtspel — %s" % Game.player_name)
 	Game.in_lobby = true
+	if Spectator.watching(m): # #431: geen naam, dus geen lobbylid en geen pawn
+		m._open_lobby("Connected as spectator — waiting for the match.")
+		return
 	m._open_lobby("Connected — waiting for host to start.")
 	Game.submit_display_name.rpc_id(1, Game.player_name, Game.preferred_team)
 
@@ -295,6 +298,7 @@ static func leave_to_menu(m: Node) -> void:
 	# Not null: a null peer makes get_unique_id() 0 (+ an error every frame) and solo would spawn pawn "0".
 	m.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	m._reset_match_state()
+	Spectator.stop_joining(m)
 	Game.is_offline = true
 	Game.is_dedicated = false
 	m._menu_match = true
@@ -315,6 +319,7 @@ static func leave_to_menu(m: Node) -> void:
 ## can never leave the real game locked (killcam_active) or stuck in an old state.
 static func reset_match_state(m: Node) -> void:
 	Pickups.clear() # pickups die with the match (#144)
+	Spectator.reset_of(m) # #431: kijkcamera en HUD terug
 	m.clip_view = false # #427: before the killcam reset below, so its clip_done is not taken as "back"
 	if m.class_select:
 		m.class_select.close_silently()

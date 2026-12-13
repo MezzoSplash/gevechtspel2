@@ -65,6 +65,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   without its scene nodes for exactly that reason).
 - `tools/replay_match` (#250): the same seeded bot match per map (TDM, 6 Hard bots, seed 1234, 45 s) diffed against `tools/replay_baseline/<map>.json`. CI runs it as the `replay` job, one job per map, and a red replay blocks the merge like any check. A CI runner plays the exact same match as a dev machine (0/9 hashes different on all five maps) since #417: the harness starts on the target map instead of loading Townhouses first, and fails if another map scene enters the tree. Counts may drift 20%, position hashes are reported and never failed on, a script error is never allowed. Run it locally with `tools/replay_match.sh [map] [--update-baseline]` (fresh `user://`, fixed 60 fps). A PR that changes gameplay or geometry on purpose refreshes the baseline of that map only, in its own commit, and puts the replay diff in the PR description.
 - `tools/net_late_join.sh` (#250 step 2): a dedicated server plays CTF on Quay with 6 bots and writes its view four times a second; a client joins 20 s in and must see the same scores, team kills, flags and captures, pickup pads, and HP/armour per pawn. CI runs it as the `late-join` job; `run_checks` skips both halves (they need their own server). It found two join bugs at once (pads wiped by the second match config, no vitals for pawns hurt before the join); a new piece of match state that a joiner must see belongs in this snapshot.
+- `tools/net_spectate.sh` (#431): a dedicated FFA server on Quay with 4 bots and `--spectators 1`; one client joins with `--spectate` and must get no pawn, see the 4 bots, follow one in 3rd person and switch with Fire; a second spectator is refused ("spectator slots full"). CI runs it as the `spectate` job; `run_checks` skips its client half.
+
+## Spectators (#431)
+
+- `scripts/spectator.gd` (node `Main/Spectate`) holds both sides. A client connects with `--spectate` or the Watch button; its auth carries `"|spectate"` after `NET_VERSION`. The server keeps it in `watchers` without a pawn, a lobby seat or a team, so bots, team balance and the score board never count it. Slots: `--spectators N` (default 2) on top of the 10 player seats, with its own refusal text.
+- The spectator follows a player in 3rd person (the Defuse shoulder camera), 1st person or a free camera; Fire / Aim switch players, Reload the camera. The followed player's combo meter is forwarded (`Spectator.forward_combo` from `ComboLedger.send`). A new piece of per-player HUD a spectator should see goes through the same forward.
+- `NET_VERSION` 0.5.27 since #431: a 0.5.26 peer is refused.
 
 ## Recent work
 

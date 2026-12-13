@@ -91,6 +91,7 @@ func build_mp_tabs() -> void:
 	menu._host_nodes.append(host_button)
 	host_button.text = "Host game on this PC"
 	var join_row: Node = menu.get_node("Center/Mp/JoinRow")
+	join_row.add_child(watch_button(""))
 	# 1) Official server, pinned on top.
 	menu._fixed_box = VBoxContainer.new()
 	menu._fixed_box.name = "FixedServer"
@@ -253,6 +254,22 @@ func update_list_empty() -> void:
 		menu._server_box.get_node("Empty").visible = menu._server_box.get_node("Rows").get_child_count() == 0
 
 
+## #431: Kijken = verbinden zonder te spelen. Met een adres vult hij dat eerst in (de officiële kaart).
+func watch_button(address: String) -> Button:
+	var b := Button.new()
+	b.name = "WatchButton"
+	b.text = "Watch"
+	b.tooltip_text = "Join without playing: follow the players or fly around freely"
+	b.custom_minimum_size = Vector2(72, 0)
+	b.pressed.connect(func() -> void:
+		if address != "":
+			fill_address(address)
+			Game.set_last_server(address)
+		menu.spectate_pressed.emit()
+	)
+	return b
+
+
 ## One server: its name (click fills in, double-click joins), "address · status" under it, and on the
 ## right Join (official) or remove/save (×/+).
 func add_server_row(rows: Node, label: String, address: String, saved: bool, fixed := false) -> void:
@@ -291,6 +308,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 			Game.set_last_server(address)
 			menu.connect_pressed.emit()
 		)
+		row.add_child(watch_button(address))
 	else:
 		act.text = "×" if saved else "+"
 		act.tooltip_text = "Remove from list" if saved else "Save to list"

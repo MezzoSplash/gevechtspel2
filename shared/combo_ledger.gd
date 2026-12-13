@@ -95,7 +95,7 @@ static func tick(game: Node, delta: float) -> void:
 			end(game, id, "bailed", 0)
 
 
-## Sends a combo state to its owner (locally or by RPC).
+## Sends a combo state to its owner (locally or by RPC), and to the spectators who follow it.
 static func send(game: Node, peer_id: int, c: Dictionary, state: String, banked: int) -> void:
 	if state == "build" and bool(c.get("frozen", false)):
 		state = "frozen" # a move while surfing: new points, the timer is still held
@@ -106,3 +106,4 @@ static func send(game: Node, peer_id: int, c: Dictionary, state: String, banked:
 		game._apply_combo(args)
 	elif game.is_networked() and peer_id > 0 and peer_id in game.multiplayer.get_peers():
 		game.sync_combo.rpc_id(peer_id, args)
+	Spectator.forward_combo(game, peer_id, args) # #431: ook naar wie deze speler als kijker volgt

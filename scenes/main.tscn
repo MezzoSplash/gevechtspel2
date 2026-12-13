@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/menu.tscn" id="5_menu"]
 [ext_resource type="PackedScene" path="res://scenes/pause.tscn" id="6_pause"]
+[ext_resource type="Script" path="res://scripts/spectator.gd" id="7_spectate"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -30,3 +31,6 @@ process_mode = 3
 [node name="Menu" parent="CanvasLayer" instance=ExtResource("5_menu")]
 
 [node name="Pause" parent="CanvasLayer" instance=ExtResource("6_pause")]
+
+[node name="Spectate" type="Node3D" parent="."]
+script = ExtResource("7_spectate")

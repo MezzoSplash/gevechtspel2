@@ -78,24 +78,32 @@ func _process(delta: float) -> void:
 
 
 func _follow(delta: float, snap: bool) -> void:
+	var spot := shoulder_spot(get_world_3d().direct_space_state, target)
+	var want: Vector3 = spot[0]
+	cam.global_position = want if snap else cam.global_position.lerp(want, clampf(FOLLOW * delta, 0.0, 1.0))
+	var look: Vector3 = spot[1]
+	if not look.is_equal_approx(cam.global_position):
+		cam.look_at(look, Vector3.UP)
+
+
+## Over-the-shoulder spot for `target`: [where the camera wants to be, where it looks]. Kept out of
+## walls: it stops short of whatever is between the eye and the spot. Also the 3rd-person view of the
+## spectator mode (#431).
+static func shoulder_spot(space: PhysicsDirectSpaceState3D, target: Player) -> Array[Vector3]:
 	var eye := target.global_position + Vector3(0, 1.55, 0)
 	var basis := Basis(Vector3.UP, target.rotation.y)
 	var pitch := target.head.rotation.x if target.head else 0.0
 	var fwd := (basis * Basis(Vector3.RIGHT, pitch) * Vector3.FORWARD).normalized()
 	var want := eye - fwd * BACK + Vector3.UP * UP
-	# Keep the camera out of walls: stop short of whatever is between the eye and the spot.
 	var q := PhysicsRayQueryParameters3D.create(eye, want)
 	q.collision_mask = 1
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		var cut := (hit.position as Vector3).distance_to(eye)
 		want = (hit.position as Vector3).lerp(eye, 0.15)
 		if cut < 2.0:
 			want += Vector3.UP * (2.0 - cut) * 0.6 # a wall right behind: look over the head, not from inside it
-	cam.global_position = want if snap else cam.global_position.lerp(want, clampf(FOLLOW * delta, 0.0, 1.0))
-	var look := eye + fwd * LOOK_AHEAD
-	if not look.is_equal_approx(cam.global_position):
-		cam.look_at(look, Vector3.UP)
+	return [want, eye + fwd * LOOK_AHEAD]
 
 
 ## Hand the view back to the pawn, but only while this camera is the current one: the killcam may have

@@ -1346,3 +1346,33 @@ msgstr "BOM"
 
 msgid "PLANT"
 msgstr "PLANTEN"
+
+msgid "Watch"
+msgstr "Kijken"
+
+msgid "Join without playing: follow the players or fly around freely"
+msgstr "Meedoen zonder te spelen: volg de spelers of vlieg vrij rond"
+
+msgid "Connected as spectator — waiting for the match."
+msgstr "Verbonden als toeschouwer — wachten op de match."
+
+msgid "Spectating"
+msgstr "Toeschouwer"
+
+msgid "WATCHING %s"
+msgstr "JE VOLGT %s"
+
+msgid "3RD PERSON"
+msgstr "3E PERSOON"
+
+msgid "1ST PERSON"
+msgstr "1E PERSOON"
+
+msgid "FREE CAM"
+msgstr "VRIJE CAMERA"
+
+msgid "Fire: next player  ·  Aim: previous  ·  Reload: camera"
+msgstr "Schieten: volgende speler  ·  Richten: vorige  ·  Herladen: camera"
+
+msgid "Move to fly  ·  Jump up  ·  Crouch down  ·  Sprint faster  ·  Reload: camera"
+msgstr "Bewegen om te vliegen  ·  Springen omhoog  ·  Bukken omlaag  ·  Sprinten sneller  ·  Herladen: camera"
