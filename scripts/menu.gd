@@ -44,76 +44,6 @@ const HINT_DEFAULT := "↑↓  Navigate      Enter / A  Select      Esc / B  Bac
 const HINT_GRID := "←↑↓→  Navigate      Enter / A  Select      Esc / B  Back"
 
 
-## #429: de eenmalige aanbieding. Overslaan mag en wordt onthouden in user://tutorial.cfg.
-func _offer_tutorial() -> void:
-	# On the right half of the screen, beside the menu column: centred it lay over Trials, Tutorial
-	# and Multiplayer (playtest).
-	var panel := Control.new()
-	panel.name = "TutorialOffer"
-	panel.anchor_left = 0.66
-	panel.anchor_right = 0.66
-	panel.anchor_top = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -260
-	panel.offset_right = 260
-	panel.offset_top = -100
-	panel.offset_bottom = 100
-	var card_box := CrystalStyle.new()
-	card_box.fill = Color(0.05, 0.07, 0.10, 0.92)
-	card_box.seam_side = CrystalStyle.Side.BOTTOM
-	card_box.seam_color = CrystalStyle.ICE
-	card_box.cuts = Vector4(18, 8, 18, 10)
-	card_box.variant = 45
-	var skin := PanelContainer.new()
-	skin.name = "Skin"
-	skin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	skin.add_theme_stylebox_override("panel", card_box)
-	panel.add_child(skin)
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 22)
-	pad.add_theme_constant_override("margin_right", 22)
-	pad.add_theme_constant_override("margin_top", 18)
-	pad.add_theme_constant_override("margin_bottom", 18)
-	skin.add_child(pad)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	pad.add_child(col)
-	var title := Label.new()
-	title.text = "NEW HERE?"
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.93, 0.96, 1.0))
-	col.add_child(title)
-	var body := Label.new()
-	body.text = "The tutorial teaches slide, dive, wallrun, surf and grapple\nin a few minutes. The game plays differently after it."
-	body.add_theme_font_size_override("font_size", 15)
-	body.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
-	col.add_child(body)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	col.add_child(row)
-	var start := Button.new()
-	start.text = "START"
-	start.theme_type_variation = &"MenuButtonBig"
-	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(start)
-	var later := Button.new()
-	later.text = "NOT NOW"
-	later.theme_type_variation = &"MenuButtonBig"
-	later.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(later)
-	start.pressed.connect(func() -> void:
-		Tutorial.mark_seen()
-		panel.visible = false
-		$Center/Home/SoloButton.grab_focus() # #498
-		tutorial_pressed.emit())
-	later.pressed.connect(func() -> void:
-		Tutorial.mark_seen() # niet meer spontaan aanbieden
-		panel.visible = false
-		# #498: de focus stond op de nu verborgen knop, dus een controller zat vast op home.
-		$Center/Home/SoloButton.grab_focus())
-	add_child(panel)
-
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Top-right corner, part of the menu only: hidden with it in game (HUD, pause, killcam).
@@ -133,7 +63,7 @@ func _ready() -> void:
 		$Center/Home/TutorialButton.pressed.connect(func() -> void: tutorial_pressed.emit())
 	# #429: bij de eerste start één keer aanbieden; daarna staat hij gewoon onder Singleplayer.
 	if not Tutorial.seen():
-		_offer_tutorial()
+		MenuTutorialOffer.build(self)
 	class_editor = ClassEditor.new()
 	class_editor.name = "Classes"
 	class_editor.visible = false
@@ -150,7 +80,7 @@ func _ready() -> void:
 	$Center/Solo/BackButton.pressed.connect(func() -> void: show_screen("home"))
 	$Center/Mp/HostButton.pressed.connect(func() -> void: host_pressed.emit())
 	$Center/Mp/JoinRow/JoinButton.pressed.connect(func() -> void: connect_pressed.emit())
-	_build_recent_servers()
+	_mp_servers().build_recent_servers()
 	$Center/Mp/BackButton.pressed.connect(func() -> void: show_screen("home"))
 	$Center/Lobby/StartButton.pressed.connect(func() -> void: start_match_pressed.emit())
 	$Center/Lobby/LeaveButton.pressed.connect(func() -> void: lobby_leave_pressed.emit())
@@ -167,7 +97,7 @@ func _ready() -> void:
 		if not before.has(c):
 			_host_nodes.append(c)
 	_filling_match = false
-	_build_mp_tabs()
+	_mp_servers().build_mp_tabs()
 	_lobby_info = Label.new()
 	_lobby_info.name = "MatchInfo"
 	_lobby_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -636,42 +566,35 @@ func _commit_name_fields() -> void:
 	_applying_name = false
 
 
+## The Multiplayer screen (#317): the Host/Join tabs, the server list, direct connect and the recent
+## servers live in `scripts/menu_servers.gd`. The state stays here, because the rest of the menu and
+## the checks read it; these are thin wrappers with the names the other scripts and checks call.
 var _recent_pick: OptionButton
+var _host_nodes: Array[Node] = []
+var _join_nodes: Array[Node] = []
+var _mp_tab := 1
+var _tab_buttons: Array[Button] = []
+var _server_box: VBoxContainer
+var _fixed_box: VBoxContainer
+var _server_rows := {} # address -> {status: Label}
+var _server_builds := {} # address -> the build that server reported in its info query ("" if none)
+var _fav_name: LineEdit
+var _typed_save_t := 0
+var _servers: MenuServers
 
 
-## "Recent servers" dropdown under the join row; picking one fills IP and port.
-func _build_recent_servers() -> void:
-	_recent_pick = OptionButton.new()
-	_recent_pick.name = "RecentServers"
-	_recent_pick.custom_minimum_size = Vector2(0, 32)
-	_recent_pick.item_selected.connect(_on_recent_picked)
-	var row: Node = $Center/Mp/JoinRow
-	row.get_parent().add_child(_recent_pick)
-	row.get_parent().move_child(_recent_pick, row.get_index() + 1)
-	refresh_recent_servers()
+func _mp_servers() -> MenuServers:
+	if _servers == null:
+		_servers = MenuServers.new(self)
+	return _servers
 
 
 func refresh_recent_servers() -> void:
-	if not _recent_pick:
-		return
-	_recent_pick.clear()
-	_recent_pick.add_item("Recent servers")
-	for e in Game.recent_servers:
-		_recent_pick.add_item(e)
-	_recent_pick.select(0)
-	_recent_pick.visible = Game.recent_servers.size() > 0 and _mp_tab == 1
+	_mp_servers().refresh_recent_servers()
 
 
 func _on_recent_picked(idx: int) -> void:
-	if idx <= 0:
-		return
-	var e := _recent_pick.get_item_text(idx)
-	var cut := e.rfind(":")
-	if cut > 0:
-		set_host_ip(e.substr(0, cut))
-		set_host_port(int(e.substr(cut + 1)))
-		Game.set_last_server(e)
-	_recent_pick.select(0)
+	_mp_servers().on_recent_picked(idx)
 
 
 func set_host_ip(ip: String) -> void:
@@ -731,318 +654,20 @@ func refresh_lobby(lobby: Dictionary, is_host: bool) -> void:
 	_paint_team_button($Center/Lobby/TeamRow/OrangeButton, _team == 1, Color(0.92, 0.45, 0.28))
 
 
-# --- Multiplayer: Host / Join tabs, saved servers, LAN ---
-# Join tab, top to bottom: OFFICIAL SERVER (the built-in Game.DEFAULT_FAVORITES, pinned), SERVER LIST
-# (your saved servers + LAN finds), DIRECT CONNECT (address, recent, save). Host tab: just Host game.
-
-const _SECTION_COLOR := Color(1.0, 0.84, 0.42)
-const _STATUS_DIM := Color(0.72, 0.76, 0.82)
-const _STATUS_OK := Color(0.55, 0.85, 0.55)
-const _STATUS_WARN := Color(0.95, 0.7, 0.3)
-const _STATUS_BAD := Color(0.85, 0.4, 0.35)
-
-var _host_nodes: Array[Node] = []
-var _join_nodes: Array[Node] = []
-var _mp_tab := 1
-var _tab_buttons: Array[Button] = []
-var _server_box: VBoxContainer
-var _fixed_box: VBoxContainer
-var _server_rows := {} # address -> {status: Label}
-var _server_builds := {} # address -> the build that server reported in its info query ("" if none)
-var _fav_name: LineEdit
-
-
-## Small gold caption that opens a section of the Join tab.
-func _section_label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", _SECTION_COLOR)
-	return l
-
-
-## Builds the Host/Join tabs and the three Join sections around the scene's JoinRow.
-func _build_mp_tabs() -> void:
-	var mp: VBoxContainer = $Center/Mp
-	var tabs := HBoxContainer.new()
-	tabs.name = "Tabs"
-	tabs.add_theme_constant_override("separation", 8)
-	var group := ButtonGroup.new()
-	for i in 2:
-		var b := Button.new()
-		b.text = "Join game" if i == 1 else "Host game"
-		b.toggle_mode = true
-		b.button_group = group
-		b.custom_minimum_size = Vector2(0, 36)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: set_mp_tab(i))
-		tabs.add_child(b)
-		_tab_buttons.append(b)
-	mp.add_child(tabs)
-	mp.move_child(tabs, $Center/Mp/NameRow.get_index() + 1)
-	_host_nodes.append($Center/Mp/HostButton)
-	$Center/Mp/HostButton.text = "Host game on this PC"
-	var join_row: Node = $Center/Mp/JoinRow
-	# 1) Official server, pinned on top.
-	_fixed_box = VBoxContainer.new()
-	_fixed_box.name = "FixedServer"
-	_fixed_box.add_theme_constant_override("separation", 6)
-	_fixed_box.add_child(_section_label("OFFICIAL SERVER"))
-	var fixed_rows := VBoxContainer.new()
-	fixed_rows.name = "Rows"
-	fixed_rows.add_theme_constant_override("separation", 6)
-	_fixed_box.add_child(fixed_rows)
-	mp.add_child(_fixed_box)
-	mp.move_child(_fixed_box, join_row.get_index())
-	# 2) Saved servers and LAN finds.
-	_server_box = VBoxContainer.new()
-	_server_box.name = "ServerList"
-	_server_box.add_theme_constant_override("separation", 6)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	head.add_child(_section_label("SERVER LIST"))
-	var refresh := Button.new()
-	refresh.text = "Refresh"
-	refresh.tooltip_text = "Ask every server for status, players and ping again"
-	refresh.pressed.connect(refresh_server_list)
-	head.add_child(refresh)
-	var lan := Button.new()
-	lan.text = "Find LAN games"
-	lan.pressed.connect(func() -> void: Game.server_query.scan_lan(host_port()))
-	head.add_child(lan)
-	_server_box.add_child(head)
-	var rows := VBoxContainer.new()
-	rows.name = "Rows"
-	rows.add_theme_constant_override("separation", 6)
-	_server_box.add_child(rows)
-	var empty := Label.new()
-	empty.name = "Empty"
-	empty.text = "No saved or LAN servers yet. Save one below."
-	empty.theme_type_variation = &"HintLabel"
-	_server_box.add_child(empty)
-	mp.add_child(_server_box)
-	mp.move_child(_server_box, join_row.get_index())
-	# 3) Direct connect: the scene's JoinRow, then recent and save.
-	var direct := _section_label("DIRECT CONNECT")
-	direct.name = "DirectTitle"
-	mp.add_child(direct)
-	mp.move_child(direct, join_row.get_index())
-	var add := HBoxContainer.new()
-	add.name = "SaveRow"
-	add.add_theme_constant_override("separation", 8)
-	_fav_name = LineEdit.new()
-	_fav_name.placeholder_text = "Name to save this address"
-	_fav_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add.add_child(_fav_name)
-	var save := Button.new()
-	save.text = "Save to list"
-	save.custom_minimum_size = Vector2(100, 0)
-	save.pressed.connect(func() -> void:
-		if Game.add_favorite(_fav_name.text, "%s:%d" % [host_ip(), host_port()]):
-			_fav_name.text = ""
-			refresh_server_list()
-	)
-	add.add_child(save)
-	mp.add_child(add)
-	var after := _recent_pick if _recent_pick else join_row
-	mp.move_child(add, after.get_index() + 1)
-	for n in [_fixed_box, _server_box, direct, join_row, _recent_pick, add, $Center/Mp/Hint]:
-		if n:
-			_join_nodes.append(n)
-	Game.server_query.server_info.connect(_on_server_info)
-	ip_edit.text_changed.connect(func(_t: String) -> void: _remember_typed())
-	port_edit.text_changed.connect(func(_t: String) -> void: _remember_typed())
-	# #482: the UDP port + 1 sentence explained the query to whoever builds it. A player picks a
-	# server and presses Connect; the query itself is unchanged.
-	$Center/Mp/Hint.text = "Click a server, then Connect."
-	_prefill_last_server()
-	set_mp_tab(_mp_tab)
-
-
-const _MP_HINTS := ["Host a game here; others join with your address.", "Join the official server, pick one from the list, or type an address."]
-
-
 func set_mp_tab(i: int) -> void:
-	_mp_tab = clampi(i, 0, 1)
-	var st := get_node_or_null("Center/Mp/Status") as Label
-	if st and (st.text in _MP_HINTS):
-		st.text = _MP_HINTS[_mp_tab]
-	for n in _host_nodes:
-		(n as CanvasItem).visible = _mp_tab == 0
-	for n in _join_nodes:
-		(n as CanvasItem).visible = _mp_tab == 1
-	# The host nodes are all shown on tab 0; the mode still decides which match rows belong there.
-	if _mp_tab == 0:
-		_refresh_bot_rows(selected_mode())
-		_refresh_limit_labels(selected_mode())
-	if _recent_pick and _mp_tab == 1:
-		_recent_pick.visible = Game.recent_servers.size() > 0
-	if _tab_buttons.size() == 2:
-		_tab_buttons[_mp_tab].button_pressed = true
-	if _mp_tab == 1:
-		refresh_server_list()
+	_mp_servers().set_mp_tab(i)
 
 
-## Last server picked or joined; else the first saved one.
 func _prefill_last_server() -> void:
-	var key := Game.last_server
-	if key.is_empty() and not Game.recent_servers.is_empty():
-		key = Game.recent_servers[0]
-	if key.is_empty() and not Game.favorite_servers.is_empty():
-		key = Game.favorite_servers[0].get_slice("|", 1)
-	_fill_address(key)
+	_mp_servers().prefill_last_server()
 
 
-func _fill_address(key: String) -> void:
-	var cut := key.rfind(":")
-	if cut <= 0:
-		return
-	set_host_ip(key.substr(0, cut))
-	set_host_port(int(key.substr(cut + 1)))
-
-
-var _typed_save_t := 0
-
-
-## Typing an address counts as picking it, saved after a short pause (not per key).
-func _remember_typed() -> void:
-	_typed_save_t += 1
-	var mine := _typed_save_t
-	get_tree().create_timer(1.0, true).timeout.connect(func() -> void:
-		if mine == _typed_save_t:
-			Game.set_last_server("%s:%d" % [host_ip(), host_port()])
-	)
-
-
-## True for the built-in server(s) from Game.DEFAULT_FAVORITES (shown under OFFICIAL SERVER).
-static func is_fixed_server(address: String) -> bool:
-	for e in Game.DEFAULT_FAVORITES:
-		if str(e).get_slice("|", 1) == address:
-			return true
-	return false
-
-
-## Rebuilds both lists from Game.favorite_servers and asks every server (and the LAN) for status.
 func refresh_server_list() -> void:
-	if _server_box == null:
-		return
-	var rows := _server_box.get_node("Rows")
-	var fixed_rows := _fixed_box.get_node("Rows")
-	for box in [rows, fixed_rows]:
-		for c in box.get_children():
-			box.remove_child(c)
-			c.queue_free()
-	_server_rows.clear()
-	_server_builds.clear()
-	for e in Game.favorite_servers:
-		var label := e.get_slice("|", 0) if e.contains("|") else ""
-		var address := e.get_slice("|", 1) if e.contains("|") else e
-		var fixed := is_fixed_server(address)
-		_add_server_row(fixed_rows if fixed else rows, label, address, true, fixed)
-		Game.server_query.query(address)
-	_fixed_box.visible = _mp_tab == 1 and fixed_rows.get_child_count() > 0
-	_update_list_empty()
-	Game.server_query.scan_lan(Game.DEFAULT_PORT)
-
-
-func _update_list_empty() -> void:
-	if _server_box:
-		_server_box.get_node("Empty").visible = _server_box.get_node("Rows").get_child_count() == 0
-
-
-## One server: its name (click fills in, double-click joins), "address · status" under it, and on the
-## right Join (official) or remove/save (×/+).
-func _add_server_row(rows: Node, label: String, address: String, saved: bool, fixed := false) -> void:
-	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 2)
-	var item: Control = inner
-	if fixed: # a framed card, so the official server stands out from the list
-		item = PanelContainer.new()
-		item.add_child(inner)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	inner.add_child(row)
-	var pick := Button.new()
-	pick.text = label if label != "" else address
-	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pick.clip_text = true
-	pick.tooltip_text = "%s\nClick to fill in, double-click to join" % address
-	pick.pressed.connect(func() -> void:
-		_fill_address(address)
-		Game.set_last_server(address)
-	)
-	pick.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.double_click:
-			_fill_address(address)
-			connect_pressed.emit()
-	)
-	row.add_child(pick)
-	var act := Button.new()
-	if fixed:
-		act.text = "Join"
-		act.tooltip_text = "Connect to %s" % address
-		act.custom_minimum_size = Vector2(72, 0)
-		act.pressed.connect(func() -> void:
-			_fill_address(address)
-			Game.set_last_server(address)
-			connect_pressed.emit()
-		)
-	else:
-		act.text = "×" if saved else "+"
-		act.tooltip_text = "Remove from list" if saved else "Save to list"
-		act.custom_minimum_size = Vector2(32, 0)
-		act.pressed.connect(func() -> void:
-			if saved:
-				Game.remove_favorite(address)
-			else:
-				Game.add_favorite("LAN", address)
-			refresh_server_list()
-		)
-	row.add_child(act)
-	var status := Label.new()
-	status.text = "%s · Checking…" % address
-	status.add_theme_font_size_override("font_size", 13)
-	status.add_theme_color_override("font_color", _STATUS_DIM)
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	inner.add_child(status)
-	rows.add_child(item)
-	_server_rows[address] = {"status": status}
-	if saved:
-		# No answer in 2 s: offline (or the query port is blocked).
-		get_tree().create_timer(2.0, true).timeout.connect(func() -> void:
-			if is_instance_valid(status) and status.text.ends_with("Checking…"):
-				status.text = "%s · Offline, no reply" % address
-				status.add_theme_color_override("font_color", _STATUS_BAD)
-		)
+	_mp_servers().refresh_server_list()
 
 
 func _on_server_info(address: String, info: Dictionary, ping_ms: int, lan: bool) -> void:
-	if _server_box == null:
-		return
-	if not _server_rows.has(address):
-		if not lan:
-			return
-		_add_server_row(_server_box.get_node("Rows"), "LAN", address, false)
-		_update_list_empty()
-	var status: Label = _server_rows[address].status
-	if not is_instance_valid(status):
-		return
-	var same := str(info.get("v", "")) == Game.NET_VERSION
-	var build := str(info.get("build", ""))
-	_server_builds[address] = build
-	status.text = "%s · Online · %d/%d players · %s %s · %d ms" % [address,
-		int(info.get("players", 0)), int(info.get("max", 10)),
-		str(info.get("map", "?")), str(info.get("mode", "")), ping_ms
-	]
-	if build != "":
-		status.text = "%s · build %s" % [status.text, build]
-	if not same:
-		status.text = "%s · %s" % [status.text, VersionNotice.row_text(Game.NET_VERSION, str(info.get("v", "?")), build)]
-	status.tooltip_text = "%d bots" % int(info.get("bots", 0))
-	status.add_theme_color_override("font_color", _STATUS_OK if same else _STATUS_WARN)
+	_mp_servers().on_server_info(address, info, ping_ms, lan)
 
 
 ## The build a server reported in its info query ("" when we never heard it answer).
