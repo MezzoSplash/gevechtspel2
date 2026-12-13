@@ -2,7 +2,8 @@ extends Node
 ## #485: het home-scherm. Toetst de maten van de vier hoofdkeuzes, de Loadout-rij (Classes,
 ## Killstreaks, Trials, Tutorial als 44 px-knoppen), dat alles op 800 en 720 binnen het scherm valt,
 ## dat de focus bij openen op Singleplayer staat en dat de navigatie alle knoppen langs gaat. #426: de
-## DAILY TRIAL-kaart rechts, binnen het scherm, niet over de NEW HERE-kaart, en bereikbaar met →.
+## DAILY TRIAL-kaart rechts, binnen het scherm, niet over de NEW HERE-kaart, en bereikbaar met →. #325: de
+## STYLE TRIAL-regel op die kaart, met ↓ vanaf de dag-START en weer ↑.
 ##   CHECK_SIZE=800|720
 ## Op de oude code faalt dit: daar staan Trials en Tutorial tussen Solo en Mp, en is er geen Loadout-rij.
 
@@ -102,7 +103,12 @@ func _measure(h: int) -> void:
 	# #426: de DAILY TRIAL-kaart staat altijd op home; onder de NEW HERE-kaart als die er is.
 	var day := menu.get_node_or_null(MenuDailyCard.NAME) as Control
 	var day_start := MenuDailyCard.start_button(menu)
+	var style_start := MenuDailyCard.style_button(menu)
 	_ok(day != null and day.is_visible_in_tree() and day_start != null, "de DAILY TRIAL-kaart staat op home")
+	_ok(style_start != null and style_start.is_visible_in_tree(), "de STYLE TRIAL-regel staat op de kaart")
+	if style_start != null and day_start != null:
+		_ok(_rect(style_start).position.y >= _rect(day_start).end.y, "STYLE-START staat onder de dag-START")
+		_ok(_rect(day).encloses(_rect(style_start)), "STYLE-START binnen de kaart (%s)" % _rect(style_start))
 	if day != null:
 		var r := _rect(day)
 		# Headless kan het venster een andere maat hebben dan CHECK_SIZE; de kaart hangt aan het menu.
@@ -117,11 +123,20 @@ func _measure(h: int) -> void:
 		_ok(get_viewport().gui_get_focus_owner() == start, "Tutorial → START van de NEW HERE-kaart")
 		if day_start != null:
 			await _step("ui_down", day_start, "NEW HERE-START ↓ dagkaart-START")
+			if style_start != null:
+				await _step("ui_down", style_start, "dagkaart-START ↓ STYLE-START")
+				await _step("ui_down", style_start, "STYLE-START ↓ blijft staan")
+				await _step("ui_up", day_start, "STYLE-START ↑ dagkaart-START")
 			await _step("ui_up", start, "dagkaart-START ↑ NEW HERE-START")
 		await _step("ui_left", small[3], "START ← Tutorial")
 	elif day_start != null:
 		await _step("ui_right", day_start, "Tutorial → START van de dagkaart")
 		await _step("ui_right", day_start, "dagkaart-START → blijft staan")
+		if style_start != null:
+			await _step("ui_down", style_start, "dagkaart-START ↓ STYLE-START")
+			await _step("ui_right", style_start, "STYLE-START → blijft staan")
+			await _step("ui_left", small[3], "STYLE-START ← Tutorial")
+			await _step("ui_right", day_start, "Tutorial → START van de dagkaart")
 		await _step("ui_left", small[3], "dagkaart-START ← Tutorial")
 	else:
 		await _step("ui_right", small[3], "Tutorial → blijft staan (geen kaart)")

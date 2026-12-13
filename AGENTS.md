@@ -155,6 +155,19 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   als `TrialsRun`, een pawn past, boven `fall_y`) en dat opeenvolgende checkpoints over het navmesh
   bereikbaar zijn. Solo, geen protocolwijziging. Online ranglijsten wachten op #425.
 
+- Style-trial (#325, laatste slice): 30 s zoveel mogelijk style op de gekozen map (`scripts/style_trial.gd`,
+  HUD `scripts/hud/style_trial_hud.gd`, START op de DAILY TRIAL-kaart, `--style-trial [--map id]`). De
+  doelen zijn gewone bot-pawns zonder brein (`_bot_brain = null`): ze staan stil, schieten niet en hebben
+  dezelfde hitboxen, trucs en punten als in een match. Hun plekken zijn de checkpoints van de Trials-lijnen
+  van die map (`Trials.style_spots`, al gecontroleerd door `check_trials_maps`); een geraakt doel krijgt via
+  `_spawn_xform` een nieuwe plek, nooit binnen 8 m van de speler. Doelen krijgen geen spawn-bescherming (`_spawn_protect = 0`, ook na
+  respawn): anders zijn ze 1,8 s onraakbaar en tellen de eerste treffers niet. Alleen terwijl de klok loopt staat
+  `Game._round_active` aan, want `ComboLedger.move` bouwt anders niets op; de trial zet het bij het einde
+  en in `_exit_tree` weer uit, zodat een gewone Trials-run daarna geen combo's maakt. Een open combo bij
+  nul telt niet, vallen kost de combo. Het record per map staat in `user://trials.cfg`, sectie
+  `trials_style`. De HUD-matchklok is in Trials verborgen. Check: `tools/check_style_trial` (bewaart en
+  herstelt de echte trials.cfg).
+
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
   aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als

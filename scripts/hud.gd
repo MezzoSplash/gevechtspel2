@@ -769,7 +769,7 @@ func _process(delta: float) -> void:
 	var mins: int = int(time_left / 60)
 	var secs: int = int(time_left) % 60
 	timer_label.text = "%d:%02d" % [mins, secs]
-	timer_label.visible = Game._round_active
+	timer_label.visible = Game._round_active and not Game.trials # #325: de style-trial heeft een eigen klok
 	streaks.tick(delta)
 	if _freeze_left > 0.0:
 		_freeze_left = maxf(_freeze_left - delta, 0.0)

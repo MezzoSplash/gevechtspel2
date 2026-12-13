@@ -132,6 +132,73 @@ static func save_daily(date: String, ms: int) -> bool:
 	return true
 
 
+# --- #325: de style-trial ----------------------------------------------------
+## 30 s zoveel mogelijk style op een map met doelen die stilstaan: combo's opbouwen met beweging en ze
+## landen op een doel, met dezelfde regels en punten als een match (Style, Combo). Het beste totaal per
+## map staat in `user://trials.cfg`, sectie `trials_style`; hoger is beter.
+const STYLE_SECTION := "trials_style"
+const STYLE_TIME := 30.0
+## Zoveel doelen staan er tegelijk; een geraakt doel komt na zijn respawn op de volgende vrije plek terug.
+const STYLE_TARGETS := 4
+## Een doel komt niet terug binnen deze afstand van de speler (anders is het een gratis kill).
+const STYLE_TARGET_GAP := 8.0
+## Twee plekken dichter bij elkaar dan dit zijn één plek.
+const STYLE_SPOT_MERGE := 3.0
+
+
+static func style_best(map_id: StringName) -> int:
+	return int(_open().get_value(STYLE_SECTION, String(map_id), 0))
+
+
+## Slaat een totaal op als het hoger is dan het beste. Geeft terug of dat zo was.
+static func save_style(map_id: StringName, points: int) -> bool:
+	if points <= 0 or points <= style_best(map_id):
+		return false
+	var cfg := _open()
+	cfg.set_value(STYLE_SECTION, String(map_id), points)
+	cfg.save(SAVE_PATH)
+	return true
+
+
+## Waar je begint: de start van de eerste lijn van de map.
+static func style_start(map_id: StringName) -> Vector3:
+	var lines := load_lines(map_id)
+	if lines.is_empty():
+		return Vector3.ZERO
+	return (lines[0].checkpoints as Array)[0]
+
+
+## De plekken voor de doelen: elk checkpoint van elke lijn van de map. Die zijn al gecontroleerd
+## (tools/check_trials_maps: vloer, een pawn past, bereikbaar), dus er hoeft geen eigen data bij. De start
+## en dubbele plekken vallen weg. De y is een hint, net als bij de lijnen.
+static func style_spots(map_id: StringName) -> Array[Vector3]:
+	var start := style_start(map_id)
+	var out: Array[Vector3] = []
+	for line in load_lines(map_id):
+		for cp in (line.checkpoints as Array):
+			var p: Vector3 = cp
+			if p.distance_to(start) < STYLE_TARGET_GAP:
+				continue
+			var dup := false
+			for q in out:
+				if p.distance_to(q) < STYLE_SPOT_MERGE:
+					dup = true
+					break
+			if not dup:
+				out.append(p)
+	return out
+
+
+## "1 240": een style-totaal met een spatie per duizendtal, leesbaar op de HUD en de menukaart.
+static func format_points(points: int) -> String:
+	var s := str(absi(points))
+	var out := ""
+	while s.length() > 3:
+		out = " " + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if points < 0 else "") + s + out
+
+
 static func _gcd(a: int, b: int) -> int:
 	while b != 0:
 		var t := b
