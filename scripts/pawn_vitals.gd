@@ -80,10 +80,12 @@ static func apply_hit(
 	elif not source_pos.is_finite():
 		if attacker and attacker != p:
 			source_pos = attacker.global_position
+	# #321: a headshot kill breaks the head first on every screen, so the kill carries the flag.
+	var hs_kill := killed and headshot
 	if Game.is_networked():
-		Game.broadcast_hurt.rpc(p.peer_id, new_hp, killed, source_pos, roundi(p.armour))
+		Game.broadcast_hurt.rpc(p.peer_id, new_hp, killed, source_pos, roundi(p.armour), hs_kill)
 	else:
-		p.apply_hurt_state(new_hp, killed, source_pos, roundi(p.armour))
+		p.apply_hurt_state(new_hp, killed, source_pos, roundi(p.armour), hs_kill)
 	return {"killed": killed, "headshot": headshot, "damage": dmg}
 
 
@@ -97,7 +99,7 @@ static func point_hits_head(p: Player, point: Vector3) -> bool:
 
 
 ## `from_pos`: damage source for the HUD direction indicator (Vector3.INF = unknown).
-static func apply_hurt_state(p: Player, new_hp: float, killed: bool, from_pos: Vector3 = Vector3.INF, armour_now := -1) -> void:
+static func apply_hurt_state(p: Player, new_hp: float, killed: bool, from_pos: Vector3 = Vector3.INF, armour_now := -1, headshot := false) -> void:
 	p.hp = new_hp
 	if armour_now >= 0:
 		p.armour = float(armour_now)
@@ -113,7 +115,10 @@ static func apply_hurt_state(p: Player, new_hp: float, killed: bool, from_pos: V
 			p.hurt_sfx.play()
 		p.health_changed.emit(p.hp, p.MAX_HP)
 	if killed:
-		if not p.is_local():
+		# #321: another pawn's crystal body breaks; one without a crystal figure still falls over. Not
+		# while a replay plays: the live pawns are hidden then, and a break would land in the replay.
+		var replaying := Game.killcam != null and Game.killcam._playing
+		if not p.is_local() and not replaying and CrystalShatter.break_body(p.body_mesh, from_pos, headshot) == 0:
 			PhysFx.tumble(p, from_pos)
 		p._die()
 

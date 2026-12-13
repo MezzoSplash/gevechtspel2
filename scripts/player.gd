@@ -678,8 +678,8 @@ func _point_hits_head(point: Vector3) -> bool:
 
 
 ## `from_pos`: damage source for the HUD direction indicator (Vector3.INF = unknown).
-func apply_hurt_state(new_hp: float, killed: bool, from_pos: Vector3 = Vector3.INF, armour_now := -1) -> void:
-	PawnVitals.apply_hurt_state(self, new_hp, killed, from_pos, armour_now)
+func apply_hurt_state(new_hp: float, killed: bool, from_pos: Vector3 = Vector3.INF, armour_now := -1, headshot := false) -> void:
+	PawnVitals.apply_hurt_state(self, new_hp, killed, from_pos, armour_now, headshot)
 
 
 func _die() -> void:

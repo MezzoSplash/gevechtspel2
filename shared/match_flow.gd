@@ -116,6 +116,7 @@ static func reset_session(game: GameState) -> void:
 	if game._tension:
 		game._tension.stop()
 	PhysFx.clear()
+	CrystalShatter.clear()
 	game.scores.clear()
 	game.pings.clear()
 	game.net_hp.clear()
