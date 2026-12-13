@@ -3,8 +3,8 @@ extends Node
 ## Killstreaks, Trials, Tutorial als 44 px-knoppen), dat alles op 800 en 720 binnen het scherm valt,
 ## dat de focus bij openen op Singleplayer staat en dat de navigatie alle knoppen langs gaat. #426: de
 ## DAILY TRIAL-kaart rechts, binnen het scherm, niet over de NEW HERE-kaart, en bereikbaar met →. #325: de
-## STYLE TRIAL-regel op die kaart, met ↓ vanaf de dag-START en weer ↑. #427: daaronder de CLIPS-regel
-## (OPEN), ↓ vanaf STYLE-START, ← naar Tutorial, en OPEN opent het Clips-scherm.
+## STYLE TRIAL-regel op die kaart, met ↓ vanaf de dag-START en weer ↑. #427/#428: daaronder de CAREER-regel
+## (OPEN), ↓ vanaf STYLE-START, ← naar Tutorial, en OPEN opent het Career-scherm.
 ##   CHECK_SIZE=800|720
 ## Op de oude code faalt dit: daar staan Trials en Tutorial tussen Solo en Mp, en is er geen Loadout-rij.
 
@@ -105,13 +105,13 @@ func _measure(h: int) -> void:
 	var day := menu.get_node_or_null(MenuDailyCard.NAME) as Control
 	var day_start := MenuDailyCard.start_button(menu)
 	var style_start := MenuDailyCard.style_button(menu)
-	var clips_open := MenuDailyCard.clips_button(menu)
+	var clips_open := MenuDailyCard.career_button(menu)
 	_ok(day != null and day.is_visible_in_tree() and day_start != null, "de DAILY TRIAL-kaart staat op home")
 	_ok(style_start != null and style_start.is_visible_in_tree(), "de STYLE TRIAL-regel staat op de kaart")
 	if style_start != null and day_start != null:
 		_ok(_rect(style_start).position.y >= _rect(day_start).end.y, "STYLE-START staat onder de dag-START")
 		_ok(_rect(day).encloses(_rect(style_start)), "STYLE-START binnen de kaart (%s)" % _rect(style_start))
-	_ok(clips_open != null and clips_open.is_visible_in_tree(), "de CLIPS-regel staat op de kaart")
+	_ok(clips_open != null and clips_open.is_visible_in_tree(), "de CAREER-regel staat op de kaart")
 	if clips_open != null and style_start != null:
 		_ok(_rect(clips_open).position.y >= _rect(style_start).end.y, "OPEN staat onder STYLE-START")
 		_ok(_rect(day).encloses(_rect(clips_open)), "OPEN binnen de kaart (%s in %s)" % [_rect(clips_open), _rect(day)])
@@ -161,11 +161,11 @@ func _measure(h: int) -> void:
 	solo.grab_focus()
 	await get_tree().process_frame
 	await _step("ui_up", solo, "Solo ↑ blijft staan")
-	# #427: OPEN opent Clips, en Back komt weer op home uit.
+	# #428: OPEN opent Career, en Back komt weer op home uit.
 	if clips_open != null:
 		clips_open.pressed.emit()
 		await get_tree().process_frame
-		_ok(menu.clips_view != null and menu.clips_view.is_visible_in_tree(), "OPEN toont het Clips-scherm")
+		_ok(menu.career_view != null and menu.career_view.is_visible_in_tree(), "OPEN toont het Career-scherm")
 		menu.show_screen("home")
 		await get_tree().process_frame
 		_ok(menu.get_node("Center/Home").is_visible_in_tree(), "en terug naar home")

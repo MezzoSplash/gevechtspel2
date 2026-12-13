@@ -175,7 +175,7 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   (`KillcamClips.read`) geeft altijd een `error`: "" of old / map / broken; een clip van een andere VERSION
   wordt geweigerd, niet verkeerd afgespeeld. Verhoog `KillcamClips.VERSION` als de vorm van een snapshot of
   event zo verandert dat de afspeler een oude clip niet meer leest (velden achteraan toevoegen is géén breuk).
-  Menu → kaart rechts → CLIPS · OPEN (`scripts/clips_view.gd`; een vijfde knop in de Loadout-rij past niet binnen de kolom): PLAY laadt de map van de clip en speelt hem met
+  Menu → kaart rechts → CAREER · OPEN → CLIPS (`scripts/clips_view.gd`; Back gaat terug naar Career): PLAY laadt de map van de clip en speelt hem met
   `Killcam.play_clip` (geen pawns, geen matchklok: `Main.clip_view`; Esc of het einde gaat terug naar Clips),
   VIDEO start een tweede proces van de game met `--write-movie <clip>.avi --fixed-fps 30 -- --play-clip
   <clip>` (Movie Maker zit ook in de release-templates) en zet die met ffmpeg om naar mp4 als ffmpeg op het
@@ -184,6 +184,19 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   op een scherm kleiner dan dat knipt de window manager het venster en vallen de balken half uit beeld
   (gezien op Xvfb 1280×800, op 1920×1080 klopt het). De toetshint bovenin is leeg in een export. DELETE vraagt één keer SURE?. Check:
   `tools/check_killcam_clips` (schrijft in `user://clips_check`, raakt echte clips niet).
+
+- Career (#428): lokale stats en uitdagingen in `user://career.json` (`shared/career_stats.gd`, pure functies
+  op een Dictionary met `VERSION`; een andere versie of een kapot bestand geeft een lege stand, geen crash).
+  `CareerTracker` (een node in `main.gd`) telt uit bestaande signalen, zonder protocolwijziging: `kill_feed`
+  (eigen kill of death, de tricks uit de tags via `CareerStats.trick_ids_from_label`), `trick_scored`
+  (eigen style) en `combo_changed` "landed". Kills op bots staan apart (`b`) naast spelers (`p`) maar tellen
+  mee voor uitdagingen, want offline speel je tegen bots. Niet geteld: Trials, de dedicated server en
+  headless runs (de checks vervuilen zo geen echte stats; een check zet `CareerTracker.record_headless`).
+  Schrijft hooguit elke 3 s en bij het einde van een ronde. Een voltooide uitdaging geeft één HUD-melding.
+  Menu → kaart rechts → CAREER · OPEN: tabs STATS / CHALLENGES / CLIPS (`scripts/career_view.gd`); alle 12
+  uitdagingen passen zonder scrollen, want een controller kan in die lijst niet scrollen. Een nieuwe uitdaging
+  is één regel in `CareerStats.CHALLENGES` (kind trick / weapon / kills / combo / style). Check:
+  `tools/check_career` (schrijft in `user://career_check.json`).
 
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
