@@ -110,7 +110,7 @@ static func fire_weapon_locally(game: GameState, shooter: Player,
 	return resolve_weapon_fire(game, shooter, origin, look_dir, def, spread_mult, shot_seed, scoped, burst, mag)
 
 
-## `shot_seed` drives the pellet spread, so Weapon._simulate_pellets_fx draws the same rays.
+## `shot_seed` drives the pellet spread, so WeaponFx.simulate_pellets draws the same rays.
 ## Teammates are excluded: shots pass through friends instead of being soaked up by them.
 ## `scoped`: the shooter had the sniper scope up (only matters for the NOSCOPE trick, never for damage).
 ## `burst`: the shooter's held-trigger counter for automatic guns (SPRAY TRANSFER only; 0 = unknown).
