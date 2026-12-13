@@ -22,7 +22,7 @@ const MOVES := {Player.MOVE_DIVE: "dive", Player.MOVE_WALLRUN: "wallrun", Player
 
 var _kills: Dictionary = {} # weapon -> count
 var _deaths: Dictionary = {} # weapon -> count
-var _moves: Dictionary = {"dive": 0, "wallrun": 0, "roll": 0, "slide": 0}
+var _moves: Dictionary = {"dive": 0, "wallrun": 0, "roll": 0, "slide": 0, "grapple": 0}
 var _hashes: Array = [] # [{t, hash}]
 var _stance := {"ticks": 0, "slide": 0, "dive": 0, "roll": 0, "plain": 0} # #371
 ## #382: a bot that sees an enemy within reach and does nothing. Per bot the longest run of ticks in that
@@ -119,6 +119,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	var last_fx: Dictionary = {}
 	var _was_sliding: Dictionary = {}
+	var _was_grappling: Dictionary = {} # counted on the rope, not move_fx: a wallrun outranks the grapple there
 	for t in ticks:
 		await get_tree().physics_frame
 		for p in Game.players():
@@ -133,6 +134,10 @@ func _ready() -> void:
 			if sliding and not bool(_was_sliding.get(p.peer_id, false)):
 				_moves["slide"] += 1
 			_was_sliding[p.peer_id] = sliding
+			var roped: bool = p.is_grappling()
+			if roped and not bool(_was_grappling.get(p.peer_id, false)):
+				_moves["grapple"] += 1
+			_was_grappling[p.peer_id] = roped
 		if (t + 1) % HASH_EVERY == 0:
 			_hashes.append({"t": (t + 1) / 60, "hash": _position_hash()})
 		_stance_tick()

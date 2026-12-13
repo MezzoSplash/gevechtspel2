@@ -16,13 +16,15 @@ const NAMES := ["Easy", "Medium", "Hard"]
 ## and walks to the last place it knew them for `memory` seconds, then patrols the navmesh.
 ## cover (#269): an empty gun is reloaded out of sight. Easy and Medium reload where they stand.
 ## trick (#278): chance, per wall met on the way, that a bot jumps onto a wallrun wall (BotWall).
+## grapple (#323): chance, per anchor found (high ground while hunting, a way out while retreating),
+## that a bot fires the grapple (BotGrapple). The same ladder as the wall trick: Easy never.
 const PROFILES := [
 	{"acquire": 0.75, "wobble": 2.3, "track": 5.0, "pause": 1.9, "nade": 2.5, "streak": 6.0,
-		"omni": false, "memory": 4.0, "hear": 10.0, "cover": false, "trick": 0.0},
+		"omni": false, "memory": 4.0, "hear": 10.0, "cover": false, "trick": 0.0, "grapple": 0.0},
 	{"acquire": 0.48, "wobble": 1.6, "track": 8.5, "pause": 1.4, "nade": 1.6, "streak": 3.0,
-		"omni": false, "memory": 8.0, "hear": 22.0, "cover": false, "trick": 0.3},
+		"omni": false, "memory": 8.0, "hear": 22.0, "cover": false, "trick": 0.3, "grapple": 0.3},
 	{"acquire": 0.28, "wobble": 1.0, "track": 14.0, "pause": 1.0, "nade": 1.0, "streak": 1.2,
-		"omni": true, "memory": 0.0, "hear": 0.0, "cover": true, "trick": 0.7},
+		"omni": true, "memory": 0.0, "hear": 0.0, "cover": true, "trick": 0.7, "grapple": 0.7},
 ]
 
 

@@ -420,11 +420,14 @@ static func push_bot_poses(g: GameState) -> void:
 ## One bot's entry in sync_bot_poses. The stamp stays at index 6 where 0.5.21 put it (#365) and the
 ## slide (#371) goes after it: apply_bot_poses reads them by index, and check_net_interp builds its
 ## poses with this same function, so the two sides cannot drift apart again.
+## #323: the grapple's rope rides at 8 (on/off) and 9 (anchor), after everything a 0.5.25 client reads, so
+## that client only misses a bot's rope; an older server sends eight entries and the rope stays off.
 static func bot_pose_entry(p: Player, sent: int) -> Array:
-	return [p.peer_id, p.global_position, p.rotation.y, p.head.rotation.x, p.crouch, p.move_fx, sent, 1.0 if p._sliding else 0.0]
+	return [p.peer_id, p.global_position, p.rotation.y, p.head.rotation.x, p.crouch, p.move_fx, sent,
+		1.0 if p._sliding else 0.0, 1.0 if p.grappling else 0.0, p.grapple_at]
 
 
-## Client (sync_bot_poses): [peer_id, pos, yaw, pitch, crouch, move_fx, sent, sliding] per bot.
+## Client (sync_bot_poses): [peer_id, pos, yaw, pitch, crouch, move_fx, sent, sliding, grappling, grapple_at] per bot.
 ## A 0.5.20 server sends six entries and no stamp; the buffer then falls back to arrival times.
 static func apply_bot_poses(g: GameState, poses: Array) -> void:
 	if OS.has_environment("GS2_POSE_TRACE"):
@@ -445,6 +448,9 @@ static func apply_bot_poses(g: GameState, poses: Array) -> void:
 			var sent := int(entry[6]) if entry.size() > 6 else 0
 			var stance: Array = [entry[4], entry[5], entry[7] if entry.size() > 7 else 0.0] if entry.size() > 5 else []
 			p.apply_network_pose(entry[1], float(entry[2]), float(entry[3]), stance, sent)
+			if entry.size() > 9 and typeof(entry[9]) == TYPE_VECTOR3:
+				p.grappling = float(entry[8]) > 0.5 and not p.is_dead
+				p.grapple_at = entry[9]
 
 
 ## Client (sync_roster): remote pawns the server no longer has are removed.

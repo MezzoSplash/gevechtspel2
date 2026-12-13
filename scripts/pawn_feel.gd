@@ -73,18 +73,23 @@ static func apply_carry_fov(p: Player) -> void:
 	p.camera.extra_fov = minf(extra, p.FOV_EXTRA_CAP)
 
 
+## The move a body is in right now, in the order the body and the style track rank them. Also what a
+## server bot publishes (#323: BotTricks); before that a bot's move_fx stayed NONE for its whole life.
+static func move_fx_of(p: Player) -> int:
+	if p._wallrunning:
+		return p.MOVE_WALLRUN
+	if p._diving:
+		return p.MOVE_DIVE
+	if p._grapple.active:
+		return p.MOVE_GRAPPLE
+	if p._roll_t > 0.0:
+		return p.MOVE_ROLL
+	return p.MOVE_NONE
+
+
 static func tick_move_fx(p: Player, delta: float) -> void:
 	p._throw_t = maxf(p._throw_t - delta, 0.0)
-	if p._wallrunning:
-		p.move_fx = p.MOVE_WALLRUN
-	elif p._diving:
-		p.move_fx = p.MOVE_DIVE
-	elif p._grapple.active:
-		p.move_fx = p.MOVE_GRAPPLE
-	elif p._roll_t > 0.0:
-		p.move_fx = p.MOVE_ROLL
-	else:
-		p.move_fx = p.MOVE_NONE
+	p.move_fx = move_fx_of(p)
 	if p.camera == null:
 		return
 	# Take last tick's landing dip back out before the pitch is re-derived below. Without this the dip
