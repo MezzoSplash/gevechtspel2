@@ -14,7 +14,7 @@ func _ok(c: bool, msg: String) -> void:
 
 
 func _ready() -> void:
-	for sz in [Vector2(1920, 1080), Vector2(1280, 720), Vector2(1600, 1000)]:
+	for sz in [Vector2(1920, 1080), Vector2(1280, 720), Vector2(1600, 1000), Vector2(1280, 800)] # 1280×800: Steam Deck (#430):
 		await _check_size(sz)
 	await _check_ctf_stack()
 	print("HUD LAYOUT CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAIL", fails])

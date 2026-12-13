@@ -17,6 +17,7 @@ static func load_settings(g: GameState, from: ConfigFile = null) -> void:
 		g.mouse_sens = clampf(float(cfg.get_value("input", "mouse_sens", 1.0)), g.MOUSE_SENS_MIN, g.MOUSE_SENS_MAX)
 		g.ads_sens = clampf(float(cfg.get_value("input", "ads_sens", 0.45)), g.ADS_SENS_MIN, g.ADS_SENS_MAX)
 		g.invert_y = bool(cfg.get_value("input", "invert_y", false))
+		g.pad_sens = clampf(float(cfg.get_value("input", "pad_sens", 1.0)), PadInput.SENS_MIN, PadInput.SENS_MAX)
 		var m := StringName(str(cfg.get_value("match", "map", String(Maps.DEFAULT))))
 		g.last_map = m if Maps.has(m) else Maps.DEFAULT
 		g.last_mode = clampi(int(cfg.get_value("match", "mode", g.MODE_TDM)), g.MODE_TDM, g.MODE_LAST)
@@ -104,6 +105,7 @@ static func save_settings(g: GameState) -> void:
 	cfg.set_value("input", "mouse_sens", g.mouse_sens)
 	cfg.set_value("input", "ads_sens", g.ads_sens)
 	cfg.set_value("input", "invert_y", g.invert_y)
+	cfg.set_value("input", "pad_sens", g.pad_sens)
 	cfg.set_value("match", "map", String(g.last_map))
 	cfg.set_value("match", "mode", g.last_mode)
 	cfg.set_value("match", "kills", g.last_kills)

@@ -225,7 +225,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	# Arrows pick a streak box. Enter asks the server to fire it. Chat keeps Enter.
-	if not Game.chat_open and not event.is_echo():
+	# #430: not the left stick, which is also ui_up / ui_down; walking would flip the streak. The d-pad picks.
+	if not Game.chat_open and not event.is_echo() and not (event is InputEventJoypadMotion):
 		if event.is_action_pressed("ui_up"):
 			streaks.select(-1)
 			get_viewport().set_input_as_handled()
@@ -782,7 +783,7 @@ func _process(delta: float) -> void:
 					defuse_hud.countdown_on = false
 
 	board.local_peer_id = _local_peer_id
-	board.tick(delta, Input.is_key_pressed(KEY_TAB))
+	board.tick(delta, Input.is_key_pressed(KEY_TAB) or Input.is_action_pressed("scoreboard")) # #430: pad Back
 	set_round_end_calm(board.round_end_timer > 0.0)
 
 	if _intermission_timer > 0.0:

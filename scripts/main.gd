@@ -53,6 +53,7 @@ func _ready() -> void:
 	Game.spawn_picker = _pick_respawn
 	Game.match_config_handler = _on_match_config
 	add_child(CareerTracker.new()) # #428: telt eigen kills, style en uitdagingen mee (lokaal)
+	add_child(PadInput.new()) # #430: welk apparaat het laatst werd gebruikt, en de sprint-latch van L3
 	var args := _parse_args()
 	_try_renderer_relaunch(args)
 	# Menu backdrop: the map you played last (or the one the server CLI asks for).

@@ -21,8 +21,8 @@ static func prompt(g: Node, step: Dictionary) -> String:
 	var keys: PackedStringArray = []
 	for a in step.get("actions", []):
 		var t := ""
-		if g != null and g.has_method("binding_text"):
-			t = String(g.binding_text(String(a)))
+		if g != null and g.has_method("prompt_text"):
+			t = String(g.prompt_text(String(a))) # #430: the pad button while a pad is in use
 		if not t.is_empty() and not keys.has(t):
 			keys.append(t)
 	var parts: PackedStringArray = [title]

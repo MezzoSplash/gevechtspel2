@@ -38,8 +38,9 @@ static func bind_inputs(g: GameState) -> void:
 	for a in g._saved_keys:
 		var ev := event_from_code(g, str(g._saved_keys[a]))
 		if ev != null and InputMap.has_action(a):
-			InputMap.action_erase_events(a)
+			PadInput.erase_keys(a) # #430: the pad button of the action stays
 			InputMap.action_add_event(a, ev)
+	PadInput.bind(g)
 
 
 ## Short save code for a key or mouse event ("k:87", "m:1").
@@ -89,7 +90,10 @@ static func rebind(g: GameState, action: String, ev: InputEvent) -> String:
 	var code := event_code(g, ev)
 	if code == "" or not InputMap.has_action(action):
 		return ""
-	var old := InputMap.action_get_events(action)
+	var old: Array[InputEvent] = []
+	for e in InputMap.action_get_events(action):
+		if not PadInput.is_pad(e):
+			old.append(e)
 	var swapped := ""
 	for pair in g.REBIND_ACTIONS:
 		var other: String = pair[0]
@@ -102,7 +106,7 @@ static func rebind(g: GameState, action: String, ev: InputEvent) -> String:
 					InputMap.action_add_event(other, old[0])
 				g._saved_keys[other] = first_code(g, other)
 				swapped = pair[1]
-	InputMap.action_erase_events(action)
+	PadInput.erase_keys(action)
 	InputMap.action_add_event(action, event_from_code(g, code))
 	g._saved_keys[action] = code
 	g.save_settings()
