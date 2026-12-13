@@ -38,7 +38,7 @@ Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, De
 
 ## Scope
 
-Polish what is there before adding more. New modes, maps or guns only when they serve the style/movement loop and come with a headless check. No shops, cosmetics, Steam or matchmaking yet.
+Polish what is there before adding more. New modes, maps or guns only when they serve the style/movement loop and come with a headless check. No shops, cosmetics or matchmaking yet. The master server (online server list, #425 route 2) is in on Gianni's go of 2026-12-13; Steam (#425 route 3) waits for a Steamworks account and App ID.
 
 ## Code structure
 
@@ -66,6 +66,15 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 - `tools/replay_match` (#250): the same seeded bot match per map (TDM, 6 Hard bots, seed 1234, 45 s) diffed against `tools/replay_baseline/<map>.json`. CI runs it as the `replay` job, one job per map, and a red replay blocks the merge like any check. A CI runner plays the exact same match as a dev machine (0/9 hashes different on all five maps) since #417: the harness starts on the target map instead of loading Townhouses first, and fails if another map scene enters the tree. Counts may drift 20%, position hashes are reported and never failed on, a script error is never allowed. Run it locally with `tools/replay_match.sh [map] [--update-baseline]` (fresh `user://`, fixed 60 fps). A PR that changes gameplay or geometry on purpose refreshes the baseline of that map only, in its own commit, and puts the replay diff in the PR description.
 - `tools/net_late_join.sh` (#250 step 2): a dedicated server plays CTF on Quay with 6 bots and writes its view four times a second; a client joins 20 s in and must see the same scores, team kills, flags and captures, pickup pads, and HP/armour per pawn. CI runs it as the `late-join` job; `run_checks` skips both halves (they need their own server). It found two join bugs at once (pads wiped by the second match config, no vitals for pawns hurt before the join); a new piece of match state that a joiner must see belongs in this snapshot.
 - `tools/net_spectate.sh` (#431): a dedicated FFA server on Quay with 4 bots and `--spectators 1`; one client joins with `--spectate` and must get no pawn, see the 4 bots, follow one in 3rd person and switch with Fire; a second spectator is refused ("spectator slots full"). CI runs it as the `spectate` job; `run_checks` skips its client half.
+- `tools/net_master.sh` (#425): a master, a dedicated server that announces itself and one with `--private`; a client opens Join and must see the first as an online row with its own status, and not the second. CI runs it as the `master` job; `run_checks` skips its client half. `tools/check_master` (in `run_checks`) covers the list rules with a fake clock and the sockets in one process.
+
+## Master server (#425)
+
+- One binary, one more launch flag: `-- --master [--master-port 7790] [--public-ip A.B.C.D]`. `scripts/master_server.gd` does the sockets, `shared/master_list.gd` the list rules (pure, fake clock in the check), `shared/master_link.gd` the protocol: TCP, one request per connection, a frame is a 4-byte little-endian length plus a JSON object. Its own version (`"p": "GVM1"`), so it does not touch `NET_VERSION`.
+- A server announces every 45 s (`MasterClient`, `Game.master`). The master then asks it itself with the info query (UDP, game port + 1); only a server that answers is listed, and one without a heartbeat for 120 s drops off. Four servers per address, 60 requests a minute per public address (LAN never limited), 64 open connections.
+- A dedicated server announces by default (`--private` keeps it off); a listen host only with "List online" ticked on the Host tab (`Game.host_public`, settings.cfg `[net] public`). `--master-server host:port` points the game at another master, `none` turns it off. The default is `MasterLink.DEFAULT_ADDRESS`, next to the official server.
+- `--public-ip`: a server on the master's own LAN (the official server) announces from a LAN or loopback address; the master lists it under this address and still checks it on the real one.
+- The Join tab asks the master on every refresh: each online server becomes a row with its own info query and ping, like a saved one (+ saves it). No master: "Online list unreachable." and the rest works as before.
 
 ## Spectators (#431)
 

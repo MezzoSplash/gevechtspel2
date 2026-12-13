@@ -7,7 +7,8 @@ extends RefCounted
 ## name another script or a check calls as a thin wrapper.
 ##
 ## Join tab, top to bottom: OFFICIAL SERVER (the built-in Game.DEFAULT_FAVORITES, pinned), SERVER LIST
-## (your saved servers + LAN finds), DIRECT CONNECT (address, recent, save). Host tab: just Host game.
+## (your saved servers, LAN finds and #425 the servers on the master's online list), DIRECT CONNECT
+## (address, recent, save). Host tab: Host game, with #425 "List online" to appear on that list.
 
 const SECTION_COLOR := Color(1.0, 0.84, 0.42)
 const STATUS_DIM := Color(0.72, 0.76, 0.82)
@@ -16,7 +17,11 @@ const STATUS_WARN := Color(0.95, 0.7, 0.3)
 const STATUS_BAD := Color(0.85, 0.4, 0.35)
 const MP_HINTS := ["Host a game here; others join with your address.", "Join the official server, pick one from the list, or type an address."]
 
+## #425: online rows the list shows at most, and a counter so a late master reply for an older
+## refresh does not add rows to a newer one.
+const ONLINE_MAX := 30
 var menu: MainMenu
+var _online_gen := 0
 
 
 func _init(m: MainMenu) -> void:
@@ -90,6 +95,18 @@ func build_mp_tabs() -> void:
 	var host_button := menu.get_node("Center/Mp/HostButton") as Button
 	menu._host_nodes.append(host_button)
 	host_button.text = "Host game on this PC"
+	var listed := CheckBox.new()
+	listed.name = "ListOnline"
+	listed.text = "List online"
+	listed.tooltip_text = "Show this game in everyone's server list. Players see your public IP address."
+	listed.button_pressed = Game.host_public
+	listed.toggled.connect(func(on: bool) -> void:
+		Game.host_public = on
+		Game.save_settings()
+	)
+	mp.add_child(listed)
+	mp.move_child(listed, host_button.get_index())
+	menu._host_nodes.append(listed)
 	var join_row: Node = menu.get_node("Center/Mp/JoinRow")
 	join_row.add_child(watch_button(""))
 	# 1) Official server, pinned on top.
@@ -124,6 +141,10 @@ func build_mp_tabs() -> void:
 	rows.name = "Rows"
 	rows.add_theme_constant_override("separation", 6)
 	menu._server_box.add_child(rows)
+	var online := Label.new()
+	online.name = "OnlineNote"
+	online.theme_type_variation = &"HintLabel"
+	menu._server_box.add_child(online)
 	var empty := Label.new()
 	empty.name = "Empty"
 	empty.text = "No saved or LAN servers yet. Save one below."
@@ -247,6 +268,42 @@ func refresh_server_list() -> void:
 	menu._fixed_box.visible = menu._mp_tab == 1 and fixed_rows.get_child_count() > 0
 	update_list_empty()
 	Game.server_query.scan_lan(Game.DEFAULT_PORT)
+	ask_online()
+
+
+## #425: the master's list. Each server on it gets a row and its own info query, like a saved one.
+func ask_online() -> void:
+	var note := menu._server_box.get_node("OnlineNote") as Label
+	if Game.master == null or Game.master.address == "":
+		note.visible = false
+		return
+	_online_gen += 1
+	var gen := _online_gen
+	note.visible = true
+	note.text = "Online list: asking…"
+	Game.master.request({"op": "list"}, func(reply: Dictionary) -> void:
+		if gen == _online_gen and is_instance_valid(note):
+			on_online_list(reply, note)
+	)
+
+
+func on_online_list(reply: Dictionary, note: Label) -> void:
+	if not bool(reply.get("ok", false)) or typeof(reply.get("servers")) != TYPE_ARRAY:
+		note.text = "Online list unreachable."
+		return
+	var rows := menu._server_box.get_node("Rows")
+	var shown := 0
+	for raw in reply.servers:
+		if shown >= ONLINE_MAX or typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var address := str((raw as Dictionary).get("a", ""))
+		if MasterLink.split_address(address).is_empty() or menu._server_rows.has(address):
+			continue
+		add_server_row(rows, MasterLink.clean_label((raw as Dictionary).get("n", "Server")), address, false, false, true)
+		Game.server_query.query(address)
+		shown += 1
+	note.text = Language.t("Servers online: %d") % (reply.servers as Array).size()
+	update_list_empty()
 
 
 func update_list_empty() -> void:
@@ -272,7 +329,7 @@ func watch_button(address: String) -> Button:
 
 ## One server: its name (click fills in, double-click joins), "address · status" under it, and on the
 ## right Join (official) or remove/save (×/+).
-func add_server_row(rows: Node, label: String, address: String, saved: bool, fixed := false) -> void:
+func add_server_row(rows: Node, label: String, address: String, saved: bool, fixed := false, online := false) -> void:
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 2)
 	var item: Control = inner
@@ -317,7 +374,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 			if saved:
 				Game.remove_favorite(address)
 			else:
-				Game.add_favorite("LAN", address)
+				Game.add_favorite(label if online else "LAN", address)
 			menu.refresh_server_list()
 		)
 	row.add_child(act)
@@ -330,7 +387,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 	inner.add_child(status)
 	rows.add_child(item)
 	menu._server_rows[address] = {"status": status}
-	if saved:
+	if saved or online:
 		# No answer in 2 s: offline (or the query port is blocked).
 		menu.get_tree().create_timer(2.0, true).timeout.connect(func() -> void:
 			if is_instance_valid(status) and status.text.ends_with(Language.t("Checking…")):

@@ -55,6 +55,9 @@ func _ready() -> void:
 	add_child(CareerTracker.new()) # #428: telt eigen kills, style en uitdagingen mee (lokaal)
 	add_child(PadInput.new()) # #430: welk apparaat het laatst werd gebruikt, en de sprint-latch van L3
 	var args := _parse_args()
+	if MasterServer.maybe_run(self, args):
+		return # #425: dit proces is de master server, geen spel
+	Game.master.configure(args)
 	_try_renderer_relaunch(args)
 	# Menu backdrop: the map you played last (or the one the server CLI asks for).
 	Game.map_id = args.map if args.map != &"" else Game.last_map

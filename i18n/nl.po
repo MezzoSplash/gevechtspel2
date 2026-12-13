@@ -1376,3 +1376,18 @@ msgstr "Schieten: volgende speler  ·  Richten: vorige  ·  Herladen: camera"
 
 msgid "Move to fly  ·  Jump up  ·  Crouch down  ·  Sprint faster  ·  Reload: camera"
 msgstr "Bewegen om te vliegen  ·  Springen omhoog  ·  Bukken omlaag  ·  Sprinten sneller  ·  Herladen: camera"
+
+msgid "List online"
+msgstr "Online zetten"
+
+msgid "Show this game in everyone's server list. Players see your public IP address."
+msgstr "Toon deze game in ieders serverlijst. Spelers zien je publieke IP-adres."
+
+msgid "Online list: asking…"
+msgstr "Online lijst: bezig met vragen…"
+
+msgid "Online list unreachable."
+msgstr "Online lijst niet bereikbaar."
+
+msgid "Servers online: %d"
+msgstr "Servers online: %d"
