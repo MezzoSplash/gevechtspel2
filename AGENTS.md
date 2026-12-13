@@ -126,6 +126,21 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   menu en elke naam die een ander script of een check aanroept blijft een dunne wrapper. `menu.gd`
   1050 -> 675 regels. Bewijs: `tools/menu_state.sh` byte-identiek met main, de suite en de replay.
 
+- Main-split (#317): `scripts/main.gd` 1250 -> 637 regels. Het netwerkdeel (versie-handshake, join
+  en leave met de IP-begrenzing en `TEST_PUBLIC_IP`, de UPnP-poorten van #425) staat in
+  `scripts/main_net.gd` (`MainNet`), het spawndeel (pawns maken en spiegelen via `apply_pawns`,
+  team- en FFA-spawnpunten, `PLAYER_SCENE`, `FFA_RECENT_SPAWN`, de botvulling) in
+  `scripts/main_spawn.gd` (`MainSpawn`) en het sessiedeel (solo, Trials, tutorial, hosten, joinen,
+  terug naar het menu, `_reset_match_state`) in `scripts/main_sessions.gd` (`MainSessions`). Het zijn
+  statische functies met Main als parameter; alle staat, `MatchState`, `_ready`, de matchklok en de
+  RPC `sync_pawns` blijven op Main. Main houdt een dunne wrapper voor elke naam die een signaal,
+  `call_deferred`, de spawner, `Game.spawn_picker` of een check gebruikt. Trials en tutorial delen nu
+  `MainSessions.start_solo_course` (hun begin was regel voor regel gelijk). Eén bewuste fix: bij een
+  versieverschil verbreken beide kanten 0,3 s na het versiepakket, en won de client die race dan kreeg
+  de speler "Server left." zonder versievenster. `_on_server_disconnected` vangt dat nu op met
+  `_version_mismatch` (twee-processentest tegen een 0.6.3-server: 4 van 4 het venster, was 1 van 3).
+  Verder geen gedragswijziging; `NET_VERSION` blijft ongewijzigd.
+
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
   aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als
