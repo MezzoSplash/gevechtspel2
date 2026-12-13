@@ -226,6 +226,14 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   namen die de checks al gebruiken. Geen gedragswijziging; `check_weapon_kits` en de replay dragen het
   bewijs. `NET_VERSION` blijft 0.5.24.
 
+- Weapon-split (#317), laatste snede: `scripts/weapon.gd` 1222 → 710 regels. Verhuisd, telkens met de
+  wapen-node als parameter en de state op het wapen: het schotbeeld en de hit-confirm
+  (`scripts/weapon_fx.gd`: vuurgeluid, FX-stralen, tracers, vonken, de #207-ladder), melee en mes-worp
+  (`scripts/weapon_moves.gd`), de slots en de munitie per gun (`scripts/weapon_slots.gd`) en het model,
+  ADS en het munitiepaneel (`scripts/weapon_view.gd`). `weapon.gd` houdt het schieten, de reload-timer
+  en dunne wrappers voor elke naam die een ander script of een check gebruikt. Geen gedragswijziging;
+  de suite en de replay dragen het bewijs. `NET_VERSION` blijft ongemoeid.
+
 - RPC-validatie (#457 stap 3): elke `@rpc("any_peer")` in `shared/game.gd` controleert nu eerst zijn
   argumenten via `shared/rpc_guard.gd` — één module, geen tweede systeem naast de bestaande
   `_claim_backed`- en eigendomschecks in Combat/Throwables/Streaks/Lobby. Nieuw: NaN/INF in origin,

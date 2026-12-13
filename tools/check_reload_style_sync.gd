@@ -90,18 +90,23 @@ func _ready() -> void:
 	# same way check_rpc_channels guards the channel annotations: a runtime test cannot see what a sender
 	# hands to Game.notify_reload, and passing the slot index there is exactly the bug. All three call
 	# sites count: _start_reload, _cancel_reload (a reload that ends early) and refill (a fresh magazine).
-	var src := FileAccess.get_file_as_string("res://scripts/weapon.gd")
+	# #317: the last two live in weapon_slots.gd since the weapon split, so both files are read.
+	var src := ""
+	for path in ["res://scripts/weapon.gd", "res://scripts/weapon_slots.gd"]:
+		src += FileAccess.get_file_as_string(path) + "\n"
 	var sends := 0
 	var wire := 0
+	var slot_sends := 0
 	for line in src.split("\n"):
 		if line.contains("Game.notify_reload("):
 			sends += 1
 			if line.contains("reload_wire_index()"):
 				wire += 1
-	_ok(sends == 3, "weapon.gd has three reload senders (%d)" % sends)
+			if line.contains("_active_index"):
+				slot_sends += 1
+	_ok(sends == 3, "weapon.gd + weapon_slots.gd have three reload senders (%d)" % sends)
 	_ok(wire == sends, "every sender puts the armory index on the wire (%d of %d)" % [wire, sends])
-	_ok(not src.contains("notify_reload(owner as Player, _active_index"),
-		"no sender passes its slot index to Game.notify_reload")
+	_ok(slot_sends == 0, "no sender passes its slot index to Game.notify_reload")
 
 	print("RELOAD STYLE SYNC CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
