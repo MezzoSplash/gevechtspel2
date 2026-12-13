@@ -1391,3 +1391,30 @@ msgstr "Online lijst niet bereikbaar."
 
 msgid "Servers online: %d"
 msgstr "Servers online: %d"
+
+msgid "Online leaderboards"
+msgstr "Online ranglijsten"
+
+msgid "Send your Trials times, ghost and name to the online leaderboards, and race the world record's ghost."
+msgstr "Stuur je Trials-tijden, ghost en naam naar de online ranglijsten en race tegen de ghost van het wereldrecord."
+
+msgid "World: asking…"
+msgstr "Wereld: bezig met vragen…"
+
+msgid "Online board unreachable."
+msgstr "Online ranglijst niet bereikbaar."
+
+msgid "World"
+msgstr "Wereld"
+
+msgid "Today"
+msgstr "Vandaag"
+
+msgid "%s: no times yet"
+msgstr "%s: nog geen tijden"
+
+msgid "%s record %s"
+msgstr "%s record %s"
+
+msgid "%s #%d of %d  ·  record %s"
+msgstr "%s #%d van %d  ·  record %s"

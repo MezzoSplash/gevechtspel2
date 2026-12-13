@@ -21,6 +21,8 @@ var list := MasterList.new()
 ## Extra verzoeken (op naam van `op`): Callable(req: Dictionary, ip: String) -> Dictionary. #426 hangt
 ## hier de ranglijsten aan, zodat deze node over sockets blijft gaan.
 var handlers := {}
+## #426: de online ranglijsten. Hier bewaard, want de handlers houden het object zelf niet vast.
+var board: MasterBoard
 
 var _tcp: TCPServer
 var _udp: PacketPeerUDP
@@ -37,6 +39,8 @@ static func maybe_run(main: Node, args: Dictionary) -> bool:
 	s.port = int(args.get("master_port", MasterLink.DEFAULT_PORT))
 	s.public_ip = str(args.get("public_ip", ""))
 	main.add_child(s)
+	s.board = MasterBoard.new()
+	s.board.register(s)
 	if not s.start():
 		main.get_tree().quit(1)
 	Engine.max_fps = 30 # een lijst bijhouden hoeft geen 60 frames per seconde

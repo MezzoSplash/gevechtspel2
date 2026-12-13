@@ -289,6 +289,10 @@ var server_query: ServerQuery
 ## een host in het menu (settings.cfg [net] public); een dedicated server meldt zich standaard aan.
 var master: MasterClient
 var host_public := false
+## #426: Trials-tijden naar de online ranglijst (settings.cfg [trials] online) en het token waarmee de
+## master je herkent ([trials] online_id, één keer gemaakt; de master bewaart alleen een hash).
+var trials_online := true
+var trials_online_id := ""
 var freeze_grade: FreezeGrade
 ## Speed lines overlay (Game.speed_fx). One instance for the whole process; the local pawn drives
 ## the intensity. Created in _ready like freeze_grade, hidden until someone is moving fast.

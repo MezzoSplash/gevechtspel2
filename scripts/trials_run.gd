@@ -47,6 +47,10 @@ var _markers: Array[MeshInstance3D] = []
 var _ghost: MeshInstance3D
 var _ghost_data := PackedFloat32Array()
 var _ghost_t := 0.0
+## #426: de ghost van de wereld-#1 van deze lijn (goud), van de master via TrialsOnline ("Online").
+var _world_ghost: MeshInstance3D
+var _world_data := PackedFloat32Array()
+var online: Node
 var _verbose := true
 ## Main zet dit aan voor Trials: dan loopt "volgende lijn" door naar de volgende map. De tutorial en de
 ## checks laten het uit en blijven op hun eigen lijnen.
@@ -91,6 +95,7 @@ func _load_line() -> bool:
 	best_splits = Trials.best_splits(map_id, line_index)
 	fall_y = float(line.get("fall_y", Trials.FALL_Y))
 	_ghost_data = Trials.load_ghost(map_id, line_index)
+	_world_data = PackedFloat32Array() # TrialsOnline haalt die van de nieuwe lijn
 	_build_markers()
 	_place_player()
 	_reset_run()
@@ -155,6 +160,8 @@ func _reset_run() -> void:
 	if _ghost != null:
 		_ghost.global_position = checkpoints[0] if not checkpoints.is_empty() else Vector3.ZERO
 		_ghost.visible = not _ghost_data.is_empty()
+	if _world_ghost != null:
+		_world_ghost.global_position = checkpoints[0] if not checkpoints.is_empty() else Vector3.ZERO
 	_update_markers()
 
 
@@ -284,6 +291,16 @@ func _finish() -> void:
 	_update_markers()
 
 
+## #426: de opname van de laatste run (voor de online lijst; geldig tot de volgende start).
+func last_recording() -> PackedFloat32Array:
+	return _recording
+
+
+## #426: de ghost van de wereld-#1, of leeg om hem weg te halen.
+func set_world_ghost(data: PackedFloat32Array) -> void:
+	_world_data = data
+
+
 func is_daily() -> bool:
 	if daily == "":
 		return false
@@ -338,51 +355,62 @@ func _build_markers() -> void:
 
 
 func _build_ghost() -> void:
-	if _ghost != null and is_instance_valid(_ghost):
-		_ghost.queue_free()
+	for g in [_ghost, _world_ghost]:
+		if g != null and is_instance_valid(g):
+			g.queue_free()
 	# De ghost is alleen het lichaam: geen wapen, geen animatie (besluit Gianni op #325).
-	_ghost = MeshInstance3D.new()
+	_ghost = _ghost_mesh(Color(0.55, 0.85, 1.0, 0.35))
+	_ghost.visible = not _ghost_data.is_empty()
+	_world_ghost = _ghost_mesh(Color(1.0, 0.8, 0.3, 0.35))
+	_world_ghost.name = "WorldGhost"
+	_world_ghost.visible = false
+
+
+func _ghost_mesh(col: Color) -> MeshInstance3D:
+	var g := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.42
 	capsule.height = 1.8
-	_ghost.mesh = capsule
+	g.mesh = capsule
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.85, 1.0, 0.35)
+	mat.albedo_color = col
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_ghost.material_override = mat
-	_ghost.visible = not _ghost_data.is_empty()
-	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_ghost)
+	g.material_override = mat
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+	return g
 
 
 func _update_ghost(delta: float) -> void:
-	if _ghost == null or not is_instance_valid(_ghost):
-		return
-	if _ghost_data.size() < 8:
-		_ghost.visible = false
-		return
-	_ghost.visible = true
-	var samples := _ghost_data.size() / 4
-	var dur := float(samples - 1) / _sample_hz
 	if running:
 		_ghost_t += delta
-	elif finished_run:
-		_ghost_t = minf(_ghost_t, dur)
+	_pose_ghost(_ghost, _ghost_data)
+	_pose_ghost(_world_ghost, _world_data)
+
+
+## Zet een ghost op zijn plek op _ghost_t. Tijdens de run loopt hij rond (met een korte pauze aan het
+## eind); na de finish blijft hij staan waar hij was, of aan zijn eigen finish.
+func _pose_ghost(g: MeshInstance3D, data: PackedFloat32Array) -> void:
+	if g == null or not is_instance_valid(g):
+		return
+	if data.size() < 8:
+		g.visible = false
+		return
+	g.visible = true
+	var samples := data.size() / 4
+	var dur := float(samples - 1) / _sample_hz
 	if dur <= 0.0:
 		return
-	_ghost_t = fposmod(_ghost_t, dur + 0.75) # korte pauze aan het eind, dan opnieuw
-	var t := minf(_ghost_t, dur)
+	var t := minf(_ghost_t, dur) if finished_run else minf(fposmod(_ghost_t, dur + 0.75), dur)
 	var f := t * _sample_hz
 	var i := clampi(int(floor(f)), 0, samples - 2)
 	var frac := clampf(f - float(i), 0.0, 1.0)
-	var a := Vector3(_ghost_data[i * 4], _ghost_data[i * 4 + 1], _ghost_data[i * 4 + 2])
-	var b := Vector3(_ghost_data[(i + 1) * 4], _ghost_data[(i + 1) * 4 + 1], _ghost_data[(i + 1) * 4 + 2])
-	var yaw_a := _ghost_data[i * 4 + 3]
-	var yaw_b := _ghost_data[(i + 1) * 4 + 3]
-	_ghost.global_position = a.lerp(b, frac)
-	_ghost.rotation.y = lerp_angle(yaw_a, yaw_b, frac)
+	var a := Vector3(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])
+	var b := Vector3(data[(i + 1) * 4], data[(i + 1) * 4 + 1], data[(i + 1) * 4 + 2])
+	g.global_position = a.lerp(b, frac)
+	g.rotation.y = lerp_angle(data[i * 4 + 3], data[(i + 1) * 4 + 3], frac)
 
 
 func _update_markers() -> void:
