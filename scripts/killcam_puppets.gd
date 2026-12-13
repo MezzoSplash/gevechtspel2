@@ -236,8 +236,9 @@ static func pose_ghost(k: Killcam, g: Dictionary, sa: Variant, sb: Variant, w: f
 	var alive := bool(s[5])
 	var root: Node3D = g.root
 	# The killer's camera stays where they were if they die first (a grenade still in the air).
-	root.visible = alive
-	if not alive:
+	# #321: a ghost that broke stays broken, also for the frame or two before the snapshots say dead.
+	root.visible = alive and not g.get("broken", false)
+	if not root.visible:
 		return
 	var pos: Vector3 = s[0]
 	var yaw := float(s[1])

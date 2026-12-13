@@ -477,6 +477,7 @@ func _run_events(to_t: float, speed: float) -> void:
 					_mark(false, false)
 					_sfx_hit.play()
 			"death":
+				_break_ghost(int(e[2]), killer, int(e[2]) == victim and bool(info.get("hs", false)))
 				if int(e[2]) == victim:
 					var hs := bool(info.get("hs", false))
 					_mark(true, hs)
@@ -486,6 +487,24 @@ func _run_events(to_t: float, speed: float) -> void:
 					_play_landed(info)
 			"boom":
 				Grenade.play_boom(e[2], e.size() > 3 and bool(e[3]))
+
+
+## #321: a death in the replay breaks that ghost's crystal body like the live game did, away from the
+## killer's ghost, so the MVP kill ends on the break. The ghost stays hidden from then on.
+func _break_ghost(peer_id: int, killer: int, headshot: bool) -> void:
+	var g: Variant = _ghosts.get(peer_id)
+	if g == null or g.get("broken", false):
+		return
+	var root: Node3D = g.root
+	if not root.visible:
+		return
+	var from := Vector3.INF
+	var kg: Variant = _ghosts.get(killer)
+	if killer != peer_id and kg != null:
+		from = (kg.root as Node3D).global_position + Vector3.UP * Player.STAND_EYE
+	CrystalShatter.break_body(g.body, from, headshot)
+	g["broken"] = true
+	root.visible = false
 
 
 ## #258: the Tony Hawk "landed" beat. The combo sounds the HUD already uses, pitched up a little with the
