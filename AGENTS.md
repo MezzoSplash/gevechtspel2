@@ -38,7 +38,7 @@ Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, De
 
 ## Scope
 
-Polish what is there before adding more. New modes, maps or guns only when they serve the style/movement loop and come with a headless check. No shops, cosmetics or matchmaking yet. The master server (online server list, #425 route 2) is in on Gianni's go of 2026-12-13; Steam (#425 route 3) waits for a Steamworks account and App ID.
+Polish what is there before adding more. New modes, maps or guns only when they serve the style/movement loop and come with a headless check. No shops, cosmetics or matchmaking yet. The master server (online server list, #425 route 2, and the Trials leaderboards, #426) is in on Gianni's go of 2026-12-13; Steam (#425 route 3) waits for a Steamworks account and App ID.
 
 ## Code structure
 
@@ -66,7 +66,7 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 - `tools/replay_match` (#250): the same seeded bot match per map (TDM, 6 Hard bots, seed 1234, 45 s) diffed against `tools/replay_baseline/<map>.json`. CI runs it as the `replay` job, one job per map, and a red replay blocks the merge like any check. A CI runner plays the exact same match as a dev machine (0/9 hashes different on all five maps) since #417: the harness starts on the target map instead of loading Townhouses first, and fails if another map scene enters the tree. Counts may drift 20%, position hashes are reported and never failed on, a script error is never allowed. Run it locally with `tools/replay_match.sh [map] [--update-baseline]` (fresh `user://`, fixed 60 fps). A PR that changes gameplay or geometry on purpose refreshes the baseline of that map only, in its own commit, and puts the replay diff in the PR description.
 - `tools/net_late_join.sh` (#250 step 2): a dedicated server plays CTF on Quay with 6 bots and writes its view four times a second; a client joins 20 s in and must see the same scores, team kills, flags and captures, pickup pads, and HP/armour per pawn. CI runs it as the `late-join` job; `run_checks` skips both halves (they need their own server). It found two join bugs at once (pads wiped by the second match config, no vitals for pawns hurt before the join); a new piece of match state that a joiner must see belongs in this snapshot.
 - `tools/net_spectate.sh` (#431): a dedicated FFA server on Quay with 4 bots and `--spectators 1`; one client joins with `--spectate` and must get no pawn, see the 4 bots, follow one in 3rd person and switch with Fire; a second spectator is refused ("spectator slots full"). CI runs it as the `spectate` job; `run_checks` skips its client half.
-- `tools/net_master.sh` (#425): a master, a dedicated server that announces itself and one with `--private`; a client opens Join and must see the first as an online row with its own status, and not the second. CI runs it as the `master` job; `run_checks` skips its client half. `tools/check_master` (in `run_checks`) covers the list rules with a fake clock and the sockets in one process.
+- `tools/net_master.sh` (#425): a master, a dedicated server that announces itself and one with `--private`; a client opens Join and must see the first as an online row with its own status, and not the second. Then (#426) a second client races Trials on the same master: world record and gold ghost in, a walked run sent and accepted as #1. CI runs it as the `master` job; `run_checks` skips both client halves. `tools/check_master` (in `run_checks`) covers the list rules with a fake clock and the sockets in one process, `tools/check_master_board` the run check and the boards.
 
 ## Master server (#425)
 
@@ -75,6 +75,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 - A dedicated server announces by default (`--private` keeps it off); a listen host only with "List online" ticked on the Host tab (`Game.host_public`, settings.cfg `[net] public`). `--master-server host:port` points the game at another master, `none` turns it off. The default is `MasterLink.DEFAULT_ADDRESS`, next to the official server.
 - `--public-ip`: a server on the master's own LAN (the official server) announces from a LAN or loopback address; the master lists it under this address and still checks it on the real one.
 - The Join tab asks the master on every refresh: each online server becomes a row with its own info query and ping, like a saved one (+ saves it). No master: "Online list unreachable." and the rest works as before.
+
+## Online leaderboards (#426)
+
+- On the same master: `shared/master_board.gd` (ops `submit`, `board`, `ghost` through `MasterServer.handlers`). One board per Trials line (`<map>_<line>`) and one per day for the daily (`daily_<date>`, only that day's line, date within a day of the master's UTC date, kept 14 days). Best time per player, top 100, the top 10 keep their ghost. Stored as JSON and ghost files in the master's `user://master`.
+- A player is a random token (`settings.cfg [trials] online_id`); the master keeps only a hash. Settings > Game > "Online leaderboards" (`Game.trials_online`) turns it all off.
+- `shared/ghost_check.gd` checks a run before it goes on a board: the ghost length fits the time (30 Hz), it starts at the start, no step faster than 30 m/s flat or 54 m/s up/down (the game stays under 25.2 and 45) except a fall reset onto a checkpoint you already had, and every checkpoint is passed at its split. A plausibility check, not a re-simulation: a made-up ghost that follows these rules gets through. If the movement gets faster (a new boost), raise `H_CAP`/`V_CAP` with it, or real runs get refused.
+- In a run, `scripts/trials_online.gd` (node `Online` under the runner, `run.online`) fetches the board on every line, the world #1 ghost (gold, next to your own cyan one) and sends a finish that beats your time on the board. The HUD line `World` shows your place and the record.
 
 ## Spectators (#431)
 

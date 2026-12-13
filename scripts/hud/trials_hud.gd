@@ -8,6 +8,7 @@ var _line_label: Label
 var _clock: Label
 var _progress: Label
 var _best: Label
+var _world: Label # #426: de online ranglijst
 var _hint: Label
 var _result: Label
 var _run: Node
@@ -32,6 +33,10 @@ func _ready() -> void:
 	box.add_child(_clock)
 	box.add_child(_progress)
 	box.add_child(_best)
+	_world = _label("", 18)
+	_world.name = "World"
+	_world.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
+	box.add_child(_world)
 	_result = _label("", 28)
 	_result.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_result.offset_top = 220.0
@@ -90,6 +95,8 @@ func refresh(run: Node) -> void:
 	if daily:
 		var today: int = int(run.daily_best)
 		_best.text = (tr("Today %s") % Trials.format_ms(today) if today > 0 else tr("No time today")) + "   ·   " + _best.text
+	var online: Node = run.get("online")
+	_world.text = online.summary() if online != null and is_instance_valid(online) else ""
 	var d: String = run.delta_vs_best()
 	_progress.text = tr("Checkpoint %s%s%s") % [run.progress_text(), "   " if d != "" else "", d]
 	# Split vs best: green ahead, red behind (only while a split is shown).

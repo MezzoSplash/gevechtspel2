@@ -254,19 +254,28 @@ static func save_best(map_id: StringName, line: int, ms: int, ghost: PackedFloat
 
 static func save_ghost(map_id: StringName, line: int, ghost: PackedFloat32Array) -> void:
 	DirAccess.make_dir_recursive_absolute(GHOST_DIR)
-	var f := FileAccess.open(best_ghost_path(map_id, line), FileAccess.WRITE)
-	if f == null:
+	if not write_ghost_file(best_ghost_path(map_id, line), ghost):
 		push_warning("Trials: kan de ghost niet schrijven voor %s lijn %d" % [map_id, line])
-		return
-	f.store_32(1) # versie
-	f.store_32(ghost.size())
-	f.store_buffer(ghost.to_byte_array())
-	f.close()
 
 
 ## De ghost als platte reeks [x, y, z, yaw] per sample. Leeg als er geen is.
 static func load_ghost(map_id: StringName, line: int) -> PackedFloat32Array:
-	var path := best_ghost_path(map_id, line)
+	return read_ghost_file(best_ghost_path(map_id, line))
+
+
+## #426: het bestandsformaat los, zodat de master zijn ranglijst-ghosts net zo bewaart.
+static func write_ghost_file(path: String, ghost: PackedFloat32Array) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_32(1) # versie
+	f.store_32(ghost.size())
+	f.store_buffer(ghost.to_byte_array())
+	f.close()
+	return true
+
+
+static func read_ghost_file(path: String) -> PackedFloat32Array:
 	if not FileAccess.file_exists(path):
 		return PackedFloat32Array()
 	var f := FileAccess.open(path, FileAccess.READ)

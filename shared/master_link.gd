@@ -11,6 +11,7 @@ extends RefCounted
 ##   announce {port}  een server meldt zich aan (hartslag); de master controleert hem zelf via de
 ##                    info-query op port + 1 voordat hij in de lijst komt
 ##   list             de gecontroleerde servers: {"servers": [{"a": "ip:port", "n", "v", "b"}]}
+##   submit, board, ghost  #426: de online ranglijsten van Trials (zie MasterBoard)
 ## Elk antwoord heeft "ok" (bool) en bij een fout "err".
 
 const PROTO := "GVM1"

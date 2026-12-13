@@ -1,0 +1,104 @@
+extends Node
+## #426, tweede client van tools/net_master.sh: de online ranglijst met een echte master.
+## 1. Een andere speler ("Zed") zet via Game.master een tijd op Townhouses lijn 0.
+## 2. Trials via Main op die lijn: de HUD toont het wereldrecord van Zed en de gouden ghost komt binnen.
+## 3. De pawn loopt de lijn (de check zet hem elke tick verder, sneller dan Zed); de finish gaat naar de
+##    master, die hem goedkeurt, en de HUD zegt daarna "World #1 of 2".
+
+var fails := 0
+
+
+func _ok(c: bool, msg: String) -> void:
+	print("  %s %s" % ["PASS" if c else "FAIL", msg])
+	if not c:
+		fails += 1
+
+
+func _ready() -> void:
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await get_tree().create_timer(1.0).timeout
+	Trials.clear_all()
+	var reply := await _submit_other()
+	_ok(bool(reply.get("ok", false)) and int(reply.get("rank", 0)) == 1, "another player's run is on the board (%s)" % str(reply))
+	main._play_trials(0, &"townhouses")
+	var run: Node = null
+	for i in 100:
+		await get_tree().physics_frame
+		if main.trials != null and main.trials.get("online") != null:
+			run = main.trials
+			break
+	_ok(run != null, "Trials starts with its online part")
+	if run == null:
+		_end()
+		return
+	var online: Node = run.online
+	var world: Label = main.trials_hud.find_child("World", true, false)
+	for i in 100:
+		await get_tree().create_timer(0.05).timeout
+		if online.state == "ok" and not (run._world_data as PackedFloat32Array).is_empty():
+			break
+	_ok(online.state == "ok", "the board answered (%s)" % online.state)
+	_ok(not (run._world_data as PackedFloat32Array).is_empty(), "the world #1 ghost came in")
+	await get_tree().process_frame
+	_ok(world != null and world.text.contains("record") and world.text.contains("Zed"), "the HUD shows the world record: %s" % (world.text if world else "-"))
+	await _walk(run)
+	_ok(run.finished_run, "the walked run finishes (%d ms)" % int(run.run_ms))
+	for i in 100:
+		await get_tree().create_timer(0.05).timeout
+		if not (online.last_submit as Dictionary).is_empty() and online.state == "ok" and online.line_board.has("you"):
+			break
+	_ok(bool((online.last_submit as Dictionary).get("ok", false)), "the master accepted the run (%s)" % str(online.last_submit))
+	_ok(int((online.line_board.get("you", {}) as Dictionary).get("rank", 0)) == 1, "the run is now world #1")
+	await get_tree().process_frame
+	_ok(world != null and world.text.contains("#1 of 2"), "the HUD says so: %s" % (world.text if world else "-"))
+	_end()
+
+
+func _end() -> void:
+	print("NET BOARD CLIENT: %s" % ("OK" if fails == 0 else "FAIL"))
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+## Een run van een ander, langzaam (6 m/s) over de hints van de lijn, zoals trials_run.gd hem opneemt.
+func _submit_other() -> Dictionary:
+	var cps: Array = Trials.load_lines(&"townhouses")[0].checkpoints
+	var pos: Vector3 = cps[0]
+	var g := PackedFloat32Array()
+	var splits := PackedInt32Array()
+	var next := 1
+	var tick := 0
+	while next < cps.size():
+		tick += 1
+		pos = pos.move_toward(cps[next], 6.0 / 60.0)
+		if tick % 2 == 0:
+			g.append_array([pos.x, pos.y, pos.z, 0.0])
+		if Vector2(pos.x - cps[next].x, pos.z - cps[next].z).length() <= Trials.PICK_M:
+			splits.append(roundi(float(tick) * 1000.0 / 60.0))
+			next += 1
+	var st := {"done": false, "reply": {}}
+	Game.master.request({"op": "submit", "map": "townhouses", "line": 0, "ms": splits[splits.size() - 1],
+		"splits": Array(splits), "id": "f".repeat(32), "n": "Zed", "g": Marshalls.raw_to_base64(g.to_byte_array())},
+		func(r: Dictionary) -> void:
+			st.reply = r
+			st.done = true)
+	for i in 120:
+		if st.done:
+			break
+		await get_tree().create_timer(0.05).timeout
+	return st.reply
+
+
+## De pawn over de checkpoints van de runner (de vloer eronder), 11 m/s, zonder eigen physics.
+func _walk(run: Node) -> void:
+	var p: Player = run.player
+	p.set_physics_process(false)
+	var cps: Array = run.checkpoints
+	var at: Vector3 = cps[0]
+	for i in range(1, cps.size()):
+		while at.distance_to(cps[i]) > 0.01 and not run.finished_run:
+			at = at.move_toward(cps[i], 11.0 / 60.0)
+			p.global_position = at
+			await get_tree().physics_frame
+	for j in 3:
+		await get_tree().physics_frame

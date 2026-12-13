@@ -92,6 +92,11 @@ static func start_trials_run(m: Node, line: int, daily := "") -> void:
 	run.daily = daily
 	run.daily_best = Trials.daily_best(daily) if daily != "" else 0
 	run.multi_map = true
+	# #426: de online ranglijst en de ghost van de wereld-#1 (stil zonder master of met de optie uit).
+	var online := TrialsOnline.new()
+	online.name = "Online"
+	run.online = online
+	run.add_child(online)
 	# Uitgesteld: het signaal komt uit de invoer van de run, en de nieuwe start ruimt die run op.
 	run.map_requested.connect(func(id: StringName) -> void: m.call_deferred("_play_trials", 0, id))
 	var layer := CanvasLayer.new()

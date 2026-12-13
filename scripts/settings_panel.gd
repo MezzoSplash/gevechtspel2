@@ -21,6 +21,7 @@ var _msaa: OptionButton
 var _quality: OptionButton
 var _sway: OptionButton
 var _lang: OptionButton # #432
+var _online: CheckBox # #426
 var _sens: Array = [] # [HSlider, SpinBox]
 var _pad_sens: Array = [] # #430: right-stick look
 var _ads: Array = []
@@ -137,6 +138,7 @@ func refresh() -> void:
 	_xh_size.set_value_no_signal(Game.crosshair_size * 100.0)
 	_xh_size_val.text = "%d%%" % roundi(Game.crosshair_size * 100.0)
 	_minimap.set_pressed_no_signal(Game.show_minimap)
+	_online.set_pressed_no_signal(Game.trials_online)
 	_killfeed.set_pressed_no_signal(Game.show_killfeed)
 	_net.set_pressed_no_signal(Game.show_net)
 	_select_quiet(_colorblind, Game.colorblind)
@@ -186,6 +188,15 @@ func _build() -> void:
 	_name_edit.text_submitted.connect(func(_t: String) -> void: _commit_name())
 	_lang = _options(_row(body, "Language"), Language.NAMES) # #432
 	_lang.item_selected.connect(func(i: int) -> void: if not _filling: Game.set_language(i))
+	# #426: je naam en Trials-tijden op de online ranglijst.
+	_online = _check(_row(body, "Online leaderboards"))
+	_online.name = "OnlineBoards"
+	_online.tooltip_text = "Send your Trials times, ghost and name to the online leaderboards, and race the world record's ghost."
+	_online.toggled.connect(func(on: bool) -> void:
+		if not _filling:
+			Game.trials_online = on
+			Game.save_settings()
+	)
 	_section(body, "VIEW")
 	_sway = _options(_row(body, "Weapon sway"), ["Off", "Reduced", "Full"])
 	_sway.item_selected.connect(_on_sway)
