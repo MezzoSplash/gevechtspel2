@@ -38,6 +38,7 @@ static func load_settings(g: GameState, from: ConfigFile = null) -> void:
 			if str(e).strip_edges() != "" and g.recent_servers.size() < g.RECENT_SERVERS_MAX:
 				g.recent_servers.append(str(e).strip_edges())
 		g.last_server = str(cfg.get_value("net", "last", "")).strip_edges()
+		g.host_public = bool(cfg.get_value("net", "public", false))
 		if cfg.has_section_key("net", "favorites"):
 			g.favorite_servers = PackedStringArray()
 			for e in cfg.get_value("net", "favorites", PackedStringArray()):
@@ -120,6 +121,7 @@ static func save_settings(g: GameState) -> void:
 	cfg.set_value("profile", "language", g.language)
 	cfg.set_value("net", "recent", g.recent_servers)
 	cfg.set_value("net", "last", g.last_server)
+	cfg.set_value("net", "public", g.host_public)
 	cfg.set_value("net", "favorites", g.favorite_servers)
 	cfg.set_value("video", "window_mode", g.window_mode)
 	cfg.set_value("video", "width", g.window_size.x)

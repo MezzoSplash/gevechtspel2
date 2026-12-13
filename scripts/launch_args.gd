@@ -2,14 +2,17 @@ class_name LaunchArgs
 extends RefCounted
 ## Command line after `--` (#106): --server, --port, --connect host[:port], --name, --map, --mode, --kills,
 ## --style, --time, --bots, --bot-difficulty, --bots-allies, --bots-enemies, --spectate (#431: watch
-## instead of play), --spectators N (spectator slots on a server). Unknown values print a hint and keep
+## instead of play), --spectators N (spectator slots on a server), #425: --master (run the master server
+## instead of the game), --master-port N, --public-ip A.B.C.D (the master lists LAN announcers under this
+## address), --master-server host:port ("none" = no master), --private (a dedicated server stays off the
+## online list). Unknown values print a hint and keep
 ## the default. --bots-allies/--bots-enemies are stored for the menu and a listen host; a dedicated
 ## server always fills by balance, so they change nothing there.
 
 
 ## Parses the user args after `--` into a Dictionary with defaults for anything missing.
 static func parse(args: PackedStringArray) -> Dictionary:
-	var out := {"trials": -1, "style_trial": false, "play_clip": "", "tutorial": -1, "server": false, "port": Game.DEFAULT_PORT, "connect": "", "name": "", "map": &"", "mode": -1, "kills": -1, "style": -1, "time_min": -1, "bots": -1, "bot_difficulty": -1, "bots_allies": -1, "bots_enemies": -1, "spectate": false, "spectators": -1}
+	var out := {"trials": -1, "style_trial": false, "play_clip": "", "tutorial": -1, "server": false, "port": Game.DEFAULT_PORT, "connect": "", "name": "", "map": &"", "mode": -1, "kills": -1, "style": -1, "time_min": -1, "bots": -1, "bot_difficulty": -1, "bots_allies": -1, "bots_enemies": -1, "spectate": false, "spectators": -1, "master": false, "master_port": MasterLink.DEFAULT_PORT, "public_ip": "", "master_server": "", "private": false}
 	var i := 0
 	while i < args.size():
 		var a := args[i]
@@ -18,6 +21,22 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				out.server = true
 			"--spectate":
 				out.spectate = true # #431: met --connect komen kijken in plaats van spelen
+			"--master":
+				out.master = true
+			"--master-port":
+				i += 1
+				if i < args.size():
+					out.master_port = int(args[i])
+			"--public-ip":
+				i += 1
+				if i < args.size():
+					out.public_ip = args[i]
+			"--master-server":
+				i += 1
+				if i < args.size():
+					out.master_server = args[i]
+			"--private":
+				out.private = true
 			"--spectators":
 				i += 1
 				if i < args.size():

@@ -285,6 +285,10 @@ const QUERY_PORT_OFFSET := 1 # server info answers on UDP game port + 1 (7778 fo
 var last_server := ""
 var favorite_servers: PackedStringArray = PackedStringArray(DEFAULT_FAVORITES)
 var server_query: ServerQuery
+## #425 route 2: de master server (serverlijst, aanmelden). host_public: het vinkje "List online" van
+## een host in het menu (settings.cfg [net] public); een dedicated server meldt zich standaard aan.
+var master: MasterClient
+var host_public := false
 var freeze_grade: FreezeGrade
 ## Speed lines overlay (Game.speed_fx). One instance for the whole process; the local pawn drives
 ## the intensity. Created in _ready like freeze_grade, hidden until someone is moving fast.
@@ -1931,6 +1935,9 @@ func _ready() -> void:
 	server_query = ServerQuery.new()
 	server_query.name = "ServerQuery"
 	add_child(server_query)
+	master = MasterClient.new()
+	master.name = "MasterClient"
+	add_child(master)
 	_ensure_sfx_bus()
 	load_settings()
 	_bind_inputs()
