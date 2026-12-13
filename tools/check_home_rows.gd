@@ -3,7 +3,8 @@ extends Node
 ## Killstreaks, Trials, Tutorial als 44 px-knoppen), dat alles op 800 en 720 binnen het scherm valt,
 ## dat de focus bij openen op Singleplayer staat en dat de navigatie alle knoppen langs gaat. #426: de
 ## DAILY TRIAL-kaart rechts, binnen het scherm, niet over de NEW HERE-kaart, en bereikbaar met →. #325: de
-## STYLE TRIAL-regel op die kaart, met ↓ vanaf de dag-START en weer ↑.
+## STYLE TRIAL-regel op die kaart, met ↓ vanaf de dag-START en weer ↑. #427: daaronder de CLIPS-regel
+## (OPEN), ↓ vanaf STYLE-START, ← naar Tutorial, en OPEN opent het Clips-scherm.
 ##   CHECK_SIZE=800|720
 ## Op de oude code faalt dit: daar staan Trials en Tutorial tussen Solo en Mp, en is er geen Loadout-rij.
 
@@ -104,11 +105,16 @@ func _measure(h: int) -> void:
 	var day := menu.get_node_or_null(MenuDailyCard.NAME) as Control
 	var day_start := MenuDailyCard.start_button(menu)
 	var style_start := MenuDailyCard.style_button(menu)
+	var clips_open := MenuDailyCard.clips_button(menu)
 	_ok(day != null and day.is_visible_in_tree() and day_start != null, "de DAILY TRIAL-kaart staat op home")
 	_ok(style_start != null and style_start.is_visible_in_tree(), "de STYLE TRIAL-regel staat op de kaart")
 	if style_start != null and day_start != null:
 		_ok(_rect(style_start).position.y >= _rect(day_start).end.y, "STYLE-START staat onder de dag-START")
 		_ok(_rect(day).encloses(_rect(style_start)), "STYLE-START binnen de kaart (%s)" % _rect(style_start))
+	_ok(clips_open != null and clips_open.is_visible_in_tree(), "de CLIPS-regel staat op de kaart")
+	if clips_open != null and style_start != null:
+		_ok(_rect(clips_open).position.y >= _rect(style_start).end.y, "OPEN staat onder STYLE-START")
+		_ok(_rect(day).encloses(_rect(clips_open)), "OPEN binnen de kaart (%s in %s)" % [_rect(clips_open), _rect(day)])
 	if day != null:
 		var r := _rect(day)
 		# Headless kan het venster een andere maat hebben dan CHECK_SIZE; de kaart hangt aan het menu.
@@ -125,7 +131,10 @@ func _measure(h: int) -> void:
 			await _step("ui_down", day_start, "NEW HERE-START ↓ dagkaart-START")
 			if style_start != null:
 				await _step("ui_down", style_start, "dagkaart-START ↓ STYLE-START")
-				await _step("ui_down", style_start, "STYLE-START ↓ blijft staan")
+				if clips_open != null:
+					await _step("ui_down", clips_open, "STYLE-START ↓ OPEN")
+					await _step("ui_down", clips_open, "OPEN ↓ blijft staan")
+					await _step("ui_up", style_start, "OPEN ↑ STYLE-START")
 				await _step("ui_up", day_start, "STYLE-START ↑ dagkaart-START")
 			await _step("ui_up", start, "dagkaart-START ↑ NEW HERE-START")
 		await _step("ui_left", small[3], "START ← Tutorial")
@@ -137,6 +146,12 @@ func _measure(h: int) -> void:
 			await _step("ui_right", style_start, "STYLE-START → blijft staan")
 			await _step("ui_left", small[3], "STYLE-START ← Tutorial")
 			await _step("ui_right", day_start, "Tutorial → START van de dagkaart")
+			if clips_open != null:
+				await _step("ui_down", style_start, "dagkaart-START ↓ STYLE-START")
+				await _step("ui_down", clips_open, "STYLE-START ↓ OPEN")
+				await _step("ui_right", clips_open, "OPEN → blijft staan")
+				await _step("ui_left", small[3], "OPEN ← Tutorial")
+				await _step("ui_right", day_start, "Tutorial → START van de dagkaart")
 		await _step("ui_left", small[3], "dagkaart-START ← Tutorial")
 	else:
 		await _step("ui_right", small[3], "Tutorial → blijft staan (geen kaart)")
@@ -146,6 +161,14 @@ func _measure(h: int) -> void:
 	solo.grab_focus()
 	await get_tree().process_frame
 	await _step("ui_up", solo, "Solo ↑ blijft staan")
+	# #427: OPEN opent Clips, en Back komt weer op home uit.
+	if clips_open != null:
+		clips_open.pressed.emit()
+		await get_tree().process_frame
+		_ok(menu.clips_view != null and menu.clips_view.is_visible_in_tree(), "OPEN toont het Clips-scherm")
+		menu.show_screen("home")
+		await get_tree().process_frame
+		_ok(menu.get_node("Center/Home").is_visible_in_tree(), "en terug naar home")
 
 
 func _press(action: StringName) -> void:

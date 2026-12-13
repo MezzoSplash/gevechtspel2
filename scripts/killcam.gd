@@ -8,6 +8,7 @@ extends Node
 ## Lives at /root/Game/Killcam on every peer (Game adds it), so its RPCs resolve everywhere.
 
 signal finished ## the lock is off again: the round-end board comes back
+signal clip_done ## #427: a saved clip (play_clip) has played to the end or was stopped
 
 const RATE := 30.0 # snapshots per second
 const KEEP := 14.0 # seconds of history: LOOKBACK + POST + slice margin, with room to spare
@@ -17,6 +18,7 @@ const FLASH_LIFE := 0.05
 const BAR_H := 64.0
 const SNAP_JUMP := 4.0 # metres between snapshots that count as a teleport (respawn): no blending
 const SPECIAL_BANK := 400 # style points from which a landed combo also gets the special sting
+const SAVE_AFTER := 15.0 # #427: seconds after the replay in which the save key still keeps it
 ## #317: the cutting rules (where the clip starts, which stretches are dull, how fast they play, the slow
 ## motion around the kill) live in `scripts/killcam_director.gd` — pure functions over the buffer. These
 ## aliases keep every `Killcam.PRE`-style name working for the player, the checks and `total_time`.
@@ -88,6 +90,14 @@ var _sfx_head: AudioStreamPlayer
 var _sfx_kill: AudioStreamPlayer
 var _sfx_land: AudioStreamPlayer # the Tony Hawk "landed" sting on the kill (#258)
 var _sfx_special: AudioStreamPlayer
+# #427: saving and replaying clips. The replay that just played stays here for SAVE_AFTER seconds.
+var _viewing := false # playing a saved clip from the menu (play_clip), not a round's final killcam
+var _last_clip: Dictionary = {}
+var _last_map: StringName = &""
+var _last_mode := 0
+var _save_left := 0.0
+var _saved_path := "" # this replay is already on disk: a second press does not save it twice
+var _save_label: Label # the hint in the top bar ("K  SAVE CLIP" / "CLIP SAVED")
 
 
 func _ready() -> void:
@@ -213,6 +223,9 @@ func reset() -> void:
 	_trick_wait.clear()
 	_trick_deaths.clear()
 	_trick_clip = {}
+	_last_clip = {}
+	_saved_path = ""
+	_save_left = 0.0
 	_clock = 0.0
 	_snap_t = 0.0
 
@@ -256,6 +269,10 @@ func _process(delta: float) -> void:
 	if _playing:
 		_tick_playback(delta)
 		return
+	if _save_left > 0.0:
+		_save_left -= delta
+		if _save_left <= 0.0:
+			_last_clip = {}
 	if not KillcamRecorder.should_record(self):
 		return
 	_clock += delta
@@ -297,6 +314,34 @@ func _start_playback(info: Dictionary) -> void:
 	# Joined too late, or the kill fell out of the buffer: no replay. The lock still holds.
 	if not KillcamRecorder.clip_usable(self, clip, killer):
 		return
+	_last_map = Game.map_id
+	_last_mode = Game.mode
+	_begin(clip, info)
+
+
+## #427: play a saved clip (KillcamClips.read(...).clip) through the same player. The caller has loaded
+## the clip's map; nothing is locked and nothing is recorded. `clip_done` comes when it is over.
+func play_clip(clip: Dictionary) -> bool:
+	if Game.is_dedicated or _playing or not KillcamClips.playable(clip):
+		return false
+	var c := clip.duplicate(true)
+	_viewing = true
+	if not _begin(c, c.info):
+		_viewing = false
+		return false
+	return true
+
+
+func is_viewing() -> bool:
+	return _viewing
+
+
+## Shared by the final killcam and play_clip: build the ghosts and the overlay and start playing.
+func _begin(clip: Dictionary, info: Dictionary) -> bool:
+	var killer := int(info.get("k", 0))
+	_saved_path = ""
+	_save_left = 0.0
+	_last_clip = {}
 	_clip = clip
 	_clip["info"] = info
 	var frames: Array = clip.frames
@@ -318,13 +363,14 @@ func _start_playback(info: Dictionary) -> void:
 	if _cam == null:
 		KillcamPuppets.free_ghosts(self)
 		_clip = {}
-		return
+		return false
 	KillcamPuppets.hide_live_world(self)
 	KillcamOverlay.build(self, info)
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam.current = true
 	_playing = true
 	KillcamPuppets.apply_frames(self, _pt)
+	return true
 
 
 func _speed_at(t: float) -> float:
@@ -553,6 +599,11 @@ func _mark(killed: bool, headshot: bool) -> void:
 
 
 func _end_playback() -> void:
+	var was_viewing := _viewing
+	if not _viewing and not _clip.is_empty():
+		_last_clip = _clip # #427: still saveable for SAVE_AFTER seconds (round-end board, intermission)
+		_save_left = SAVE_AFTER
+	_viewing = false
 	_playing = false
 	_scope = false
 	KillcamPuppets.free_ghosts(self)
@@ -561,6 +612,7 @@ func _end_playback() -> void:
 		_overlay = null
 		_draw = null
 		_title = null
+		_save_label = null
 	for n in _hidden:
 		if is_instance_valid(n):
 			n.visible = true
@@ -572,6 +624,45 @@ func _end_playback() -> void:
 		_prev_cam.current = true
 	_prev_cam = null
 	_clip = {}
+	if was_viewing:
+		clip_done.emit()
+
+
+# --- #427: saving ---
+
+## The save key works during the final killcam and for SAVE_AFTER seconds after it, not while a saved
+## clip plays.
+func can_save_clip() -> bool:
+	if _viewing:
+		return false
+	return not _clip.is_empty() if _playing else not _last_clip.is_empty()
+
+
+## Writes the replay to user://clips/ (KillcamClips). Returns the path, "" when there is nothing to keep.
+func save_clip() -> String:
+	if not can_save_clip():
+		return ""
+	if _saved_path != "":
+		return _saved_path
+	var clip: Dictionary = _clip if _playing else _last_clip
+	_saved_path = KillcamClips.save(clip, _last_map, _last_mode)
+	return _saved_path
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _viewing and _playing and (event.is_action_pressed("toggle_mouse") or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		_end_playback()
+		return
+	if event.is_action_pressed("save_clip") and not event.is_echo() and can_save_clip():
+		get_viewport().set_input_as_handled()
+		var path := save_clip()
+		if _playing:
+			KillcamOverlay.update_save_hint(self)
+		else:
+			var hud := get_tree().get_first_node_in_group("hud")
+			if hud and hud.has_method("show_notice"):
+				hud.show_notice("Clip saved · Menu → Clips" if path != "" else "Could not save the clip", 2.5)
 
 
 # --- Scene for the replay: ghosts, grenades, overlay ---

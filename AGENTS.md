@@ -168,6 +168,23 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   `trials_style`. De HUD-matchklok is in Trials verborgen. Check: `tools/check_style_trial` (bewaart en
   herstelt de echte trials.cfg).
 
+- Killcam-clips (#427): de save-toets (`save_clip`, standaard K, herbindbaar) bewaart de final killcam
+  tijdens de replay en tot `Killcam.SAVE_AFTER` (15 s) erna; een tweede druk schrijft niets nieuws. Een clip
+  is de slice die de killcam speelde (frames, events, meta, t_kill, info) plus map, modus, build en een
+  `VERSION`, als één `store_var` zonder objecten in `user://clips/<datum-tijd>.gsclip` (~200 KB). Lezen
+  (`KillcamClips.read`) geeft altijd een `error`: "" of old / map / broken; een clip van een andere VERSION
+  wordt geweigerd, niet verkeerd afgespeeld. Verhoog `KillcamClips.VERSION` als de vorm van een snapshot of
+  event zo verandert dat de afspeler een oude clip niet meer leest (velden achteraan toevoegen is géén breuk).
+  Menu → kaart rechts → CLIPS · OPEN (`scripts/clips_view.gd`; een vijfde knop in de Loadout-rij past niet binnen de kolom): PLAY laadt de map van de clip en speelt hem met
+  `Killcam.play_clip` (geen pawns, geen matchklok: `Main.clip_view`; Esc of het einde gaat terug naar Clips),
+  VIDEO start een tweede proces van de game met `--write-movie <clip>.avi --fixed-fps 30 -- --play-clip
+  <clip>` (Movie Maker zit ook in de release-templates) en zet die met ffmpeg om naar mp4 als ffmpeg op het
+  PATH staat; anders blijft de AVI. In Movie Maker-modus past de game zijn venster niet aan
+  (`GameSettings.apply_window`), anders wisselt de framemaat. De video is 1600×900 (de venster-override);
+  op een scherm kleiner dan dat knipt de window manager het venster en vallen de balken half uit beeld
+  (gezien op Xvfb 1280×800, op 1920×1080 klopt het). De toetshint bovenin is leeg in een export. DELETE vraagt één keer SURE?. Check:
+  `tools/check_killcam_clips` (schrijft in `user://clips_check`, raakt echte clips niet).
+
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
   aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als

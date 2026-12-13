@@ -249,6 +249,8 @@ static func largest_of(sizes: Array[Vector2i]) -> Vector2i:
 ## (`fit`), but `g.window_size` stays the player's pick, so a start on a smaller monitor does not
 ## overwrite it.
 static func apply_window(g: GameState) -> void:
+	if Engine.get_write_movie_path() != "":
+		return # #427: a video export keeps the window the Movie Maker started with (one frame size)
 	var screen_id := DisplayServer.window_get_current_screen()
 	var screen := DisplayServer.screen_get_size(screen_id)
 	var fit := clamp_window_size(g, g.window_size, screen)

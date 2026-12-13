@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Parses the user args after `--` into a Dictionary with defaults for anything missing.
 static func parse(args: PackedStringArray) -> Dictionary:
-	var out := {"trials": -1, "style_trial": false, "tutorial": -1, "server": false, "port": Game.DEFAULT_PORT, "connect": "", "name": "", "map": &"", "mode": -1, "kills": -1, "style": -1, "time_min": -1, "bots": -1, "bot_difficulty": -1, "bots_allies": -1, "bots_enemies": -1}
+	var out := {"trials": -1, "style_trial": false, "play_clip": "", "tutorial": -1, "server": false, "port": Game.DEFAULT_PORT, "connect": "", "name": "", "map": &"", "mode": -1, "kills": -1, "style": -1, "time_min": -1, "bots": -1, "bot_difficulty": -1, "bots_allies": -1, "bots_enemies": -1}
 	var i := 0
 	while i < args.size():
 		var a := args[i]
@@ -88,6 +88,12 @@ static func parse(args: PackedStringArray) -> Dictionary:
 			"--style-trial":
 				# #325: start direct in de style-trial (op --map).
 				out.style_trial = true
+			"--play-clip":
+				# #427: speel een bewaarde clip af en sluit daarna af. Met --write-movie ervoor (een
+				# engine-argument) wordt het een video; zo doet de VIDEO-knop in Clips het ook.
+				if i + 1 < args.size():
+					i += 1
+					out.play_clip = str(args[i])
 			"--test-overdrive":
 				# Test only (#388): a server that charges every human with Overdrive, so the
 				# two-process check can start the buff without grinding seven kills.

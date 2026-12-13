@@ -5,6 +5,8 @@ extends RefCounted
 ## die er nog (eerste start), dan hangt deze eronder. Een kind van het menu met de naam "DailyCard".
 ## #325: daaronder de STYLE TRIAL (30 s style op de gekozen map) met het record van die map en een eigen
 ## START ("StyleStart").
+## #427: als derde regel CLIPS: hoeveel killcams er bewaard zijn en OPEN ("ClipsOpen") naar het Clips-scherm.
+## Niet in de Loadout-rij: een vijfde knop past daar niet binnen de kolom (16 px-letters, #485).
 
 const NAME := "DailyCard"
 
@@ -22,8 +24,8 @@ static func build(menu: MainMenu) -> void:
 	panel.offset_left = -260
 	panel.offset_right = 260
 	var below_offer := menu.get_node_or_null("TutorialOffer") != null
-	panel.offset_top = 116 if below_offer else -106
-	panel.offset_bottom = 330 if below_offer else 108
+	panel.offset_top = 116 if below_offer else -146
+	panel.offset_bottom = 410 if below_offer else 148
 	var card_box := CrystalStyle.new()
 	card_box.fill = Color(0.05, 0.07, 0.10, 0.92)
 	card_box.seam_side = CrystalStyle.Side.BOTTOM
@@ -48,13 +50,16 @@ static func build(menu: MainMenu) -> void:
 	rows.add_child(HSeparator.new())
 	# #325: de style-trial op de map die in het menu gekozen is.
 	_section(rows, "STYLE TRIAL", "Style", "StyleStart", func() -> void: menu.style_pressed.emit(), menu)
+	rows.add_child(HSeparator.new())
+	# #427: de bewaarde killcams.
+	_section(rows, "CLIPS", "Clips", "ClipsOpen", func() -> void: menu.show_screen("clips"), menu, "OPEN")
 	menu.add_child(panel)
 	refresh(menu)
 
 
 ## Eén regel van de kaart: titel, twee tekstregels (`<prefix>Line`, `<prefix>Best`) en een START-knop.
 static func _section(parent: Control, title_text: String, prefix: String, button_name: String, on_press: Callable,
-		menu: MainMenu) -> void:
+		menu: MainMenu, button_text := "START") -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	parent.add_child(row)
@@ -79,7 +84,7 @@ static func _section(parent: Control, title_text: String, prefix: String, button
 	col.add_child(best)
 	var start := Button.new()
 	start.name = button_name
-	start.text = "START"
+	start.text = button_text
 	start.theme_type_variation = &"MenuButtonBig"
 	start.custom_minimum_size = Vector2(150, 0)
 	start.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -110,6 +115,9 @@ static func refresh(menu: MainMenu) -> void:
 		Maps.display_name(style_map), int(Trials.STYLE_TIME)]
 	var pts := Trials.style_best(style_map)
 	(panel.find_child("StyleBest", true, false) as Label).text = ("Best %s style" % Trials.format_points(pts)) if pts > 0 else "No score yet"
+	var n := KillcamClips.list().size()
+	(panel.find_child("ClipsLine", true, false) as Label).text = ("%d saved killcam%s" % [n, "" if n == 1 else "s"]) if n > 0 else "No clips saved yet"
+	(panel.find_child("ClipsBest", true, false) as Label).text = "%s in the final killcam keeps one" % Game.binding_text("save_clip")
 
 
 static func start_button(menu: MainMenu) -> Button:
@@ -122,22 +130,33 @@ static func style_button(menu: MainMenu) -> Button:
 	return panel.find_child("StyleStart", true, false) as Button if panel else null
 
 
+static func clips_button(menu: MainMenu) -> Button:
+	var panel := menu.get_node_or_null(NAME)
+	return panel.find_child("ClipsOpen", true, false) as Button if panel else null
+
+
 ## ← gaat terug naar de laatste knop van de Loadout-rij, ↑ naar de NEW HERE-kaart als die er staat, ↓ naar
-## de START van de style-trial (en vandaar ↑ terug); verder blijft de focus staan. Sluit de NEW HERE-kaart,
+## de START van de style-trial en dan naar OPEN van Clips (en vandaar ↑ terug); verder blijft de focus staan. Sluit de NEW HERE-kaart,
 ## dan wijst de rij hierheen (rewire).
 static func wire_focus(menu: MainMenu, row_last: Button) -> void:
 	var start := start_button(menu)
 	if start == null or row_last == null:
 		return
 	var style := style_button(menu)
+	var clips := clips_button(menu)
 	start.focus_neighbor_left = start.get_path_to(row_last)
 	start.focus_neighbor_right = start.get_path_to(start)
 	start.focus_neighbor_bottom = start.get_path_to(style if style != null else start)
 	if style != null:
 		style.focus_neighbor_left = style.get_path_to(row_last)
 		style.focus_neighbor_right = style.get_path_to(style)
-		style.focus_neighbor_bottom = style.get_path_to(style)
+		style.focus_neighbor_bottom = style.get_path_to(clips if clips != null else style)
 		style.focus_neighbor_top = style.get_path_to(start)
+		if clips != null:
+			clips.focus_neighbor_left = clips.get_path_to(row_last)
+			clips.focus_neighbor_right = clips.get_path_to(clips)
+			clips.focus_neighbor_bottom = clips.get_path_to(clips)
+			clips.focus_neighbor_top = clips.get_path_to(style)
 	var offer: Button = menu._tutorial_start()
 	start.focus_neighbor_top = start.get_path_to(offer if offer != null and offer.is_visible_in_tree() else start)
 	if offer != null:

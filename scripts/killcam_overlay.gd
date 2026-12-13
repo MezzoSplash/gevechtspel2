@@ -33,6 +33,15 @@ static func build(k: Killcam, info: Dictionary) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(title)
+	# #427: the save hint on the right of the top bar ("Esc  BACK" while a saved clip plays).
+	k._save_label = label("", 16, Color(0.78, 0.82, 0.88))
+	k._save_label.name = "SaveHint"
+	k._save_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	k._save_label.offset_right = -24.0
+	k._save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	k._save_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(k._save_label)
+	update_save_hint(k)
 	var bottom := bar(full, false)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -77,6 +86,23 @@ static func bar(parent: Control, top: bool) -> ColorRect:
 		b.offset_top = -Killcam.BAR_H
 	parent.add_child(b)
 	return b
+
+
+## #427: what the top bar's right corner says about saving this replay.
+static func save_hint_text(k: Killcam) -> String:
+	if k.is_viewing():
+		if Engine.get_write_movie_path() != "":
+			return "" # a video export shows no keys
+		return "%s  BACK" % Game.binding_text("toggle_mouse")
+	if k._saved_path != "":
+		return "CLIP SAVED"
+	return "%s  SAVE CLIP" % Game.binding_text("save_clip")
+
+
+static func update_save_hint(k: Killcam) -> void:
+	if k._save_label:
+		k._save_label.text = save_hint_text(k)
+		k._save_label.add_theme_color_override("font_color", Hud.TRICK_COLOR if k._saved_path != "" else Color(0.78, 0.82, 0.88))
 
 
 static func label(text: String, size: int, col: Color) -> Label:
