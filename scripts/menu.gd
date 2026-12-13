@@ -6,6 +6,7 @@ signal play_local_pressed
 signal trials_pressed
 signal daily_pressed # #426: de dagelijkse uitdaging (Trials op de lijn van vandaag)
 signal style_pressed # #325: de style-trial (30 s style op de gekozen map)
+signal clip_play_pressed(path: String) # #427: een bewaarde killcam-clip afspelen
 signal tutorial_pressed # #429: de movement-tutorial
 signal host_pressed
 signal connect_pressed
@@ -26,6 +27,7 @@ var _team := 0
 var _applying_name := false
 var class_editor: ClassEditor
 var streak_editor: StreakEditor
+var clips_view: ClipsView # #427
 var _map_opts: Array[ChoiceRow] = [] # Solo + Mp (host) pickers, kept in sync
 var _mode_opts: Array[ChoiceRow] = []
 var _mode_hints: Array[Label] = [] # #480: de hintregel onder de modus-chips
@@ -40,7 +42,7 @@ var _lobby_info: Label
 var _filling_match := false
 var _screen := "home"
 var _fade: Tween
-const _BACK_TO := {"solo": "home", "mp": "home", "settings": "home", "classes": "home", "streaks": "home"}
+const _BACK_TO := {"solo": "home", "mp": "home", "settings": "home", "classes": "home", "streaks": "home", "clips": "home"}
 ## Bottom hint line. The tile grid is the only screen you can move through in two dimensions.
 const HINT_DEFAULT := "↑↓  Navigate      Enter / A  Select      Esc / B  Back"
 const HINT_GRID := "←↑↓→  Navigate      Enter / A  Select      Esc / B  Back"
@@ -79,6 +81,13 @@ func _ready() -> void:
 	streak_editor.visible = false
 	$Center.add_child(streak_editor)
 	streak_editor.back_pressed.connect(func() -> void: show_screen("home"))
+	# #427: bewaarde killcams, via OPEN in de CLIPS-regel van de kaart rechts (MenuDailyCard).
+	clips_view = ClipsView.new()
+	clips_view.name = "Clips"
+	clips_view.visible = false
+	$Center.add_child(clips_view)
+	clips_view.back_pressed.connect(func() -> void: show_screen("home"))
+	clips_view.play_pressed.connect(func(path: String) -> void: clip_play_pressed.emit(path))
 	$Center/Home/QuitButton.pressed.connect(func() -> void: get_tree().quit())
 	$Center/Solo/PlayButton.pressed.connect(func() -> void: play_local_pressed.emit())
 	$Center/Solo/BackButton.pressed.connect(func() -> void: show_screen("home"))
@@ -414,6 +423,7 @@ func _current_screen() -> Control:
 		"lobby": return $Center/Lobby
 		"classes": return class_editor
 		"streaks": return streak_editor
+		"clips": return clips_view
 	return null
 
 
@@ -460,6 +470,8 @@ func _enter_screen() -> void:
 			first = $Center/Mp/HostButton if _mp_tab == 0 else $Center/Mp/JoinRow/JoinButton
 		elif _screen == "settings":
 			first = null
+		elif _screen == "clips" and clips_view:
+			first = clips_view.first_button()
 		if first and first.is_visible_in_tree():
 			first.grab_focus()
 		else:
@@ -497,6 +509,10 @@ func show_screen(id: String) -> void:
 		streak_editor.visible = id == "streaks"
 		if id == "streaks":
 			streak_editor.refresh()
+	if clips_view:
+		clips_view.visible = id == "clips"
+		if id == "clips":
+			clips_view.refresh()
 	if id == "solo":
 		solo_name.text = mp_name.text
 	elif id == "mp":

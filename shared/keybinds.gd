@@ -25,6 +25,7 @@ static func bind_inputs(g: GameState) -> void:
 	key(g, "chat", KEY_T)
 	key(g, "trials_restart", KEY_R) # Trials only; reload does nothing useful on a run
 	key(g, "trials_next_line", KEY_N) # was a hard-coded T, which is chat (playtest)
+	key(g, "save_clip", KEY_K) # #427: keep the final killcam (during it and for a while after)
 	key(g, "grenade", KEY_G)
 	key(g, "throw_knife", KEY_F)
 	key(g, "melee", KEY_E)

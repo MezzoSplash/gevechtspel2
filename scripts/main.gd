@@ -44,6 +44,8 @@ var trials_hud: CanvasLayer
 var _port_forward: PortForward # #425: open poorten zolang wij host zijn
 var tutorial: Node3D # #429: de lopende tutorial, als die er is
 var tutorial_hud: CanvasLayer
+var clip_view := false # #427: a saved killcam clip plays (menu → Clips, or --play-clip)
+var _quit_after_clip := false # --play-clip: close the game when the clip is over (the video export)
 
 
 func _ready() -> void:
@@ -118,6 +120,9 @@ func _ready() -> void:
 		menu.style_pressed.connect(_play_style)
 	if menu.has_signal("tutorial_pressed"):
 		menu.tutorial_pressed.connect(_play_tutorial)
+	if menu.has_signal("clip_play_pressed"):
+		menu.clip_play_pressed.connect(_play_clip)
+	Game.killcam.clip_done.connect(_on_clip_done)
 	if menu.has_signal("start_match_pressed"):
 		menu.start_match_pressed.connect(_start_match_from_lobby)
 	if menu.has_signal("lobby_team_picked"):
@@ -141,6 +146,13 @@ func _ready() -> void:
 	if args.has("tutorial") and int(args.get("tutorial", -1)) >= 0:
 		# #429: --tutorial start meteen in de movement-tutorial.
 		_play_tutorial()
+		return
+	if str(args.get("play_clip", "")) != "":
+		# #427: --play-clip FILE speelt een bewaarde clip en sluit dan af (ook als het niet lukt).
+		_quit_after_clip = true
+		if not MainSessions.start_clip_view(self, str(args.play_clip)):
+			push_error("Clip kan niet worden afgespeeld: %s" % str(args.play_clip))
+			get_tree().quit.call_deferred(1)
 		return
 	if args.get("style_trial", false):
 		# #325: --style-trial start meteen de style-trial (op --map, anders Townhouses).
@@ -261,7 +273,7 @@ func _parse_args() -> Dictionary:
 ## Match clock. Clients do not tick this; they get time/scores over RPC.
 func _process(delta: float) -> void:
 	Game.menu_match = _menu_match
-	if Game.in_lobby:
+	if Game.in_lobby or clip_view:
 		return
 	if not multiplayer.is_server() and not Game.is_offline:
 		return
@@ -457,6 +469,27 @@ func _play_style(map: StringName = &"") -> void:
 
 func _start_style_trial() -> void:
 	await MainSessions.start_style_trial(self)
+
+
+## #427: een bewaarde killcam-clip afspelen (menu → Clips).
+func _play_clip(path: String) -> bool:
+	if not MainSessions.start_clip_view(self, path):
+		menu.show_screen("clips")
+		return false
+	return true
+
+
+func _on_clip_done() -> void:
+	if not clip_view:
+		return
+	if _quit_after_clip:
+		get_tree().quit.call_deferred()
+		return
+	_stop_clip_view.call_deferred()
+
+
+func _stop_clip_view() -> void:
+	MainSessions.stop_clip_view(self)
 
 
 ## #429: de movement-tutorial. Solo op Townhouses, met de oefenbaan als losse node erbij.

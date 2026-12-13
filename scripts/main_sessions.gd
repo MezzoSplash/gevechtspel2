@@ -143,6 +143,41 @@ static func stop_trials(m: Node) -> void:
 	Game.trials = false
 
 
+## #427: a saved killcam clip in its own map. No pawns, no match clock, no menu: only the killcam player.
+## Returns false (and changes nothing) when the clip cannot be read or played.
+static func start_clip_view(m: Node, path: String) -> bool:
+	var d := KillcamClips.read(path)
+	if str(d.get("error", "broken")) != "":
+		return false
+	m._reset_match_state()
+	m._menu_match = false
+	Game.is_offline = true
+	Game.is_dedicated = false
+	Game.map_id = StringName(str(d.map))
+	Game.mode = int(d.get("mode", Game.MODE_TDM))
+	m._load_map(Game.map_id, false)
+	m.menu.visible = false
+	m.hud.visible = false
+	m._disable_menu_camera()
+	m.clip_view = true
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if not Game.killcam.play_clip(d.clip):
+		stop_clip_view(m)
+		return false
+	return true
+
+
+## Back from a clip to Clips, with the menu backdrop on the map picked in the menu again.
+static func stop_clip_view(m: Node) -> void:
+	m.clip_view = false
+	leave_to_menu(m)
+	Game.map_id = m.menu.selected_map()
+	Game.mode = m.menu.selected_mode()
+	m._load_map(Game.map_id, false)
+	if m.menu.has_method("show_screen"):
+		m.menu.show_screen("clips")
+
+
 static func host_game(m: Node) -> void:
 	var menu = m.menu
 	Game.player_name = Game.clean_name(menu.player_name(), "Host")
@@ -280,6 +315,7 @@ static func leave_to_menu(m: Node) -> void:
 ## can never leave the real game locked (killcam_active) or stuck in an old state.
 static func reset_match_state(m: Node) -> void:
 	Pickups.clear() # pickups die with the match (#144)
+	m.clip_view = false # #427: before the killcam reset below, so its clip_done is not taken as "back"
 	if m.class_select:
 		m.class_select.close_silently()
 	m.get_tree().paused = false
