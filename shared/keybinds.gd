@@ -115,8 +115,10 @@ static func rebind(g: GameState, action: String, ev: InputEvent) -> String:
 
 ## Save code of the first event bound to `action`.
 static func first_code(g: GameState, action: String) -> String:
-	var evs := InputMap.action_get_events(action)
-	return event_code(g, evs[0]) if not evs.is_empty() else ""
+	for ev in InputMap.action_get_events(action):
+		if not PadInput.is_pad(ev): # #430: the pad button has its own save code (PadInput)
+			return event_code(g, ev)
+	return ""
 
 
 ## Drops every override and restores the defaults.
