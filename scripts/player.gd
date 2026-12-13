@@ -512,6 +512,7 @@ func _process(delta: float) -> void:
 	_tick_audio_bus(delta)
 	_update_nametag(delta)
 	_draw_grapple()
+	PadInput.look(self, delta) # #430: right stick; the mouse stays in _input
 
 
 ## Server: what this peer picked (or the default). Owner: what the server last confirmed.

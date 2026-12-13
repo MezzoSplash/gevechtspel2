@@ -34,7 +34,7 @@ Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, De
 - The sniper (0.87s) and the slug (0.91s) are deliberately slower than that band, and the shotgun is faster (one close hit with all pellets is a kill). A sniper headshot is an instant kill: 50 damage x 2.0. Do not "fix" those three into the band.
 - Every shot: muzzle flash, camera kick, tracer, audio. Confirmed hit: hit marker + tick. Kill: red marker + hitstop + distinct sound.
 - Ground movement is quake-style accel/friction, not Godot's default character. Air feel is tuned in `scripts/player.gd` (`APEX_*`, `AIR_*`, `DIVE_*`).
-- Mouse look is raw. No input smoothing.
+- Mouse look is raw. No input smoothing. The right stick (#430) is the exception and gets a radial deadzone and a curve (`PadInput.look_step`); there is no aim assist, out of fairness to mouse players.
 
 ## Scope
 
@@ -197,6 +197,20 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   uitdagingen passen zonder scrollen, want een controller kan in die lijst niet scrollen. Een nieuwe uitdaging
   is één regel in `CareerStats.CHALLENGES` (kind trick / weapon / kills / combo / style). Check:
   `tools/check_career` (schrijft in `user://career_check.json`).
+
+- Controller (#430): `shared/pad_input.gd` (`PadInput`). Pad-bindingen staan naast de toetsen in dezelfde
+  acties (`PadInput.DEFAULTS`, Xbox-namen): LS lopen, RS kijken, A springen, B crouch/slide, X reload (tik)
+  en plant/defuse (vasthouden), Y wapen wisselen en in de killcam clip bewaren, L3 sprint, R3 melee, LB
+  grapple, RB granaat, LT richten, RT vuren, d-pad ↑/↓ streak kiezen, → streak gebruiken, ← mes, Back
+  scorebord en in Trials herstart, Start pauze. A en B doen ook `ui_accept` / `ui_cancel` (Godot geeft die
+  geen pad-knop). Toetsen herbinden laat de pad-knop staan (`PadInput.erase_keys`), en omgekeerd; een
+  pad-binding wordt bewaard als `pad_<actie>` in de keys-sectie. Settings → Controls: een bind-knop toont
+  "toets  ·  pad", neemt een toets of een pad-knop/trigger aan (Start annuleert), plus "Stick look".
+  L3 is een latch: sprint blijft aan tot de stick los is (dive en wallrun zonder L3 in te houden). De
+  linkerstick is ook `ui_up`/`ui_down`; de HUD negeert stick-events voor de streak-keuze. Prompts in HUD en
+  tutorial gaan via `Game.prompt_text`: de pad-knop zodra de laatste invoer van een pad kwam. Check:
+  `tools/check_pad` (stuurt echte joypad-events door `Input.parse_input_event`; bewaart en herstelt
+  settings.cfg). `check_hud_layout` test ook 1280×800 (Steam Deck).
 
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de

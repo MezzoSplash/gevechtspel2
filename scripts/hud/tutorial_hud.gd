@@ -131,13 +131,13 @@ func refresh() -> void:
 		_prompt.text = "Every technique done. Jump off the edge to free roam."
 	if bool(_run.get("free_roam")):
 		_step.text = "FREE ROAM"
-		_prompt.text = "Try anything  ·  %s back to the lesson" % String(Game.binding_text("trials_restart"))
+		_prompt.text = "Try anything  ·  %s back to the lesson" % String(Game.prompt_text("trials_restart"))
 
 
 ## De hint gebruikt de acties uit Settings, zodat hij meeschuift als de speler ze herbindt.
 func _controls_hint() -> String:
-	var restart := String(Game.binding_text("trials_restart"))
-	var next := String(Game.binding_text("trials_next_line"))
+	var restart := String(Game.prompt_text("trials_restart"))
+	var next := String(Game.prompt_text("trials_next_line"))
 	return "%s  restart   ·   %s  next line   ·   Esc  menu" % [restart, next]
 
 

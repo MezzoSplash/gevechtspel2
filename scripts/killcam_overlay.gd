@@ -96,7 +96,7 @@ static func save_hint_text(k: Killcam) -> String:
 		return "%s  BACK" % Game.binding_text("toggle_mouse")
 	if k._saved_path != "":
 		return "CLIP SAVED"
-	return "%s  SAVE CLIP" % Game.binding_text("save_clip")
+	return "%s  SAVE CLIP" % Game.prompt_text("save_clip")
 
 
 static func update_save_hint(k: Killcam) -> void:

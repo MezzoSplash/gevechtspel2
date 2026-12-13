@@ -38,7 +38,7 @@ func _ready() -> void:
 	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_result)
 	_hint = _label("%s restart  ·  %s next line  ·  Esc menu" % [
-		Game.binding_text("trials_restart"), Game.binding_text("trials_next_line")], 16)
+		Game.prompt_text("trials_restart"), Game.prompt_text("trials_next_line")], 16)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -46.0
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -21,6 +21,7 @@ var _msaa: OptionButton
 var _quality: OptionButton
 var _sway: OptionButton
 var _sens: Array = [] # [HSlider, SpinBox]
+var _pad_sens: Array = [] # #430: right-stick look
 var _ads: Array = []
 var _invert: CheckBox
 var _master: HSlider
@@ -119,6 +120,7 @@ func refresh() -> void:
 	_select_quiet(_sway, clampi(Game.view_sway, 0, 2))
 	_set_pair(_sens, Game.mouse_sens)
 	_set_pair(_ads, Game.ads_sens)
+	_set_pair(_pad_sens, Game.pad_sens)
 	_invert.set_pressed_no_signal(Game.invert_y)
 	_master.set_value_no_signal(Game.master_vol * 100.0)
 	_sfx.set_value_no_signal(Game.sfx_vol * 100.0)
@@ -234,6 +236,9 @@ func _build() -> void:
 	_invert = _check(_row(body, "Invert Y"))
 	_invert.toggled.connect(_on_invert)
 	_hint(body, "Mouse: 1.00 = default. Aim / scope multiplies it while aiming (default 0.45).")
+	_section(body, "CONTROLLER")
+	_pad_sens = _number_row(body, "Stick look", PadInput.SENS_MIN, PadInput.SENS_MAX, 0.05, Game.set_pad_sens)
+	_hint(body, "Right stick: 1.00 = default, with a deadzone and a curve for fine aim. Aim / scope and Invert Y apply too. L3 sprints until you let go of the stick; Back shows the scoreboard; Start pauses.")
 	_section(body, "KEYS")
 	for pair in Game.REBIND_ACTIONS:
 		var action: String = pair[0]
@@ -254,7 +259,7 @@ func _build() -> void:
 	_bind_note = Label.new()
 	_bind_note.theme_type_variation = &"HintLabel"
 	_bind_note.add_theme_color_override("font_color", _HINT)
-	_bind_note.text = "Click a key, then press the new key or mouse button. Esc cancels. A key already in use swaps places."
+	_bind_note.text = "Click a key, then press the new key, mouse button or pad button. Esc or Start cancels. A key or button already in use swaps places."
 	_bind_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bind_note.custom_minimum_size = Vector2(500, 0)
 	body.add_child(_bind_note)
@@ -383,12 +388,12 @@ func _apply_crosshair() -> void:
 func _start_rebind(action: String) -> void:
 	_refresh_bindings()
 	_waiting_action = action
-	(_bind_buttons[action] as Button).text = "Press a key…"
+	(_bind_buttons[action] as Button).text = "Press a key or pad button…"
 
 
 func _refresh_bindings() -> void:
 	for a in _bind_buttons:
-		(_bind_buttons[a] as Button).text = Game.binding_text(a)
+		(_bind_buttons[a] as Button).text = PadInput.full_text(Game, a)
 
 
 func _input(event: InputEvent) -> void:
@@ -405,12 +410,19 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		var b := (event as InputEventMouseButton).button_index
 		ok = b != MOUSE_BUTTON_WHEEL_UP and b != MOUSE_BUTTON_WHEEL_DOWN
+	elif PadInput.is_cancel(event):
+		_waiting_action = ""
+		_refresh_bindings()
+		get_viewport().set_input_as_handled()
+		return
+	else:
+		ok = PadInput.is_rebind_event(event) # #430: a pad button or trigger sets the pad binding
 	if not ok:
 		return
 	get_viewport().set_input_as_handled()
 	var action := _waiting_action
 	_waiting_action = ""
-	var swapped := Game.rebind(action, event)
+	var swapped := PadInput.rebind(Game, action, event) if PadInput.is_pad(event) else Game.rebind(action, event)
 	_bind_note.text = ("Swapped with %s." % swapped) if swapped != "" else "Saved."
 	_refresh_bindings()
 
