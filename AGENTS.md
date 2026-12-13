@@ -119,6 +119,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   de rijen, de chip-standen en de blurb, en vergelijkt twee checkouts: 41 regels byte-identiek met
   main. Geen gedragswijziging; `NET_VERSION` blijft 0.5.24.
 
+- Menu-split (#317), tweede snede: het Multiplayer-scherm (de Host/Join-tabs, de officiële server, de
+  lijst met opgeslagen en LAN-servers met hun statusregels, direct connect, recente servers) staat nu
+  in `scripts/menu_servers.gd`, en de eenmalige tutorial-kaart ("NEW HERE?", #429) in
+  `scripts/menu_tutorial_offer.gd`. Pure verhuizing met het menu als parameter; de state blijft op het
+  menu en elke naam die een ander script of een check aanroept blijft een dunne wrapper. `menu.gd`
+  1050 -> 675 regels. Bewijs: `tools/menu_state.sh` byte-identiek met main, de suite en de replay.
+
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
   aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als
