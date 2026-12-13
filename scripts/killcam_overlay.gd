@@ -24,7 +24,7 @@ static func build(k: Killcam, info: Dictionary) -> void:
 	if info.has("trick_id"):
 		title_text = "BEST TRICKSHOT"
 		if int(info.get("bank", 0)) > 0:
-			title_text = "BEST COMBO  ·  %d STYLE" % int(info.bank)
+			title_text = Language.t("BEST COMBO  ·  %d STYLE") % int(info.bank)
 		elif int(info.get("pts", 0)) > 0:
 			title_text += "  ·  %d STYLE" % int(info.pts)
 	var title := label(title_text, 34, Color(1, 1, 1))
@@ -93,10 +93,10 @@ static func save_hint_text(k: Killcam) -> String:
 	if k.is_viewing():
 		if Engine.get_write_movie_path() != "":
 			return "" # a video export shows no keys
-		return "%s  BACK" % Game.binding_text("toggle_mouse")
+		return Language.t("%s  BACK") % Game.binding_text("toggle_mouse")
 	if k._saved_path != "":
 		return "CLIP SAVED"
-	return "%s  SAVE CLIP" % Game.prompt_text("save_clip")
+	return Language.t("%s  SAVE CLIP") % Game.prompt_text("save_clip")
 
 
 static func update_save_hint(k: Killcam) -> void:
@@ -133,7 +133,7 @@ static func update_title(k: Killcam) -> void:
 	var bank := int(info.get("bank", 0))
 	if bank <= 0:
 		return
-	var text := "BEST COMBO  ·  %d STYLE" % Killcam.ticker_value(bank, k._pt, k._t_start, k._t_kill)
+	var text := Language.t("BEST COMBO  ·  %d STYLE") % Killcam.ticker_value(bank, k._pt, k._t_start, k._t_kill)
 	if k._tape_amount(k._pt) > 0.5:
 		text += "   >>"
 	k._title.text = text

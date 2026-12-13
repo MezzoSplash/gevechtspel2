@@ -270,7 +270,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pick.clip_text = true
-	pick.tooltip_text = "%s\nClick to fill in, double-click to join" % address
+	pick.tooltip_text = Language.t("%s\nClick to fill in, double-click to join") % address
 	pick.pressed.connect(func() -> void:
 		fill_address(address)
 		Game.set_last_server(address)
@@ -284,7 +284,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 	var act := Button.new()
 	if fixed:
 		act.text = "Join"
-		act.tooltip_text = "Connect to %s" % address
+		act.tooltip_text = Language.t("Connect to %s") % address
 		act.custom_minimum_size = Vector2(72, 0)
 		act.pressed.connect(func() -> void:
 			fill_address(address)
@@ -304,7 +304,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 		)
 	row.add_child(act)
 	var status := Label.new()
-	status.text = "%s · Checking…" % address
+	status.text = Language.t("%s · Checking…") % address
 	status.add_theme_font_size_override("font_size", 13)
 	status.add_theme_color_override("font_color", STATUS_DIM)
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -315,8 +315,8 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 	if saved:
 		# No answer in 2 s: offline (or the query port is blocked).
 		menu.get_tree().create_timer(2.0, true).timeout.connect(func() -> void:
-			if is_instance_valid(status) and status.text.ends_with("Checking…"):
-				status.text = "%s · Offline, no reply" % address
+			if is_instance_valid(status) and status.text.ends_with(Language.t("Checking…")):
+				status.text = Language.t("%s · Offline, no reply") % address
 				status.add_theme_color_override("font_color", STATUS_BAD)
 		)
 
@@ -335,7 +335,7 @@ func on_server_info(address: String, info: Dictionary, ping_ms: int, lan: bool) 
 	var same := str(info.get("v", "")) == Game.NET_VERSION
 	var build := str(info.get("build", ""))
 	menu._server_builds[address] = build
-	status.text = "%s · Online · %d/%d players · %s %s · %d ms" % [address,
+	status.text = Language.t("%s · Online · %d/%d players · %s %s · %d ms") % [address,
 		int(info.get("players", 0)), int(info.get("max", 10)),
 		str(info.get("map", "?")), str(info.get("mode", "")), ping_ms
 	]
@@ -343,5 +343,5 @@ func on_server_info(address: String, info: Dictionary, ping_ms: int, lan: bool) 
 		status.text = "%s · build %s" % [status.text, build]
 	if not same:
 		status.text = "%s · %s" % [status.text, VersionNotice.row_text(Game.NET_VERSION, str(info.get("v", "?")), build)]
-	status.tooltip_text = "%d bots" % int(info.get("bots", 0))
+	status.tooltip_text = Language.t("%d bots") % int(info.get("bots", 0))
 	status.add_theme_color_override("font_color", STATUS_OK if same else STATUS_WARN)

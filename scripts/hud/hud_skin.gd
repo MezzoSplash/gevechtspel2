@@ -54,7 +54,7 @@ static func paint(rect: ColorRect, bg: Color, accent: Color = Color(0, 0, 0, 0),
 static func fit_label(l: Label, max_w: float, size: int, min_size: int) -> void:
 	var font := l.get_theme_font("font")
 	var fs := size
-	while fs > min_size and font and font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+	while fs > min_size and font and font.get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w: # #432: the shown text
 		fs -= 1
 	l.add_theme_font_size_override("font_size", fs)
 	l.clip_text = true

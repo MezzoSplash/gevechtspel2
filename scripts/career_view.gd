@@ -114,7 +114,7 @@ func stat_lines() -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	var kp := int(d.kills.get("p", 0))
 	var kb := int(d.kills.get("b", 0))
-	out.append(PackedStringArray(["Kills", "%d  ·  %d vs players  ·  %d vs bots" % [kp + kb, kp, kb]]))
+	out.append(PackedStringArray(["Kills", tr("%d  ·  %d vs players  ·  %d vs bots") % [kp + kb, kp, kb]]))
 	var deaths := int(d.deaths)
 	out.append(PackedStringArray(["Deaths", str(deaths)]))
 	out.append(PackedStringArray(["K/D", "%.2f" % (float(kp + kb) / float(maxi(deaths, 1)))]))
@@ -154,7 +154,7 @@ func _top_lines(bucket: Dictionary, name_of: Callable) -> Array[String]:
 		var p := int(row.get("p", 0))
 		var line := "%s  %d" % [name_of.call(id), p + int(row.get("b", 0))]
 		if p > 0:
-			line += "  (%d vs players)" % p
+			line += tr("  (%d vs players)") % p
 		out.append(line)
 	return out
 

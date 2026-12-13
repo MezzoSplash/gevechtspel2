@@ -94,15 +94,15 @@ static func wants_upnp(dedicated: bool, port: int) -> bool:
 static func status_text(result: Dictionary) -> String:
 	if bool(result.get("ok", false)):
 		var ip := String(result.get("ip", ""))
-		var where := (" at %s:%d" % [ip, int(result.get("port", 0))]) if ip != "" else ""
-		return "Router opened UDP %d and %d%s. Friends can join without forwarding." % [
+		var where := (Language.t(" at %s:%d") % [ip, int(result.get("port", 0))]) if ip != "" else ""
+		return Language.t("Router opened UDP %d and %d%s. Friends can join without forwarding.") % [
 			int(result.get("port", 0)), int(result.get("status_port", 0)), where
 		]
 	if String(result.get("reason", "")) == "partial":
-		return "Router opened only part of the ports. Forward UDP %d and %d yourself." % [
+		return Language.t("Router opened only part of the ports. Forward UDP %d and %d yourself.") % [
 			int(result.get("port", 0)), int(result.get("status_port", 0))
 		]
-	return "This router does not allow UPnP. Forward UDP %d and %d, or play on the LAN." % [
+	return Language.t("This router does not allow UPnP. Forward UDP %d and %d, or play on the LAN.") % [
 		int(result.get("port", 0)), int(result.get("status_port", 0))
 	]
 

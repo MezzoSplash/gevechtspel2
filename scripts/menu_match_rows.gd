@@ -240,9 +240,9 @@ func set_match_choice(map_id: StringName, mode: int) -> void:
 		mo = Game.MODE_TDM
 	for o in menu._mode_opts:
 		o.set_item_disabled(Game.MODE_CTF, not ctf_ok)
-		o.set_item_tooltip(Game.MODE_CTF, "" if ctf_ok else "This map has no flag bases yet (Quay has).")
+		o.set_item_tooltip(Game.MODE_CTF, "" if ctf_ok else tr("This map has no flag bases yet (Quay has)."))
 		o.set_item_disabled(Game.MODE_DEFUSE, not defuse_ok)
-		o.set_item_tooltip(Game.MODE_DEFUSE, "" if defuse_ok else "This map has no bomb sites (Defuse maps: %s)." % defuse_maps())
+		o.set_item_tooltip(Game.MODE_DEFUSE, "" if defuse_ok else tr("This map has no bomb sites (Defuse maps: %s).") % defuse_maps())
 		o.select(mo)
 	for b in menu._kill_boxes:
 		b.set_value_no_signal(Game.last_kills)
@@ -291,7 +291,7 @@ func refresh_mode_hint(mo: int) -> void:
 	if not line.begins_with(full):
 		line = "%s — %s" % [full, line]
 	if Game.is_style_mode(mo):
-		line += " Style points win the round and they earn your streaks too."
+		line += " " + tr("Style points win the round and they earn your streaks too.")
 	for l in menu._mode_hints:
 		if l != null:
 			(l as Label).text = line
@@ -303,7 +303,7 @@ func refresh_limit_labels(mo: int) -> void:
 	for b in menu._time_boxes:
 		show_match_row(b, not Game.is_defuse(mo))
 	for b in menu._kill_boxes:
-		b.suffix = "×100 style/min" if style else ""
+		b.suffix = tr("×100 style/min") if style else ""
 		show_match_row(b, not Game.has_fixed_limit(mo)) # Gun Game: the ladder; CTF: CTF.CAPTURES_TO_WIN
 		var row := b.get_parent()
 		if row and row.get_child_count() > 0 and row.get_child(0) is Label:
@@ -339,23 +339,23 @@ func refresh_match_blurb(mi: int = -1, mo: int = -1) -> void:
 	if mo < 0:
 		mo = selected_mode()
 	var info := Maps.info(Maps.ORDER[mi])
-	var rule := "first to %d kills" % selected_kills()
+	var rule := tr("first to %d kills") % selected_kills()
 	if Game.is_ctf(mo):
-		rule = "first to %d flag captures" % CTF.CAPTURES_TO_WIN
+		rule = tr("first to %d flag captures") % CTF.CAPTURES_TO_WIN
 	elif Game.is_defuse(mo):
-		rule = "first to %d rounds, no respawns, sides swap after %d" % [Defuse.ROUNDS_TO_WIN, Defuse.ROUNDS_TO_WIN - 1]
+		rule = tr("first to %d rounds, no respawns, sides swap after %d") % [Defuse.ROUNDS_TO_WIN, Defuse.ROUNDS_TO_WIN - 1]
 	elif Game.is_gun_game(mo):
-		rule = "first through the %d-gun ladder (knife kill = victim down a gun)" % GunGame.LADDER.size()
+		rule = tr("first through the %d-gun ladder (knife kill = victim down a gun)") % GunGame.LADDER.size()
 	elif Game.is_style_mode(mo):
-		rule = "first to %d style" % Game.style_limit_for(selected_kills(), float(selected_time_min() * 60))
-	var bots_line := "%d %s bots" % [selected_bots(), Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()]]
+		rule = tr("first to %d style") % Game.style_limit_for(selected_kills(), float(selected_time_min() * 60))
+	var bots_line := tr("%d %s bots") % [selected_bots(), tr(Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()])]
 	if not Game.is_ffa(mo):
-		bots_line = "%d %s bots with you, %d against" % [
-			selected_bot_allies(), Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()], selected_bot_enemies()
+		bots_line = tr("%d %s bots with you, %d against") % [
+			selected_bot_allies(), tr(Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()]), selected_bot_enemies()
 		]
-	var clock := " or %d min" % selected_time_min() if not Game.is_defuse(mo) else ""
+	var clock := tr(" or %d min") % selected_time_min() if not Game.is_defuse(mo) else ""
 	for b in menu._map_blurbs:
-		b.text = "%s\n%s · %s%s · %s" % [info.blurb, Game.mode_name(mo), rule, clock, bots_line]
+		b.text = "%s\n%s · %s%s · %s" % [tr(info.blurb), Game.mode_name(mo), rule, clock, bots_line]
 
 
 func selected_map() -> StringName:

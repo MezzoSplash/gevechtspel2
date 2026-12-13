@@ -26,7 +26,7 @@ static func build(scores: Array, ffa: bool, local_peer_id: int) -> VBoxContainer
 	if ffa:
 		# The board arrives sorted on the mode's score, so the first row is the leader.
 		var lead := float(scores[0].get(Game.score_word(), 0)) if not scores.is_empty() else 0.0
-		body.add_child(panel("PLAYERS  ·  %d" % scores.size(), "", Color(CrystalStyle.ICE, 0.6), lead, scores, true, local_peer_id, 11))
+		body.add_child(panel(Language.t("PLAYERS  ·  %d") % scores.size(), "", Color(CrystalStyle.ICE, 0.6), lead, scores, true, local_peer_id, 11))
 	else:
 		var teams := HBoxContainer.new()
 		teams.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -138,6 +138,7 @@ static func player_row(entry: Dictionary, i: int, ffa: bool, me: bool) -> PanelC
 	]
 	var rp := PanelContainer.new()
 	rp.name = "Me" if me else "Row"
+	rp.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # #432: names and numbers, nothing to translate
 	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cuts := Vector4(4 + (i * 3) % 7, 2 + (i * 5) % 5, 5 + (i * 2) % 6, 3)
 	var sb := CrystalUi.shard(cuts, 20 + i, me, CrystalStyle.Side.LEFT if me else CrystalStyle.Side.NONE,
@@ -186,7 +187,7 @@ static func header(ffa: bool) -> PanelContainer:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(left)
 	var t := int(ceil(Game.get_round_time_left()))
-	var goal := "first to %d %s" % [Game.score_limit(), Game.score_word()] if ffa or Game.is_defuse() else "%d %s wins" % [Game.score_limit(), Game.score_word()]
+	var goal := Language.t("first to %d %s") % [Game.score_limit(), Language.t(Game.score_word())] if ffa or Game.is_defuse() else Language.t("%d %s wins") % [Game.score_limit(), Language.t(Game.score_word())]
 	h.add_child(CrystalUi.caption("%s  ·  %d:%02d" % [goal, t / 60, t % 60], 13, MUTED.lightened(0.15)))
 	p.add_child(h)
 	return p

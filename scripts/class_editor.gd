@@ -40,7 +40,7 @@ func refresh(select: int = -1) -> void:
 	if classes.size() > 0:
 		_list.select(_sel)
 	_new_btn.disabled = not Game.loadouts.can_add()
-	_new_btn.tooltip_text = "Up to %d classes" % PlayerClasses.MAX_CLASSES
+	_new_btn.tooltip_text = tr("Up to %d classes") % PlayerClasses.MAX_CLASSES
 	_del_btn.disabled = classes.size() <= 1
 	_load_fields()
 
@@ -161,22 +161,22 @@ static func weapon_blurb(id: StringName) -> String:
 	if d == null:
 		return ""
 	if d.melee:
-		return "%s: 100 in the back, 50 in front · %.1f m · sprint lunge %.1f m · moves %d%% faster" % [
+		return Language.t("%s: 100 in the back, 50 in front · %.1f m · sprint lunge %.1f m · moves %d%% faster") % [
 			d.display_name, Melee.SHANK_RANGE, Melee.LUNGE_M, roundi((d.move_speed_mult - 1.0) * 100.0)]
 	var dmg := "%d×%d" % [roundi(d.damage), d.pellet_count] if d.pellet_count > 1 else "%d" % roundi(d.damage)
 	var extra := ""
 	match id:
 		&"smg":
-			extra = " · moves 8% faster · iron sights (RMB)"
+			extra = Language.t(" · moves 8% faster · iron sights (RMB)")
 		&"revolver":
-			extra = " · 2 body / 1 head"
+			extra = Language.t(" · 2 body / 1 head")
 		&"lmg":
-			extra = " · moves 14% slower · slow iron sights (RMB)"
+			extra = Language.t(" · moves 14% slower · slow iron sights (RMB)")
 		&"slug":
-			extra = " · one slug, 2 body / 1 head up close"
+			extra = Language.t(" · one slug, 2 body / 1 head up close")
 		&"sniper":
-			extra = " · scope (RMB)"
-	return "%s: %s dmg · %d rpm · %d rounds · %.1fs reload%s" % [
+			extra = Language.t(" · scope (RMB)")
+	return Language.t("%s: %s dmg · %d rpm · %d rounds · %.1fs reload%s") % [
 		d.display_name, dmg, roundi(d.fire_rate * 60.0), d.mag_size, d.reload_time, extra
 	]
 
@@ -266,7 +266,7 @@ func _build() -> void:
 	_info.add_theme_font_size_override("font_size", 13)
 	right.add_child(_info)
 	var slot_title := Label.new()
-	slot_title.text = "GRENADE SLOT  ·  %d throwables, any mix" % PlayerClasses.MAX_GRENADES
+	slot_title.text = tr("GRENADE SLOT  ·  %d throwables, any mix") % PlayerClasses.MAX_GRENADES
 	slot_title.add_theme_font_size_override("font_size", 15)
 	slot_title.add_theme_color_override("font_color", Color(0.55, 0.95, 0.6))
 	right.add_child(slot_title)
@@ -303,7 +303,7 @@ func _build() -> void:
 	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_total)
 	var note := Label.new()
-	note.text = "Max %d classes · G throws a frag, F a knife (one hit kills)" % PlayerClasses.MAX_CLASSES
+	note.text = tr("Max %d classes · G throws a frag, F a knife (one hit kills)") % PlayerClasses.MAX_CLASSES
 	note.add_theme_color_override("font_color", Color(0.6, 0.63, 0.68))
 	note.add_theme_font_size_override("font_size", 13)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

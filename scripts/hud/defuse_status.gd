@@ -35,9 +35,9 @@ static func bomb_line(g: Node, _my_peer: int, my_team: int) -> String:
 		return ""
 	match int(d.bomb):
 		Defuse.DROPPED:
-			return "BOMB DROPPED" if Defuse.attacking(g, my_team) else ""
+			return Language.t("BOMB DROPPED") if Defuse.attacking(g, my_team) else ""
 		Defuse.PLANTED:
-			return "BOMB ON %s" % site_name(g, int(d.site))
+			return Language.t("BOMB ON %s") % site_name(g, int(d.site))
 	return ""
 
 
@@ -64,13 +64,13 @@ static func round_line(winner: int, why: int) -> String:
 static func why_text(why: int) -> String:
 	match why:
 		Defuse.WHY_ELIMINATED:
-			return "team eliminated"
+			return Language.t("team eliminated")
 		Defuse.WHY_EXPLODED:
-			return "bomb exploded"
+			return Language.t("bomb exploded")
 		Defuse.WHY_DEFUSED:
-			return "bomb defused"
+			return Language.t("bomb defused")
 		Defuse.WHY_TIME:
-			return "time ran out"
+			return Language.t("time ran out")
 	return ""
 
 
@@ -79,11 +79,11 @@ static func why_text(why: int) -> String:
 static func popup_title(kind: String, my_team_attacks: bool, mine := false) -> String:
 	match kind:
 		"planted":
-			return "BOMB PLANTED"
+			return Language.t("BOMB PLANTED")
 		"defused":
-			return "BOMB DEFUSED"
+			return Language.t("BOMB DEFUSED")
 		"carrier":
-			return "YOU HAVE THE BOMB" if mine else ""
+			return Language.t("YOU HAVE THE BOMB") if mine else ""
 	return ""
 
 
@@ -98,7 +98,7 @@ static func is_good(kind: String, team: int, my_team: int) -> bool:
 static func banner(kind: String, team: int, my_team: int, why: int, attack_now: int) -> Array:
 	if kind == "round":
 		var won := team == my_team
-		return ["ROUND WON" if won else "ROUND LOST", round_line(team, why), won]
+		return [Language.t("ROUND WON" if won else "ROUND LOST"), round_line(team, why), won]
 	if kind == "swap":
-		return ["SIDES SWAPPED", "attack" if attack_now == my_team else "defend", true]
+		return [Language.t("SIDES SWAPPED"), Language.t("attack" if attack_now == my_team else "defend"), true]
 	return []

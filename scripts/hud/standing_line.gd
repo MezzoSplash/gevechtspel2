@@ -42,8 +42,8 @@ func refresh(local_peer_id: int) -> void:
 	if at == 0:
 		text = "FREE FOR ALL"
 		return
-	var lead := "  ·  leader %d" % best if at > 1 else ("  ·  leading" if mine > 0 else "")
-	text = "%s  ·  %d / %d %s%s" % [ordinal(at), mine, Game.score_limit(), Game.score_word(), lead]
+	var lead := tr("  ·  leader %d") % best if at > 1 else (tr("  ·  leading") if mine > 0 else "")
+	text = "%s  ·  %d / %d %s%s" % [ordinal(at), mine, Game.score_limit(), tr(Game.score_word()), lead]
 	if Game.is_gun_game():
 		text += "  ·  " + GunGame.hud_line(GunGame.level_of(Game, local_peer_id)) # #148
 	add_theme_color_override("font_color", Player.SELF_COLOR if at == 1 and mine > 0 else Color(0.92, 0.93, 0.95))
@@ -59,6 +59,8 @@ func place() -> void:
 
 
 static func ordinal(n: int) -> String:
+	if TranslationServer.get_locale().begins_with("nl"): # #432: 1e, 2e, 3e
+		return "%de" % n
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:
 		match n % 10:

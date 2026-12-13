@@ -58,16 +58,16 @@ func _init() -> void:
 ## Fills the card and shows it; a second death restarts the hold.
 func show_report(killer: String, taken: int, taken_hits: int, dealt: int, dealt_hits: int, killer_hp: int, weapon: String = "") -> void:
 	var v := get_node("V")
-	(v.get_node("Head") as Label).text = "KILLED BY %s" % " ".join(killer.strip_edges().to_upper().split(" ", false))
+	(v.get_node("Head") as Label).text = tr("KILLED BY %s") % " ".join(killer.strip_edges().to_upper().split(" ", false))
 	var wlab := v.get_node("Weapon") as Label
-	wlab.text = "with %s" % weapon.strip_edges().to_upper() if weapon.strip_edges() != "" else ""
+	wlab.text = tr("with %s") % weapon.strip_edges().to_upper() if weapon.strip_edges() != "" else ""
 	wlab.visible = wlab.text != ""
-	(v.get_node("Taken/L") as Label).text = "Their damage to you"
-	(v.get_node("Taken/R") as Label).text = "%d  ·  %d %s" % [taken, taken_hits, "hit" if taken_hits == 1 else "hits"]
+	(v.get_node("Taken/L") as Label).text = tr("Their damage to you")
+	(v.get_node("Taken/R") as Label).text = "%d  ·  %d %s" % [taken, taken_hits, tr("hit" if taken_hits == 1 else "hits")]
 	(v.get_node("Taken/R") as Label).add_theme_color_override("font_color", Color(0.95, 0.45, 0.4))
-	(v.get_node("Dealt/L") as Label).text = "Your damage to them"
-	var tail := "  ·  %d HP left" % killer_hp if killer_hp > 0 else ""
-	(v.get_node("Dealt/R") as Label).text = "%d  ·  %d %s%s" % [dealt, dealt_hits, "hit" if dealt_hits == 1 else "hits", tail]
+	(v.get_node("Dealt/L") as Label).text = tr("Your damage to them")
+	var tail := tr("  ·  %d HP left") % killer_hp if killer_hp > 0 else ""
+	(v.get_node("Dealt/R") as Label).text = "%d  ·  %d %s%s" % [dealt, dealt_hits, tr("hit" if dealt_hits == 1 else "hits"), tail]
 	(v.get_node("Dealt/R") as Label).add_theme_color_override("font_color", HudLayout.ACCENT if dealt > 0 else ScoreboardView.MUTED)
 	visible = true
 	modulate.a = 1.0

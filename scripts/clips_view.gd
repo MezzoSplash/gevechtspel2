@@ -75,7 +75,7 @@ func _build() -> void:
 
 ## Rebuilds the list from disk. Called when the screen opens and after every change.
 func refresh() -> void:
-	_intro.text = "Saved killcams. Press %s during the final killcam, or right after it, to keep one." \
+	_intro.text = tr("Saved killcams. Press %s during the final killcam, or right after it, to keep one.") \
 		% Game.binding_text("save_clip")
 	var focus_path := ""
 	var fo := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
@@ -235,12 +235,12 @@ func _process(delta: float) -> void:
 				_jobs[path] = {"stage": "mp4", "pid": pid}
 				_status.text = "Converting to mp4…"
 				continue
-			_status.text = "Video saved (AVI): %s" % ProjectSettings.globalize_path(avi)
+			_status.text = tr("Video saved (AVI): %s") % ProjectSettings.globalize_path(avi)
 		else:
 			var mp4 := KillcamClips.mp4_path(path)
 			if FileAccess.file_exists(mp4):
 				DirAccess.remove_absolute(avi)
-				_status.text = "Video saved: %s" % ProjectSettings.globalize_path(mp4)
+				_status.text = tr("Video saved: %s") % ProjectSettings.globalize_path(mp4)
 			else:
-				_status.text = "Video saved (AVI): %s" % ProjectSettings.globalize_path(avi)
+				_status.text = tr("Video saved (AVI): %s") % ProjectSettings.globalize_path(avi)
 	refresh()

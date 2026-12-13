@@ -668,7 +668,7 @@ func _on_local_player_ready(player: Player) -> void:
 func _on_round_ended(_winner_peer_id: int, winner_name: String, _scores: Dictionary) -> void:
 	_match_state = MatchState.ROUND_END
 	_state_timer = 0.0
-	_match_status("Round ended! %s wins" % winner_name)
+	_match_status(tr("Round ended! %s wins") % winner_name)
 	# The menu's background match skips the replay (it would take the camera) and just loops.
 	if Game._is_match_authority() and not Game.final_kill.is_empty() and not _menu_match:
 		_match_state = MatchState.KILLCAM

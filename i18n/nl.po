@@ -1,0 +1,1348 @@
+# Gevechtspel: Nederlandse vertaling (#432). Engels is de bron (msgid), dit is de tekst die je ziet.
+# Trickwoorden, wapen-, klasse-, map- en streaknamen en toetsnamen blijven Engels (zie AGENTS.md).
+# Een tekst met %d / %s houdt dezelfde placeholders in dezelfde volgorde; check_i18n toetst dat.
+msgid ""
+msgstr ""
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "SINGLEPLAYER"
+msgstr "SINGLEPLAYER"
+
+msgid "MULTIPLAYER"
+msgstr "MULTIPLAYER"
+
+msgid "SETTINGS"
+msgstr "INSTELLINGEN"
+
+msgid "QUIT"
+msgstr "AFSLUITEN"
+
+msgid "CLASSES"
+msgstr "KLASSEN"
+
+msgid "KILLSTREAKS"
+msgstr "KILLSTREAKS"
+
+msgid "TRIALS"
+msgstr "TRIALS"
+
+msgid "TUTORIAL"
+msgstr "TUTORIAL"
+
+msgid "5V5 ARENA  ·  SURF  ·  WALLRUN  ·  DIVE"
+msgstr "5V5 ARENA  ·  SURF  ·  WALLRUN  ·  DIVE"
+
+msgid "↑↓  NAVIGATE      ENTER / A  SELECT      ESC / B  BACK"
+msgstr "↑↓  NAVIGEREN      ENTER / A  KIEZEN      ESC / B  TERUG"
+
+msgid "←↑↓→  NAVIGATE      ENTER / A  SELECT      ESC / B  BACK"
+msgstr "←↑↓→  NAVIGEREN      ENTER / A  KIEZEN      ESC / B  TERUG"
+
+msgid "‹  BACK"
+msgstr "‹  TERUG"
+
+msgid "Back"
+msgstr "Terug"
+
+msgid "NEW HERE?"
+msgstr "NIEUW HIER?"
+
+msgid "NOT NOW"
+msgstr "NIET NU"
+
+msgid "START"
+msgstr "START"
+
+msgid "The tutorial teaches slide, dive, wallrun, surf and grapple\nin a few minutes. The game plays differently after it."
+msgstr "De tutorial leert je slide, dive, wallrun, surf en grapple\nin een paar minuten. Daarna speelt het spel anders."
+
+msgid "DAILY TRIAL"
+msgstr "DAGELIJKSE TRIAL"
+
+msgid "STYLE TRIAL"
+msgstr "STYLE TRIAL"
+
+msgid "CAREER"
+msgstr "CARRIÈRE"
+
+msgid "OPEN"
+msgstr "OPEN"
+
+msgid "Best today %s"
+msgstr "Beste vandaag %s"
+
+msgid "No time today yet"
+msgstr "Nog geen tijd vandaag"
+
+msgid "%s · %d s, land combos on targets"
+msgstr "%s · %d s, land combo's op doelen"
+
+msgid "Best %s style"
+msgstr "Beste %s style"
+
+msgid "No score yet"
+msgstr "Nog geen score"
+
+msgid "%d kill%s  ·  %d / %d challenges"
+msgstr "%d kill%s  ·  %d / %d uitdagingen"
+
+msgid "Stats, challenges and %d saved clip%s"
+msgstr "Statistieken, uitdagingen en %d bewaarde clip%s"
+
+msgid "MAP"
+msgstr "MAP"
+
+msgid "MAPS"
+msgstr "MAPS"
+
+msgid "MODE"
+msgstr "MODUS"
+
+msgid "GOAL"
+msgstr "DOEL"
+
+msgid "TEAM"
+msgstr "TEAM"
+
+msgid "STYLE"
+msgstr "STYLE"
+
+msgid "KILLS"
+msgstr "KILLS"
+
+msgid "Play"
+msgstr "Spelen"
+
+msgid "Map"
+msgstr "Map"
+
+msgid "Mode"
+msgstr "Modus"
+
+msgid "Kills"
+msgstr "Kills"
+
+msgid "Style"
+msgstr "Style"
+
+msgid "Time"
+msgstr "Tijd"
+
+msgid "Bots"
+msgstr "Bots"
+
+msgid "Bots with you"
+msgstr "Bots met jou"
+
+msgid "Bots against you"
+msgstr "Bots tegen jou"
+
+msgid "Bot skill"
+msgstr "Botniveau"
+
+msgid "Easy"
+msgstr "Makkelijk"
+
+msgid "Medium"
+msgstr "Gemiddeld"
+
+msgid "Hard"
+msgstr "Moeilijk"
+
+msgid "easy"
+msgstr "makkelijk"
+
+msgid "medium"
+msgstr "gemiddeld"
+
+msgid "hard"
+msgstr "moeilijk"
+
+msgid "Bot aim, reaction and accuracy. Hard is how bots played up to v0.4.1."
+msgstr "Richten, reactie en trefzekerheid van de bots. Moeilijk is hoe bots speelden tot en met v0.4.1."
+
+msgid "This map has no flag bases yet (Quay has)."
+msgstr "Deze map heeft nog geen vlagbases (Quay wel)."
+
+msgid "This map has no bomb sites (Defuse maps: %s)."
+msgstr "Deze map heeft geen bomplekken (Defuse-maps: %s)."
+
+msgid "Style points win the round and they earn your streaks too."
+msgstr "Style-punten winnen de ronde en leveren ook je streaks op."
+
+msgid "×100 style/min"
+msgstr "×100 style/min"
+
+msgid "first to %d kills"
+msgstr "eerst bij %d kills"
+
+msgid "first to %d flag captures"
+msgstr "eerst bij %d veroverde vlaggen"
+
+msgid "first to %d rounds, no respawns, sides swap after %d"
+msgstr "eerst bij %d rondes, geen respawns, wissel van kant na %d"
+
+msgid "first through the %d-gun ladder (knife kill = victim down a gun)"
+msgstr "eerst door de ladder van %d wapens (mes-kill = slachtoffer een wapen terug)"
+
+msgid "first to %d style"
+msgstr "eerst bij %d style"
+
+msgid "%d %s bots"
+msgstr "%d bots (%s)"
+
+msgid "%d %s bots with you, %d against"
+msgstr "%d bots (%s) met jou, %d tegen"
+
+msgid " or %d min"
+msgstr " of %d min"
+
+msgid "Team Deathmatch - Blue vs Orange, first team to the kill limit."
+msgstr "Team Deathmatch - Blauw tegen Oranje, het eerste team bij de killlimiet."
+
+msgid "Free For All - everyone against everyone, first player to the kill limit."
+msgstr "Free For All - iedereen tegen iedereen, de eerste speler bij de killlimiet."
+
+msgid "Style Team Deathmatch - Blue vs Orange, the team with the most style points wins."
+msgstr "Style Team Deathmatch - Blauw tegen Oranje, het team met de meeste style-punten wint."
+
+msgid "Style Free For All - everyone against everyone, the most style points wins."
+msgstr "Style Free For All - iedereen tegen iedereen, de meeste style-punten wint."
+
+msgid "Gun Game - work through the gun ladder; a knife kill sends the victim back one gun."
+msgstr "Gun Game - werk je door de wapenladder; een mes-kill zet het slachtoffer een wapen terug."
+
+msgid "Capture the Flag - steal the other team's flag and carry it home (maps with flag bases)."
+msgstr "Capture the Flag - steel de vlag van het andere team en breng hem naar huis (maps met vlagbases)."
+
+msgid "Defuse - plant the bomb on site A or B, or stop the plant and defuse it; rounds without respawn (maps with bomb sites)."
+msgstr "Defuse - plant de bom op plek A of B, of houd dat tegen en ontmantel hem; rondes zonder respawn (maps met bomplekken)."
+
+msgid "Rust hall with a roof to fight on, ore bunkers with surfs down the walls, crane runways to grapple."
+msgstr "Roestige hal met een dak om op te vechten, ertsbunkers met surfs langs de wanden, kraanbanen om te grapplen."
+
+msgid "Two roofed blocks, a court, flank surfs, and skybridges at roof height."
+msgstr "Twee overdekte blokken, een plein, surfs op de flanken en loopbruggen op dakhoogte."
+
+msgid "Dry dock with surfs, harbour offices, a crane, and screened roofs."
+msgstr "Droogdok met surfs, havenkantoren, een kraan en afgeschermde daken."
+
+msgid "City rooftops from 4 to 15 m: a 10 m surf ridge, a wallrun alley, stairs and a tower stairwell."
+msgstr "Stadsdaken van 4 tot 15 m: een surfrug van 10 m, een wallrunsteeg, trappen en een torentrappenhuis."
+
+msgid "A canal street: surf the canal houses' roofs, wallrun the quays, grapple the drawbridge."
+msgstr "Een grachtstraat: surf over de daken van de grachtenpanden, wallrun langs de kades, grapple naar de ophaalbrug."
+
+msgid "Join game"
+msgstr "Meedoen"
+
+msgid "Host game"
+msgstr "Hosten"
+
+msgid "Host game on this PC"
+msgstr "Spel hosten op deze pc"
+
+msgid "Host a game here; others join with your address."
+msgstr "Host hier een spel; anderen doen mee met jouw adres."
+
+msgid "Join the official server, pick one from the list, or type an address."
+msgstr "Join de officiële server, kies er een uit de lijst of typ een adres."
+
+msgid "OFFICIAL SERVER"
+msgstr "OFFICIËLE SERVER"
+
+msgid "SERVER LIST"
+msgstr "SERVERLIJST"
+
+msgid "DIRECT CONNECT"
+msgstr "DIRECT VERBINDEN"
+
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+msgid "Ask every server for status, players and ping again"
+msgstr "Vraag elke server opnieuw om status, spelers en ping"
+
+msgid "Find LAN games"
+msgstr "LAN-spellen zoeken"
+
+msgid "No saved or LAN servers yet. Save one below."
+msgstr "Nog geen bewaarde of LAN-servers. Bewaar er hieronder een."
+
+msgid "Name to save this address"
+msgstr "Naam om dit adres te bewaren"
+
+msgid "Save to list"
+msgstr "In lijst bewaren"
+
+msgid "Remove from list"
+msgstr "Uit lijst verwijderen"
+
+msgid "Click a server, then Connect."
+msgstr "Klik op een server en dan op Verbinden."
+
+msgid "Recent servers"
+msgstr "Recente servers"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Port"
+msgstr "Poort"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Join"
+msgstr "Join"
+
+msgid "LAN"
+msgstr "LAN"
+
+msgid "Search"
+msgstr "Zoeken"
+
+msgid "%s\nClick to fill in, double-click to join"
+msgstr "%s\nKlik om in te vullen, dubbelklik om te joinen"
+
+msgid "Connect to %s"
+msgstr "Verbinden met %s"
+
+msgid "%s · Checking…"
+msgstr "%s · Controleren…"
+
+msgid "Checking…"
+msgstr "Controleren…"
+
+msgid "%s · Offline, no reply"
+msgstr "%s · Offline, geen antwoord"
+
+msgid "%s · Online · %d/%d players · %s %s · %d ms"
+msgstr "%s · Online · %d/%d spelers · %s %s · %d ms"
+
+msgid "%d bots"
+msgstr "%d bots"
+
+msgid "LOBBY"
+msgstr "LOBBY"
+
+msgid "PLAYERS"
+msgstr "SPELERS"
+
+msgid "BLUE"
+msgstr "BLAUW"
+
+msgid "ORANGE"
+msgstr "ORANJE"
+
+msgid "Join BLUE"
+msgstr "Naar BLAUW"
+
+msgid "Join ORANGE"
+msgstr "Naar ORANJE"
+
+msgid "Leave lobby"
+msgstr "Lobby verlaten"
+
+msgid "Start match"
+msgstr "Match starten"
+
+msgid "Everyone vs everyone. Host starts the match."
+msgstr "Iedereen tegen iedereen. De host start de match."
+
+msgid "Pick a team. Host starts the match."
+msgstr "Kies een team. De host start de match."
+
+msgid "%s  ·  %s  ·  first to %d %s"
+msgstr "%s  ·  %s  ·  eerst bij %d %s"
+
+msgid "  ·  %d min"
+msgstr "  ·  %d min"
+
+msgid "kills"
+msgstr "kills"
+
+msgid "style"
+msgstr "style"
+
+msgid "level"
+msgstr "level"
+
+msgid "captures"
+msgstr "veroveringen"
+
+msgid "rounds"
+msgstr "rondes"
+
+msgid "Opening router ports..."
+msgstr "Routerpoorten openen..."
+
+msgid "Could not host on port %d (err %d)"
+msgstr "Kon niet hosten op poort %d (fout %d)"
+
+msgid "Connect failed to start (err %d)"
+msgstr "Verbinden kon niet starten (fout %d)"
+
+msgid "Connecting to %s:%d …"
+msgstr "Verbinden met %s:%d …"
+
+msgid "Connection failed. Is the host running, and is the port free?"
+msgstr "Verbinden mislukt. Draait de host, en is de poort vrij?"
+
+msgid "Hosting on port %d — waiting in lobby."
+msgstr "Host op poort %d — wachten in de lobby."
+
+msgid "Connected — waiting for host to start."
+msgstr "Verbonden — wachten tot de host start."
+
+msgid " at %s:%d"
+msgstr " op %s:%d"
+
+msgid "Router opened UDP %d and %d%s. Friends can join without forwarding."
+msgstr "Router heeft UDP %d en %d geopend%s. Vrienden kunnen joinen zonder port forwarding."
+
+msgid "Router opened only part of the ports. Forward UDP %d and %d yourself."
+msgstr "Router heeft maar een deel van de poorten geopend. Forward UDP %d en %d zelf."
+
+msgid "This router does not allow UPnP. Forward UDP %d and %d, or play on the LAN."
+msgstr "Deze router staat geen UPnP toe. Forward UDP %d en %d, of speel op het LAN."
+
+msgid "GAME"
+msgstr "SPEL"
+
+msgid "GRAPHICS"
+msgstr "GRAPHICS"
+
+msgid "CONTROLS"
+msgstr "BESTURING"
+
+msgid "AUDIO"
+msgstr "AUDIO"
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "ACCESS"
+msgstr "TOEGANG"
+
+msgid "NAME"
+msgstr "NAAM"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Player"
+msgstr "Speler"
+
+msgid "Language"
+msgstr "Taal"
+
+msgid "System"
+msgstr "Systeem"
+
+msgid "VIEW"
+msgstr "BEELD"
+
+msgid "Weapon sway"
+msgstr "Wapenzwaai"
+
+msgid "Off"
+msgstr "Uit"
+
+msgid "Reduced"
+msgstr "Minder"
+
+msgid "Full"
+msgstr "Volledig"
+
+msgid "ABOUT"
+msgstr "OVER"
+
+msgid "Notices"
+msgstr "Vermeldingen"
+
+msgid "Licenses and credits"
+msgstr "Licenties en credits"
+
+msgid "What ships with the game and who made it: Godot and its third-party notices, the audio packs, and every contributor."
+msgstr "Wat met het spel meekomt en wie het maakte: Godot en de vermeldingen van derden, de audiopakketten en iedereen die meehielp."
+
+msgid "DISPLAY"
+msgstr "SCHERM"
+
+msgid "Window"
+msgstr "Venster"
+
+msgid "Windowed"
+msgstr "Venster"
+
+msgid "Borderless"
+msgstr "Randloos"
+
+msgid "Fullscreen"
+msgstr "Volledig scherm"
+
+msgid "Resolution"
+msgstr "Resolutie"
+
+msgid "VSync"
+msgstr "VSync"
+
+msgid "Max FPS"
+msgstr "Max FPS"
+
+msgid "Unlimited"
+msgstr "Onbeperkt"
+
+msgid "FOV"
+msgstr "FOV"
+
+msgid "QUALITY"
+msgstr "KWALITEIT"
+
+msgid "Render scale"
+msgstr "Renderschaal"
+
+msgid "Antialiasing"
+msgstr "Anti-aliasing"
+
+msgid "Graphics"
+msgstr "Graphics"
+
+msgid "Low"
+msgstr "Laag"
+
+msgid "High"
+msgstr "Hoog"
+
+msgid "Shadows"
+msgstr "Schaduwen"
+
+msgid "Auto (Graphics)"
+msgstr "Auto (Graphics)"
+
+msgid "Renderer (next start)"
+msgstr "Renderer (volgende start)"
+
+msgid "Auto (build default)"
+msgstr "Auto (standaard van de build)"
+
+msgid "Applies the next time the game starts: Godot cannot switch renderer while running. Mobile and Compatibility are lighter; on a weak GPU they can be a lot faster."
+msgstr "Gaat in bij de volgende start: Godot kan niet van renderer wisselen terwijl het draait. Mobile en Compatibility zijn lichter; op een zwakke GPU kunnen ze een stuk sneller zijn."
+
+msgid "VSync follows the monitor. Max FPS is an extra cap; Unlimited means no cap. Borderless uses the monitor's resolution. Render scale changes the 3D image only. Graphics Low drops SSAO, glow, fog and wall detail for the most FPS. Shadows Auto follows Graphics."
+msgstr "VSync volgt de monitor. Max FPS is een extra grens; Onbeperkt betekent geen grens. Randloos gebruikt de resolutie van de monitor. Renderschaal verandert alleen het 3D-beeld. Graphics Laag laat SSAO, glow, mist en muurdetail weg voor de meeste FPS. Schaduwen Auto volgt Graphics."
+
+msgid "MOUSE"
+msgstr "MUIS"
+
+msgid "Mouse"
+msgstr "Muis"
+
+msgid "Aim / scope"
+msgstr "Richten / scope"
+
+msgid "Invert Y"
+msgstr "Y omkeren"
+
+msgid "Mouse: 1.00 = default. Aim / scope multiplies it while aiming (default 0.45)."
+msgstr "Muis: 1.00 = standaard. Richten / scope vermenigvuldigt die tijdens het richten (standaard 0.45)."
+
+msgid "CONTROLLER"
+msgstr "CONTROLLER"
+
+msgid "Stick look"
+msgstr "Kijken met stick"
+
+msgid "Right stick: 1.00 = default, with a deadzone and a curve for fine aim. Aim / scope and Invert Y apply too. L3 sprints until you let go of the stick; Back shows the scoreboard; Start pauses."
+msgstr "Rechterstick: 1.00 = standaard, met een deadzone en een curve voor fijn richten. Richten / scope en Y omkeren gelden ook. L3 sprint tot je de stick loslaat; Back toont het scorebord; Start pauzeert."
+
+msgid "KEYS"
+msgstr "TOETSEN"
+
+msgid "Reset keys to default"
+msgstr "Toetsen terugzetten"
+
+msgid "Keys reset to default."
+msgstr "Toetsen teruggezet naar standaard."
+
+msgid "Click a key, then press the new key, mouse button or pad button. Esc or Start cancels. A key or button already in use swaps places."
+msgstr "Klik op een toets en druk dan op de nieuwe toets, muisknop of padknop. Esc of Start annuleert. Een toets of knop die al in gebruik is, wisselt van plek."
+
+msgid "Press a key or pad button…"
+msgstr "Druk op een toets of padknop…"
+
+msgid "Swapped with %s."
+msgstr "Gewisseld met %s."
+
+msgid "Saved."
+msgstr "Bewaard."
+
+msgid "Forward"
+msgstr "Vooruit"
+
+msgid "Backward"
+msgstr "Achteruit"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Jump"
+msgstr "Springen"
+
+msgid "Sprint"
+msgstr "Sprinten"
+
+msgid "Crouch / slide"
+msgstr "Bukken / sliden"
+
+msgid "Grapple"
+msgstr "Grapple"
+
+msgid "Fire"
+msgstr "Schieten"
+
+msgid "Aim"
+msgstr "Richten"
+
+msgid "Reload"
+msgstr "Herladen"
+
+msgid "Switch weapon"
+msgstr "Wapen wisselen"
+
+msgid "Weapon 1"
+msgstr "Wapen 1"
+
+msgid "Weapon 2"
+msgstr "Wapen 2"
+
+msgid "Weapon 3"
+msgstr "Wapen 3"
+
+msgid "Weapon 4"
+msgstr "Wapen 4"
+
+msgid "Melee"
+msgstr "Melee"
+
+msgid "Grenade"
+msgstr "Granaat"
+
+msgid "Throwing knife"
+msgstr "Werpmes"
+
+msgid "Plant / defuse"
+msgstr "Planten / ontmantelen"
+
+msgid "Use streak"
+msgstr "Streak gebruiken"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Trials: restart"
+msgstr "Trials: opnieuw"
+
+msgid "Trials: next line"
+msgstr "Trials: volgende lijn"
+
+msgid "Save killcam clip"
+msgstr "Killcam-clip bewaren"
+
+msgid "VOLUME"
+msgstr "VOLUME"
+
+msgid "Master"
+msgstr "Totaal"
+
+msgid "Effects"
+msgstr "Effecten"
+
+msgid "Enemies"
+msgstr "Vijanden"
+
+msgid "Music"
+msgstr "Muziek"
+
+msgid "UI"
+msgstr "UI"
+
+msgid "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam."
+msgstr "Effecten: wapens, stappen, explosies. Vijanden: schoten, stappen en herladen van vijanden bovenop Effecten (100% = even hard als die van jou). Muziek: rondestart. UI: hitmarkers, omroeper, killcam."
+
+msgid "CROSSHAIR"
+msgstr "VIZIER"
+
+msgid "Colour"
+msgstr "Kleur"
+
+msgid "Size"
+msgstr "Grootte"
+
+msgid "White"
+msgstr "Wit"
+
+msgid "Green"
+msgstr "Groen"
+
+msgid "Yellow"
+msgstr "Geel"
+
+msgid "Cyan"
+msgstr "Cyaan"
+
+msgid "Magenta"
+msgstr "Magenta"
+
+msgid "Red"
+msgstr "Rood"
+
+msgid "Cross + dot"
+msgstr "Kruis + punt"
+
+msgid "Cross"
+msgstr "Kruis"
+
+msgid "Dot"
+msgstr "Punt"
+
+msgid "Circle"
+msgstr "Cirkel"
+
+msgid "SHOW"
+msgstr "TONEN"
+
+msgid "Minimap"
+msgstr "Minimap"
+
+msgid "Kill feed"
+msgstr "Killfeed"
+
+msgid "Perf overlay"
+msgstr "Prestatie-overlay"
+
+msgid "FPS + frame time"
+msgstr "FPS + frametijd"
+
+msgid "FPS, frame time, and for the full one: CPU time, physics, draw calls, renderer and GPU."
+msgstr "FPS, frametijd en bij volledig ook: CPU-tijd, physics, draw calls, renderer en GPU."
+
+msgid "Network stats"
+msgstr "Netwerkstatistieken"
+
+msgid "RTT, packet loss and jitter under the perf overlay. Needs a network match: in singleplayer it reads offline."
+msgstr "RTT, pakketverlies en jitter onder de prestatie-overlay. Werkt alleen in een netwerkmatch: in singleplayer staat er offline."
+
+msgid "ACCESSIBILITY"
+msgstr "TOEGANKELIJKHEID"
+
+msgid "Colourblind"
+msgstr "Kleurenblind"
+
+msgid "Red/green (blue vs yellow)"
+msgstr "Rood/groen (blauw tegen geel)"
+
+msgid "Blue/yellow (teal vs red)"
+msgstr "Blauw/geel (groenblauw tegen rood)"
+
+msgid "Less shake"
+msgstr "Minder schudden"
+
+msgid "Speed effects"
+msgstr "Snelheidseffecten"
+
+msgid "Colourblind changes the team colours on bodies, name tags, scoreboard, feed and minimap. Less shake cuts hit, blast and melee camera shake and the FOV punch to a quarter; gun recoil stays. Speed effects widen the view, draw speed lines, dip the camera on a hard landing and add wind while you move fast; off keeps the old sprint FOV only."
+msgstr "Kleurenblind verandert de teamkleuren op lichamen, naamlabels, scorebord, feed en minimap. Minder schudden brengt het cameraschudden van treffers, explosies en melee en de FOV-stoot terug tot een kwart; de terugslag van wapens blijft. Snelheidseffecten maken het beeld breder, tekenen snelheidslijnen, laten de camera zakken bij een harde landing en voegen wind toe als je hard gaat; uit houdt alleen de oude sprint-FOV."
+
+msgid "Saved on this PC. Applies immediately, and again the next time you start the game."
+msgstr "Bewaard op deze pc. Gaat meteen in, en weer bij de volgende start van het spel."
+
+msgid "What you spawn with. Pick one when a match starts; change it from the Esc menu."
+msgstr "Waarmee je spawnt. Kies er een als een match begint; wissel via het Esc-menu."
+
+msgid "New class"
+msgstr "Nieuwe klasse"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "Class name"
+msgstr "Naam van de klasse"
+
+msgid "Primary"
+msgstr "Primair"
+
+msgid "Secondary"
+msgstr "Secundair"
+
+msgid "Up to %d classes"
+msgstr "Tot %d klassen"
+
+msgid "GRENADE SLOT  ·  %d throwables, any mix"
+msgstr "GRANAATVAK  ·  %d werpitems, elke mix"
+
+msgid "Max %d classes · G throws a frag, F a knife (one hit kills)"
+msgstr "Max %d klassen · G gooit een frag, F een mes (één treffer is een kill)"
+
+msgid "Frag grenades  [G]"
+msgstr "Fraggranaten  [G]"
+
+msgid "Throwing knives  [F]"
+msgstr "Werpmessen  [F]"
+
+msgid "%s: 100 in the back, 50 in front · %.1f m · sprint lunge %.1f m · moves %d%% faster"
+msgstr "%s: 100 in de rug, 50 van voren · %.1f m · sprint-uitval %.1f m · beweegt %d%% sneller"
+
+msgid " · moves 8% faster · iron sights (RMB)"
+msgstr " · beweegt 8% sneller · vizierkorrel (RMB)"
+
+msgid " · 2 body / 1 head"
+msgstr " · 2 lichaam / 1 hoofd"
+
+msgid " · moves 14% slower · slow iron sights (RMB)"
+msgstr " · beweegt 14% langzamer · trage vizierkorrel (RMB)"
+
+msgid " · one slug, 2 body / 1 head up close"
+msgstr " · één slug, 2 lichaam / 1 hoofd van dichtbij"
+
+msgid " · scope (RMB)"
+msgstr " · scope (RMB)"
+
+msgid "%s: %s dmg · %d rpm · %d rounds · %.1fs reload%s"
+msgstr "%s: %s schade · %d rpm · %d kogels · %.1fs herladen%s"
+
+msgid "Pick up to three. Kills in one life count; dying resets the counter."
+msgstr "Kies er maximaal drie. Kills in één leven tellen; doodgaan zet de teller terug."
+
+msgid "SELECTED KILLSTREAKS"
+msgstr "GEKOZEN KILLSTREAKS"
+
+msgid "%d at most: remove one first."
+msgstr "Maximaal %d: haal er eerst een weg."
+
+msgid "Pick at least one streak: the default is back."
+msgstr "Kies minstens één streak: de standaard is terug."
+
+msgid "%s replaces %s (both %d kills). Saved."
+msgstr "%s vervangt %s (allebei %d kills). Bewaard."
+
+msgid "Saved: "
+msgstr "Bewaard: "
+
+msgid "%d KILLS"
+msgstr "%d KILLS"
+
+msgid "25 s radar: your team sees the enemy on the minimap."
+msgstr "25 s radar: je team ziet de vijand op de minimap."
+
+msgid "Drive a remote car and blow it up next to the enemy."
+msgstr "Bestuur een radiografische auto en laat hem naast de vijand ontploffen."
+
+msgid "Your hands leave the body and fight on their own."
+msgstr "Je handen verlaten je lichaam en vechten op eigen houtje."
+
+msgid "10 s: faster, endless wallruns, dives on tap, a lunge on every gun."
+msgstr "10 s: sneller, eindeloze wallruns, dives op commando, een uitval met elk wapen."
+
+msgid "STATS"
+msgstr "STATISTIEKEN"
+
+msgid "CHALLENGES"
+msgstr "UITDAGINGEN"
+
+msgid "CLIPS"
+msgstr "CLIPS"
+
+msgid "WEAPONS"
+msgstr "WAPENS"
+
+msgid "TRICKS"
+msgstr "TRICKS"
+
+msgid "Deaths"
+msgstr "Doden"
+
+msgid "K/D"
+msgstr "K/D"
+
+msgid "Style earned"
+msgstr "Style verdiend"
+
+msgid "Best combo"
+msgstr "Beste combo"
+
+msgid "Best trick kill"
+msgstr "Beste trick-kill"
+
+msgid "Nothing yet"
+msgstr "Nog niets"
+
+msgid "DONE"
+msgstr "GEHAALD"
+
+msgid "%d  ·  %d vs players  ·  %d vs bots"
+msgstr "%d  ·  %d tegen spelers  ·  %d tegen bots"
+
+msgid "  (%d vs players)"
+msgstr "  (%d tegen spelers)"
+
+msgid "10 SURF KILLs"
+msgstr "10 SURF KILLs"
+
+msgid "25 LONGSHOTs with the sniper"
+msgstr "25 LONGSHOTs met de sniper"
+
+msgid "Land a combo of 2 000 style"
+msgstr "Land een combo van 2 000 style"
+
+msgid "10 NOSCOPEs"
+msgstr "10 NOSCOPEs"
+
+msgid "10 AIRSHOTs"
+msgstr "10 AIRSHOTs"
+
+msgid "10 WALLRUN KILLs"
+msgstr "10 WALLRUN KILLs"
+
+msgid "5 DIVE KILLs"
+msgstr "5 DIVE KILLs"
+
+msgid "5 GRAPPLE KILLs"
+msgstr "5 GRAPPLE KILLs"
+
+msgid "3 360 NOSCOPEs"
+msgstr "3 360 NOSCOPEs"
+
+msgid "50 kills with the shotgun"
+msgstr "50 kills met de shotgun"
+
+msgid "100 kills"
+msgstr "100 kills"
+
+msgid "Earn 25 000 style"
+msgstr "Verdien 25 000 style"
+
+msgid "Saved killcams. Press %s during the final killcam, or right after it, to keep one."
+msgstr "Bewaarde killcams. Druk op %s tijdens de final killcam, of direct erna, om er een te bewaren."
+
+msgid "No clips yet."
+msgstr "Nog geen clips."
+
+msgid "PLAY"
+msgstr "AFSPELEN"
+
+msgid "VIDEO"
+msgstr "VIDEO"
+
+msgid "DELETE"
+msgstr "VERWIJDEREN"
+
+msgid "SURE?"
+msgstr "ZEKER?"
+
+msgid "RENDERING…"
+msgstr "RENDEREN…"
+
+msgid "SHOW VIDEO"
+msgstr "TOON VIDEO"
+
+msgid "Clip deleted."
+msgstr "Clip verwijderd."
+
+msgid "Could not start the video export."
+msgstr "Kon de video-export niet starten."
+
+msgid "Rendering the video in a second window. It closes by itself when it is done."
+msgstr "De video wordt in een tweede venster gerenderd. Dat sluit vanzelf als het klaar is."
+
+msgid "The video export failed."
+msgstr "De video-export is mislukt."
+
+msgid "Converting to mp4…"
+msgstr "Omzetten naar mp4…"
+
+msgid "Video saved (AVI): %s"
+msgstr "Video bewaard (AVI): %s"
+
+msgid "Video saved: %s"
+msgstr "Video bewaard: %s"
+
+msgid "CHOOSE CLASS"
+msgstr "KIES KLASSE"
+
+msgid "CHANGE CLASS"
+msgstr "KLASSE WISSELEN"
+
+msgid "1–%d  or  click  to pick"
+msgstr "1–%d  of  klik  om te kiezen"
+
+msgid "   ·   esc  back"
+msgstr "   ·   esc  terug"
+
+msgid "AUTO-PICK IN %d S  ·  %s"
+msgstr "AUTOMATISCH OVER %d S  ·  %s"
+
+msgid "APPLIES AT YOUR NEXT SPAWN"
+msgstr "GAAT IN BIJ JE VOLGENDE SPAWN"
+
+msgid "NEXT SPAWN  ·  "
+msgstr "VOLGENDE SPAWN  ·  "
+
+msgid "PAUSED"
+msgstr "GEPAUZEERD"
+
+msgid "RESUME"
+msgstr "VERDER"
+
+msgid "LEAVE TO MENU"
+msgstr "NAAR HET MENU"
+
+msgid "YOU"
+msgstr "JIJ"
+
+msgid "LEADER"
+msgstr "LEIDER"
+
+msgid "↑ ↓  CHOOSE   ·   ENTER  CONFIRM   ·   ESC  RESUME"
+msgstr "↑ ↓  KIEZEN   ·   ENTER  BEVESTIGEN   ·   ESC  VERDER"
+
+msgid "RESPAWNING"
+msgstr "RESPAWNEN"
+
+msgid "RELOAD"
+msgstr "HERLADEN"
+
+msgid "Round started!"
+msgstr "Ronde gestart!"
+
+msgid "Get ready"
+msgstr "Maak je klaar"
+
+msgid "Intermission..."
+msgstr "Pauze..."
+
+msgid "Round ended! %s wins"
+msgstr "Ronde voorbij! %s wint"
+
+msgid "INTERMISSION"
+msgstr "PAUZE"
+
+msgid "INTERMISSION - NEXT ROUND SOON"
+msgstr "PAUZE - VOLGENDE RONDE KOMT ERAAN"
+
+msgid "Class changes at next spawn"
+msgstr "Klasse wisselt bij de volgende spawn"
+
+msgid "Message (Enter send, Esc cancel)"
+msgstr "Bericht (Enter verstuurt, Esc annuleert)"
+
+msgid "%s joined"
+msgstr "%s doet mee"
+
+msgid "%s joined  (%s)"
+msgstr "%s doet mee  (%s)"
+
+msgid "%s left"
+msgstr "%s is weg"
+
+msgid "by"
+msgstr "door"
+
+msgid "Friendly radar online"
+msgstr "Eigen radar online"
+
+msgid "Enemy radar online"
+msgstr "Vijandelijke radar online"
+
+msgid "ENEMY UAV"
+msgstr "VIJANDELIJKE UAV"
+
+msgid "ENEMY "
+msgstr "VIJANDELIJKE "
+
+msgid "Friendly RC-XD deployed"
+msgstr "Eigen RC-XD ingezet"
+
+msgid "Enemy RC-XD inbound"
+msgstr "Vijandelijke RC-XD onderweg"
+
+msgid "Radar on standby"
+msgstr "Radar stand-by"
+
+msgid "RC-XD ready for deployment"
+msgstr "RC-XD klaar voor inzet"
+
+msgid "READY · ENTER"
+msgstr "KLAAR · ENTER"
+
+msgid "LMB DETONATE    %d HP    %ds"
+msgstr "LMB OPBLAZEN    %d HP    %ds"
+
+msgid "No players"
+msgstr "Geen spelers"
+
+msgid "PLAYERS  ·  %d"
+msgstr "SPELERS  ·  %d"
+
+msgid "first to %d %s"
+msgstr "eerst bij %d %s"
+
+msgid "%d %s wins"
+msgstr "%d %s wint"
+
+msgid "FREE FOR ALL"
+msgstr "FREE FOR ALL"
+
+msgid "  ·  leader %d"
+msgstr "  ·  leider %d"
+
+msgid "  ·  leading"
+msgstr "  ·  aan kop"
+
+msgid "KILLED BY %s"
+msgstr "GEDOOD DOOR %s"
+
+msgid "with %s"
+msgstr "met %s"
+
+msgid "Their damage to you"
+msgstr "Hun schade aan jou"
+
+msgid "Your damage to them"
+msgstr "Jouw schade aan hen"
+
+msgid "hit"
+msgstr "treffer"
+
+msgid "hits"
+msgstr "treffers"
+
+msgid "  ·  %d HP left"
+msgstr "  ·  %d HP over"
+
+msgid "WINNER"
+msgstr "WINNAAR"
+
+msgid "YOUR TEAM WINS"
+msgstr "JOUW TEAM WINT"
+
+msgid "WINNING TEAM"
+msgstr "WINNEND TEAM"
+
+msgid "YOU WIN"
+msgstr "JIJ WINT"
+
+msgid "ROUND OVER"
+msgstr "RONDE VOORBIJ"
+
+msgid "NO WINNER"
+msgstr "GEEN WINNAAR"
+
+msgid "TOP SPEED %.1f m/s"
+msgstr "TOPSNELHEID %.1f m/s"
+
+msgid "LONGEST COMBO %d MOVES"
+msgstr "LANGSTE COMBO %d MOVES"
+
+msgid "BEST TRICK +%d"
+msgstr "BESTE TRICK +%d"
+
+msgid "YOUR ROUND  ·  "
+msgstr "JOUW RONDE  ·  "
+
+msgid "BLUE %d - %d ORANGE  ·  first to %d"
+msgstr "BLAUW %d - %d ORANJE  ·  eerst bij %d"
+
+msgid "YOU HAVE THE FLAG: RUN HOME"
+msgstr "JIJ HEBT DE VLAG: REN NAAR HUIS"
+
+msgid "%s SCORES"
+msgstr "%s SCOORT"
+
+msgid "%s FLAG TAKEN"
+msgstr "VLAG VAN %s GEPAKT"
+
+msgid "%s FLAG DROPPED"
+msgstr "VLAG VAN %s GEVALLEN"
+
+msgid "%s FLAG RETURNED"
+msgstr "VLAG VAN %s TERUG"
+
+msgid "BOMB DROPPED"
+msgstr "BOM GEVALLEN"
+
+msgid "BOMB ON %s"
+msgstr "BOM OP %s"
+
+msgid "team eliminated"
+msgstr "team uitgeschakeld"
+
+msgid "bomb exploded"
+msgstr "bom ontploft"
+
+msgid "bomb defused"
+msgstr "bom ontmanteld"
+
+msgid "time ran out"
+msgstr "tijd op"
+
+msgid "BOMB PLANTED"
+msgstr "BOM GEPLANT"
+
+msgid "BOMB DEFUSED"
+msgstr "BOM ONTMANTELD"
+
+msgid "YOU HAVE THE BOMB"
+msgstr "JIJ HEBT DE BOM"
+
+msgid "ROUND WON"
+msgstr "RONDE GEWONNEN"
+
+msgid "ROUND LOST"
+msgstr "RONDE VERLOREN"
+
+msgid "SIDES SWAPPED"
+msgstr "KANTEN GEWISSELD"
+
+msgid "attack"
+msgstr "aanval"
+
+msgid "defend"
+msgstr "verdediging"
+
+msgid "PLANTING"
+msgstr "PLANTEN"
+
+msgid "DEFUSING"
+msgstr "ONTMANTELEN"
+
+msgid "ELIMINATED"
+msgstr "UITGESCHAKELD"
+
+msgid "%s  BACK"
+msgstr "%s  TERUG"
+
+msgid "%s  SAVE CLIP"
+msgstr "%s  CLIP BEWAREN"
+
+msgid "CLIP SAVED"
+msgstr "CLIP BEWAARD"
+
+msgid "BEST COMBO  ·  %d STYLE"
+msgstr "BESTE COMBO  ·  %d STYLE"
+
+msgid "%s restart  ·  %s next line  ·  Esc menu"
+msgstr "%s opnieuw  ·  %s volgende lijn  ·  Esc menu"
+
+msgid "%s restart  ·  Esc menu"
+msgstr "%s opnieuw  ·  Esc menu"
+
+msgid "NEW RECORD  "
+msgstr "NIEUW RECORD  "
+
+msgid "BEST TODAY  "
+msgstr "BESTE VANDAAG  "
+
+msgid "FINISHED  "
+msgstr "FINISH  "
+
+msgid "Best %s"
+msgstr "Beste %s"
+
+msgid "No time yet"
+msgstr "Nog geen tijd"
+
+msgid "Today %s"
+msgstr "Vandaag %s"
+
+msgid "No time today"
+msgstr "Geen tijd vandaag"
+
+msgid "Checkpoint %s%s%s"
+msgstr "Checkpoint %s%s%s"
+
+msgid "TIME  "
+msgstr "TIJD  "
+
+msgid "Build a combo, land it on a target"
+msgstr "Bouw een combo, land hem op een doel"
+
+msgid "%s style"
+msgstr "%s style"
+
+msgid "STEP %d / %d"
+msgstr "STAP %d / %d"
+
+msgid "Every technique done. Jump off the edge to free roam."
+msgstr "Alle technieken gedaan. Spring van de rand om vrij rond te lopen."
+
+msgid "FREE ROAM"
+msgstr "VRIJ RONDLOPEN"
+
+msgid "Try anything  ·  %s back to the lesson"
+msgstr "Probeer alles  ·  %s terug naar de les"
+
+msgid "%s  restart   ·   %s  next line   ·   Esc  menu"
+msgstr "%s  opnieuw   ·   %s  volgende lijn   ·   Esc  menu"
+
+msgid "FINISHED"
+msgstr "FINISH"
+
+msgid "to the first ring"
+msgstr "naar de eerste ring"
+
+msgid "hold it on the straight"
+msgstr "houd vast op het rechte stuk"
+
+msgid "under the bar"
+msgstr "onder de balk door"
+
+msgid "off the ledge, land rolling"
+msgstr "van de rand af, rollend landen"
+
+msgid "at the wall, hold it"
+msgstr "tegen de muur, vasthouden"
+
+msgid "off the wall, cross"
+msgstr "van de muur af, oversteken"
+
+msgid "hold it on the left ramp"
+msgstr "vasthouden op de linker helling"
+
+msgid "hold it on the right ramp"
+msgstr "vasthouden op de rechter helling"
+
+msgid "aim at the block, pull"
+msgstr "richt op het blok, trek"
+
+msgid "walk over it to pick it up"
+msgstr "loop eroverheen om hem op te pakken"
+
+msgid "hold it in the amber ring"
+msgstr "vasthouden in de oranje ring"
+
+msgid "hold it at the bomb"
+msgstr "vasthouden bij de bom"
+
+msgid "everything at once"
+msgstr "alles tegelijk"
+
+msgid "SURF LEFT"
+msgstr "SURF LINKS"
+
+msgid "SURF RIGHT"
+msgstr "SURF RECHTS"
+
+msgid "BOMB"
+msgstr "BOM"
+
+msgid "PLANT"
+msgstr "PLANTEN"

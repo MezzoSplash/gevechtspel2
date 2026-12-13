@@ -20,6 +20,7 @@ var _scale_val: Label
 var _msaa: OptionButton
 var _quality: OptionButton
 var _sway: OptionButton
+var _lang: OptionButton # #432
 var _sens: Array = [] # [HSlider, SpinBox]
 var _pad_sens: Array = [] # #430: right-stick look
 var _ads: Array = []
@@ -118,6 +119,7 @@ func refresh() -> void:
 	_select_quiet(_msaa, clampi(Game.msaa, 0, 3))
 	_select_quiet(_quality, clampi(Game.gfx_quality, 0, 2))
 	_select_quiet(_sway, clampi(Game.view_sway, 0, 2))
+	_select_quiet(_lang, Game.language)
 	_set_pair(_sens, Game.mouse_sens)
 	_set_pair(_ads, Game.ads_sens)
 	_set_pair(_pad_sens, Game.pad_sens)
@@ -182,6 +184,8 @@ func _build() -> void:
 	_name_edit.text_changed.connect(_on_name)
 	_name_edit.focus_exited.connect(_commit_name)
 	_name_edit.text_submitted.connect(func(_t: String) -> void: _commit_name())
+	_lang = _options(_row(body, "Language"), Language.NAMES) # #432
+	_lang.item_selected.connect(func(i: int) -> void: if not _filling: Game.set_language(i))
 	_section(body, "VIEW")
 	_sway = _options(_row(body, "Weapon sway"), ["Off", "Reduced", "Full"])
 	_sway.item_selected.connect(_on_sway)
@@ -423,7 +427,7 @@ func _input(event: InputEvent) -> void:
 	var action := _waiting_action
 	_waiting_action = ""
 	var swapped := PadInput.rebind(Game, action, event) if PadInput.is_pad(event) else Game.rebind(action, event)
-	_bind_note.text = ("Swapped with %s." % swapped) if swapped != "" else "Saved."
+	_bind_note.text = (tr("Swapped with %s.") % tr(swapped)) if swapped != "" else tr("Saved.")
 	_refresh_bindings()
 
 

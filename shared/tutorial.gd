@@ -16,8 +16,8 @@ const SEP := "  ·  "
 ## De prompt voor een stap, met de echte bindingen uit de instellingen van deze speler: herbinden
 ## verandert de tekst mee. Zonder acties blijft alleen de titel en de uitleg over.
 static func prompt(g: Node, step: Dictionary) -> String:
-	var title := String(step.get("title", ""))
-	var tip := String(step.get("tip", ""))
+	var title := Language.t(String(step.get("title", ""))) # #432
+	var tip := Language.t(String(step.get("tip", "")))
 	var keys: PackedStringArray = []
 	for a in step.get("actions", []):
 		var t := ""

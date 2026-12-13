@@ -378,7 +378,7 @@ func show_radar_event(by_name: String, team: int, friendly: bool) -> void:
 		show_popup("UAV", _POPUP_FRIENDLY, by_name, team)
 	else:
 		_play_radar_voice("enemy")
-		show_popup("ENEMY UAV", _POPUP_HOSTILE, by_name, team)
+		show_popup(tr("ENEMY UAV"), _POPUP_HOSTILE, by_name, team)
 
 
 ## RC-XD switched on. Own team (and you) get the plain title and "Friendly RC-XD deployed"; the other
@@ -389,7 +389,7 @@ func show_rc_event(by_name: String, team: int, friendly: bool) -> void:
 		show_popup(Game.RCXD_DISPLAY_NAME.to_upper(), _POPUP_FRIENDLY, by_name, team)
 	else:
 		_play_radar_voice("rcxd_enemy")
-		show_popup("ENEMY " + Game.RCXD_DISPLAY_NAME.to_upper(), _POPUP_HOSTILE, by_name, team)
+		show_popup(tr("ENEMY ") + Game.RCXD_DISPLAY_NAME.to_upper(), _POPUP_HOSTILE, by_name, team)
 
 
 ## While the local camera is in the car. `on` false hides the line.
@@ -482,7 +482,7 @@ func show_popup(title: String, title_col: Color, by_name: String, team: int) -> 
 		return
 	# The layer renders; the colours and the escaped name are this side's job (team/FFA knowledge).
 	var col: Color = _name_color(by_name, team)
-	var by := "[center][color=#d8dade]by[/color] [color=#%s]%s[/color][/center]" % [
+	var by := "[center][color=#d8dade]%s[/color] [color=#%s]%s[/color][/center]" % [tr("by"),
 		col.to_html(false), _bb_escape(by_name)
 	]
 	if by_name.strip_edges() == "":

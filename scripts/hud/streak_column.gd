@@ -177,7 +177,7 @@ func set_rc_drive(on: bool, hp: float, life: float) -> void:
 		rc_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 		rc_hint.add_theme_constant_override("outline_size", 6)
 		host.add_child(rc_hint)
-	rc_hint.text = "LMB DETONATE    %d HP    %ds" % [ceili(maxf(hp, 0.0)), ceili(maxf(life, 0.0))]
+	rc_hint.text = tr("LMB DETONATE    %d HP    %ds") % [ceili(maxf(hp, 0.0)), ceili(maxf(life, 0.0))]
 	rc_hint.visible = true
 	refresh()
 
@@ -240,7 +240,7 @@ func _refresh_extras() -> void:
 		elif style_mode:
 			c.text = "%d / %d" % [n, s_cost] if s_cost > 0 else "—"
 		else:
-			c.text = "%d KILLS" % cost if cost > 0 else "—"
+			c.text = tr("%d KILLS") % cost if cost > 0 else "—"
 		var on_shell := is_ready and i == sel # refresh paints that slot pale
 		c.add_theme_color_override("font_color", HudLayout.SLOT_TEXT_ON if on_shell else (HudLayout.ACCENT if is_ready else Color(0.62, 0.66, 0.72, 0.85)))
 
