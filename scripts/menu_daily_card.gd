@@ -5,8 +5,9 @@ extends RefCounted
 ## die er nog (eerste start), dan hangt deze eronder. Een kind van het menu met de naam "DailyCard".
 ## #325: daaronder de STYLE TRIAL (30 s style op de gekozen map) met het record van die map en een eigen
 ## START ("StyleStart").
-## #427: als derde regel CLIPS: hoeveel killcams er bewaard zijn en OPEN ("ClipsOpen") naar het Clips-scherm.
-## Niet in de Loadout-rij: een vijfde knop past daar niet binnen de kolom (16 px-letters, #485).
+## #427/#428: als derde regel CAREER: kills en gehaalde uitdagingen, en OPEN ("CareerOpen") naar het
+## Career-scherm (stats, uitdagingen, en daaronder de bewaarde clips). Niet in de Loadout-rij: een vijfde
+## knop past daar niet binnen de kolom (16 px-letters, #485).
 
 const NAME := "DailyCard"
 
@@ -51,8 +52,8 @@ static func build(menu: MainMenu) -> void:
 	# #325: de style-trial op de map die in het menu gekozen is.
 	_section(rows, "STYLE TRIAL", "Style", "StyleStart", func() -> void: menu.style_pressed.emit(), menu)
 	rows.add_child(HSeparator.new())
-	# #427: de bewaarde killcams.
-	_section(rows, "CLIPS", "Clips", "ClipsOpen", func() -> void: menu.show_screen("clips"), menu, "OPEN")
+	# #428: stats, uitdagingen en (#427) de bewaarde killcams.
+	_section(rows, "CAREER", "Career", "CareerOpen", func() -> void: menu.show_screen("career"), menu, "OPEN")
 	menu.add_child(panel)
 	refresh(menu)
 
@@ -115,9 +116,13 @@ static func refresh(menu: MainMenu) -> void:
 		Maps.display_name(style_map), int(Trials.STYLE_TIME)]
 	var pts := Trials.style_best(style_map)
 	(panel.find_child("StyleBest", true, false) as Label).text = ("Best %s style" % Trials.format_points(pts)) if pts > 0 else "No score yet"
+	var career := CareerStats.load_stats()
+	var kills := CareerStats.total_kills(career)
+	(panel.find_child("CareerLine", true, false) as Label).text = "%d kill%s  ·  %d / %d challenges" % [
+		kills, "" if kills == 1 else "s", CareerStats.completed_count(career), CareerStats.CHALLENGES.size()]
 	var n := KillcamClips.list().size()
-	(panel.find_child("ClipsLine", true, false) as Label).text = ("%d saved killcam%s" % [n, "" if n == 1 else "s"]) if n > 0 else "No clips saved yet"
-	(panel.find_child("ClipsBest", true, false) as Label).text = "%s in the final killcam keeps one" % Game.binding_text("save_clip")
+	(panel.find_child("CareerBest", true, false) as Label).text = "Stats, challenges and %d saved clip%s" % [
+		n, "" if n == 1 else "s"]
 
 
 static func start_button(menu: MainMenu) -> Button:
@@ -130,20 +135,20 @@ static func style_button(menu: MainMenu) -> Button:
 	return panel.find_child("StyleStart", true, false) as Button if panel else null
 
 
-static func clips_button(menu: MainMenu) -> Button:
+static func career_button(menu: MainMenu) -> Button:
 	var panel := menu.get_node_or_null(NAME)
-	return panel.find_child("ClipsOpen", true, false) as Button if panel else null
+	return panel.find_child("CareerOpen", true, false) as Button if panel else null
 
 
 ## ← gaat terug naar de laatste knop van de Loadout-rij, ↑ naar de NEW HERE-kaart als die er staat, ↓ naar
-## de START van de style-trial en dan naar OPEN van Clips (en vandaar ↑ terug); verder blijft de focus staan. Sluit de NEW HERE-kaart,
+## de START van de style-trial en dan naar OPEN van Career (en vandaar ↑ terug); verder blijft de focus staan. Sluit de NEW HERE-kaart,
 ## dan wijst de rij hierheen (rewire).
 static func wire_focus(menu: MainMenu, row_last: Button) -> void:
 	var start := start_button(menu)
 	if start == null or row_last == null:
 		return
 	var style := style_button(menu)
-	var clips := clips_button(menu)
+	var clips := career_button(menu)
 	start.focus_neighbor_left = start.get_path_to(row_last)
 	start.focus_neighbor_right = start.get_path_to(start)
 	start.focus_neighbor_bottom = start.get_path_to(style if style != null else start)

@@ -28,6 +28,7 @@ var _applying_name := false
 var class_editor: ClassEditor
 var streak_editor: StreakEditor
 var clips_view: ClipsView # #427
+var career_view: CareerView # #428
 var _map_opts: Array[ChoiceRow] = [] # Solo + Mp (host) pickers, kept in sync
 var _mode_opts: Array[ChoiceRow] = []
 var _mode_hints: Array[Label] = [] # #480: de hintregel onder de modus-chips
@@ -42,7 +43,7 @@ var _lobby_info: Label
 var _filling_match := false
 var _screen := "home"
 var _fade: Tween
-const _BACK_TO := {"solo": "home", "mp": "home", "settings": "home", "classes": "home", "streaks": "home", "clips": "home"}
+const _BACK_TO := {"solo": "home", "mp": "home", "settings": "home", "classes": "home", "streaks": "home", "clips": "career", "career": "home"}
 ## Bottom hint line. The tile grid is the only screen you can move through in two dimensions.
 const HINT_DEFAULT := "↑↓  Navigate      Enter / A  Select      Esc / B  Back"
 const HINT_GRID := "←↑↓→  Navigate      Enter / A  Select      Esc / B  Back"
@@ -86,8 +87,15 @@ func _ready() -> void:
 	clips_view.name = "Clips"
 	clips_view.visible = false
 	$Center.add_child(clips_view)
-	clips_view.back_pressed.connect(func() -> void: show_screen("home"))
+	clips_view.back_pressed.connect(func() -> void: show_screen("career"))
 	clips_view.play_pressed.connect(func(path: String) -> void: clip_play_pressed.emit(path))
+	# #428: stats en uitdagingen, via OPEN in de CAREER-regel van de kaart rechts; Clips hangt eronder.
+	career_view = CareerView.new()
+	career_view.name = "Career"
+	career_view.visible = false
+	$Center.add_child(career_view)
+	career_view.back_pressed.connect(func() -> void: show_screen("home"))
+	career_view.clips_pressed.connect(func() -> void: show_screen("clips"))
 	$Center/Home/QuitButton.pressed.connect(func() -> void: get_tree().quit())
 	$Center/Solo/PlayButton.pressed.connect(func() -> void: play_local_pressed.emit())
 	$Center/Solo/BackButton.pressed.connect(func() -> void: show_screen("home"))
@@ -424,6 +432,7 @@ func _current_screen() -> Control:
 		"classes": return class_editor
 		"streaks": return streak_editor
 		"clips": return clips_view
+		"career": return career_view
 	return null
 
 
@@ -472,6 +481,8 @@ func _enter_screen() -> void:
 			first = null
 		elif _screen == "clips" and clips_view:
 			first = clips_view.first_button()
+		elif _screen == "career" and career_view:
+			first = career_view.first_button()
 		if first and first.is_visible_in_tree():
 			first.grab_focus()
 		else:
@@ -513,6 +524,10 @@ func show_screen(id: String) -> void:
 		clips_view.visible = id == "clips"
 		if id == "clips":
 			clips_view.refresh()
+	if career_view:
+		career_view.visible = id == "career"
+		if id == "career":
+			career_view.refresh()
 	if id == "solo":
 		solo_name.text = mp_name.text
 	elif id == "mp":
