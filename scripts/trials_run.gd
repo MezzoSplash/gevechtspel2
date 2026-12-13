@@ -8,6 +8,9 @@ extends Node3D
 signal finished(ms: int, is_best: bool)
 signal line_switched(index: int)
 signal run_started
+## #426: "volgende lijn" voorbij de laatste lijn van deze map vraagt om de volgende map. Main laadt die;
+## de runner zelf kan geen map wisselen.
+signal map_requested(map: StringName)
 
 const MAP_DETAIL_BEAM := Vector3(0.9, 6.0, 0.9)
 const MARK_R := 1.5
@@ -45,6 +48,14 @@ var _ghost: MeshInstance3D
 var _ghost_data := PackedFloat32Array()
 var _ghost_t := 0.0
 var _verbose := true
+## Main zet dit aan voor Trials: dan loopt "volgende lijn" door naar de volgende map. De tutorial en de
+## checks laten het uit en blijven op hun eigen lijnen.
+var multi_map := false
+## #426: de datum van de dagelijkse uitdaging als deze run die lijn is ("" als het een gewone run is).
+## Wissel je met "volgende lijn" naar een andere lijn, dan is het geen dagrun meer (is_daily).
+var daily := ""
+var daily_best := 0
+var daily_record := false # de laatste finish was de beste van vandaag
 
 
 func setup(node: Node3D, pawn: Player, map: StringName, line := 0) -> bool:
@@ -155,6 +166,9 @@ func restart() -> void:
 func next_line() -> void:
 	if lines.is_empty():
 		return
+	if multi_map and line_index == lines.size() - 1 and Trials.next_map(map_id) != map_id:
+		map_requested.emit(Trials.next_map(map_id))
+		return
 	line_index = (line_index + 1) % lines.size()
 	_clear_markers()
 	_load_line()
@@ -261,8 +275,20 @@ func _finish() -> void:
 		best = run_ms
 		best_splits = splits.duplicate()
 		_ghost_data = _recording.duplicate()
+	daily_record = false
+	if is_daily():
+		daily_record = Trials.save_daily(daily, run_ms)
+		if daily_record:
+			daily_best = run_ms
 	finished.emit(run_ms, is_best)
 	_update_markers()
+
+
+func is_daily() -> bool:
+	if daily == "":
+		return false
+	var pick := Trials.daily_pick(daily)
+	return StringName(pick.get("map", &"")) == map_id and int(pick.get("line", -1)) == line_index
 
 
 func _flat_distance(a: Vector3, b: Vector3) -> float:

@@ -18,6 +18,8 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	Trials.clear_all()
 	_test_data()
+	_test_maps()
+	_test_daily()
 	await _test_run()
 	_test_store()
 	_test_format()
@@ -48,6 +50,45 @@ func _test_data() -> void:
 	_ok(ids == ["kade", "brug", "ommeland"], "the three lines are kade, brug and ommeland (got %s)" % str(ids))
 	_ok(Trials.load_lines(&"foundry") == [] or Trials.load_lines(&"foundry").size() >= 1, "another map either has lines or returns an empty list, not a crash")
 	_ok(not Trials.has_map(&"nope"), "a map without a file has no lines")
+
+
+## #426: elke map heeft lijnen; Trials start op de gekozen map en wisselt in menuvolgorde.
+func _test_maps() -> void:
+	_ok(Trials.maps() == Maps.ORDER, "every map in the menu has Trials lines (got %s)" % str(Trials.maps()))
+	_ok(not Trials.maps().has(&"tutorial"), "the tutorial line is not a Trials map")
+	_ok(Trials.course_map(&"quay") == &"quay", "Trials starts on the chosen map")
+	_ok(Trials.course_map(&"nope") == &"townhouses" and Trials.course_map(&"") == &"townhouses", "an unknown map falls back to Townhouses")
+	_ok(Trials.next_map(&"townhouses") == &"foundry" and Trials.next_map(&"skyline") == &"townhouses", "the next map follows the menu order and wraps")
+
+
+## #426: de dagelijkse uitdaging. Alleen de datum bepaalt de lijn; elke lijn komt aan de beurt, twee dagen
+## achter elkaar nooit dezelfde map, en de dagtijd staat los van het lijnrecord.
+func _test_daily() -> void:
+	var a := Trials.daily_pick("2026-12-13")
+	_ok(not a.is_empty() and a == Trials.daily_pick("2026-12-13"), "the same date gives the same line (%s)" % str(a))
+	_ok(Trials.day_number("2026-12-14") - Trials.day_number("2026-12-13") == 1, "day numbers count days")
+	var total := 0
+	for id in Trials.maps():
+		total += Trials.load_lines(id).size()
+	var seen := {}
+	var same_map_twice := 0
+	var prev := {}
+	for d in total:
+		var date := Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string("2026-12-13T00:00:00") + d * 86400)
+		var p := Trials.daily_pick(date)
+		seen["%s/%d" % [p["map"], p["line"]]] = true
+		if not prev.is_empty() and prev["map"] == p["map"]:
+			same_map_twice += 1
+		prev = p
+	_ok(seen.size() == total, "in %d days every line is the daily once (%d different)" % [total, seen.size()])
+	_ok(same_map_twice == 0, "two days in a row never share a map (%d times)" % same_map_twice)
+	Trials.clear_all()
+	_ok(Trials.daily_best("2026-12-13") == 0, "no daily time yet")
+	_ok(Trials.save_daily("2026-12-13", 30000) and not Trials.save_daily("2026-12-13", 31000), "a slower daily time is not the day's best")
+	_ok(Trials.save_daily("2026-12-13", 29000) and Trials.daily_best("2026-12-13") == 29000, "a faster one is")
+	_ok(Trials.daily_best("2026-12-14") == 0 and Trials.best_ms(StringName(a["map"]), int(a["line"])) == 0,
+		"the day's best is its own: not another day's, not the line record")
+	Trials.clear_all()
 
 
 ## Bouwt de map en een pawn, en loopt de checkpoints in volgorde af.
@@ -154,6 +195,34 @@ func _test_run() -> void:
 	_ok(run.line_index == 1, "next line switches to the next line")
 	_ok((run.checkpoints as Array).size() == 7, "the brug line zigzags over the three bridges: seven checkpoints (got %d)" % (run.checkpoints as Array).size())
 	_ok(run.best == 0, "the brug line has no time yet")
+
+	# #426: een dagrun is alleen de lijn van die dag; met "volgende lijn" ben je er weer uit.
+	var day := ""
+	for d in 40:
+		var date := Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string("2026-12-13T00:00:00") + d * 86400)
+		var dp := Trials.daily_pick(date)
+		if dp["map"] == &"townhouses" and int(dp["line"]) == run.line_index:
+			day = date
+			break
+	_ok(day != "", "some day has this Townhouses line as the daily")
+	run.daily = day
+	_ok(run.is_daily(), "on the day's line the run is the daily")
+	run.daily = ""
+	_ok(not run.is_daily(), "a run without a date is not the daily")
+
+	# #426: in Trials loopt "volgende lijn" na de laatste lijn door naar de volgende map; Main laadt die.
+	run.next_line()
+	_ok(run.line_index == 2, "next line again reaches the last line")
+	var asked: Array = []
+	var on_map := func(id: StringName) -> void: asked.append(id)
+	run.map_requested.connect(on_map)
+	run.multi_map = true
+	run.next_line()
+	_ok(asked == [&"foundry"] and run.line_index == 2, "past the last line Trials asks for the next map (got %s)" % str(asked))
+	run.multi_map = false
+	run.next_line()
+	_ok(run.line_index == 0 and asked.size() == 1, "without multi_map (tutorial, checks) the lines wrap on the same map")
+	run.map_requested.disconnect(on_map)
 
 	run.queue_free()
 	scene.queue_free()

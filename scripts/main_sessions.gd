@@ -26,9 +26,9 @@ static func play_locally(m: Node) -> void:
 	m._fill_bots()
 
 
-## Solo op Townhouses met dezelfde pawn en physics als een match, zonder bots en zonder matchklok.
-## Trials (#325) en de tutorial (#429) beginnen allebei zo.
-static func start_solo_course(m: Node) -> void:
+## Solo op `map` (de tutorial: Townhouses) met dezelfde pawn en physics als een match, zonder bots en
+## zonder matchklok. Trials (#325, #426 op elke map) en de tutorial (#429) beginnen allebei zo.
+static func start_solo_course(m: Node, map: StringName = &"townhouses") -> void:
 	m._reset_match_state()
 	m._menu_match = false
 	Game.is_offline = true
@@ -37,7 +37,7 @@ static func start_solo_course(m: Node) -> void:
 	Game.player_name = Game.clean_name(m.menu.player_name(), "Player")
 	Game.preferred_team = Game.TEAM_A
 	Game.bot_team_base = Game.TEAM_A
-	Game.map_id = &"townhouses"
+	Game.map_id = map
 	Game.mode = Game.MODE_TDM
 	Game.set_match_config(Game.map_id, Game.MODE_TDM, 9999, 3600.0, 0, 0, 0)
 	m._enter_play()
@@ -70,7 +70,8 @@ static func start_tutorial_run(m: Node) -> void:
 	layer.bind(run)
 
 
-static func start_trials_run(m: Node, line: int) -> void:
+## `daily`: de datum als dit de dagelijkse uitdaging is (#426), anders "".
+static func start_trials_run(m: Node, line: int, daily := "") -> void:
 	# De pawn komt via de spawner binnen; één physics-stap wachten is genoeg.
 	await m.get_tree().physics_frame
 	var pawn: Player = m.players_root.get_node_or_null(str(m.multiplayer.get_unique_id())) as Player
@@ -88,6 +89,11 @@ static func start_trials_run(m: Node, line: int) -> void:
 		Game.trials = false
 		return
 	m.trials = run
+	run.daily = daily
+	run.daily_best = Trials.daily_best(daily) if daily != "" else 0
+	run.multi_map = true
+	# Uitgesteld: het signaal komt uit de invoer van de run, en de nieuwe start ruimt die run op.
+	run.map_requested.connect(func(id: StringName) -> void: m.call_deferred("_play_trials", 0, id))
 	var layer := CanvasLayer.new()
 	layer.set_script(load("res://scripts/hud/trials_hud.gd"))
 	layer.name = "TrialsHud"
