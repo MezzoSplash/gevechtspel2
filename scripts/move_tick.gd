@@ -106,7 +106,7 @@ static func wish(p: Player, input_vec: Vector2, on_floor: bool, locked: bool) ->
 		w = p._slide_dir
 		wish_speed = Player.SPRINT_SPEED
 		p.is_sprinting = false
-	elif on_floor and (not p.is_dead) and (not locked) and p.crouch < 0.2 and p._in_sprint and w.length_squared() > 0.04:
+	elif on_floor and (not p.is_dead) and (not locked) and p.crouch < 0.2 and (Input.is_action_pressed("sprint") or PadInput.sprint_latch) and w.length_squared() > 0.04:
 		wish_speed = Player.SPRINT_SPEED
 		p.is_sprinting = true
 	elif p.crouch > 0.5:
