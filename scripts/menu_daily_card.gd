@@ -1,0 +1,123 @@
+class_name MenuDailyCard
+extends RefCounted
+## #426: de kaart "DAILY TRIAL" op het home-scherm: de Trials-lijn van vandaag (Trials.daily_pick), de
+## beste tijd van vandaag en START. Rechts naast de menukolom, op de plek van de "NEW HERE?"-kaart; staat
+## die er nog (eerste start), dan hangt deze eronder. Een kind van het menu met de naam "DailyCard".
+
+const NAME := "DailyCard"
+
+
+static func build(menu: MainMenu) -> void:
+	var pick := Trials.daily_pick(Trials.today())
+	if pick.is_empty():
+		return
+	var panel := Control.new()
+	panel.name = NAME
+	panel.anchor_left = 0.66
+	panel.anchor_right = 0.66
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -260
+	panel.offset_right = 260
+	var below_offer := menu.get_node_or_null("TutorialOffer") != null
+	panel.offset_top = 116 if below_offer else -66
+	panel.offset_bottom = 246 if below_offer else 64
+	var card_box := CrystalStyle.new()
+	card_box.fill = Color(0.05, 0.07, 0.10, 0.92)
+	card_box.seam_side = CrystalStyle.Side.BOTTOM
+	card_box.seam_color = CrystalStyle.ICE
+	card_box.cuts = Vector4(18, 8, 18, 10)
+	card_box.variant = 46
+	var skin := PanelContainer.new()
+	skin.name = "Skin"
+	skin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	skin.add_theme_stylebox_override("panel", card_box)
+	panel.add_child(skin)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 22)
+	pad.add_theme_constant_override("margin_right", 22)
+	pad.add_theme_constant_override("margin_top", 16)
+	pad.add_theme_constant_override("margin_bottom", 16)
+	skin.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	pad.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
+	row.add_child(col)
+	var title := Label.new()
+	title.text = "DAILY TRIAL"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.93, 0.96, 1.0))
+	col.add_child(title)
+	var line := Label.new()
+	line.name = "Line"
+	line.add_theme_font_size_override("font_size", 17)
+	line.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
+	col.add_child(line)
+	var best := Label.new()
+	best.name = "Best"
+	best.add_theme_font_size_override("font_size", 15)
+	best.add_theme_color_override("font_color", Color(0.65, 0.72, 0.8))
+	col.add_child(best)
+	var start := Button.new()
+	start.name = "Start"
+	start.text = "START"
+	start.theme_type_variation = &"MenuButtonBig"
+	start.custom_minimum_size = Vector2(150, 0)
+	start.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(start)
+	start.pressed.connect(func() -> void:
+		menu.get_node("Center/Home/SoloButton").grab_focus() # de kaart verdwijnt met home (#498)
+		menu.daily_pressed.emit())
+	menu.add_child(panel)
+	refresh(menu)
+
+
+## De tekst van vandaag. Het menu roept dit aan bij elke terugkeer naar home: na een run is er een tijd,
+## en na middernacht een andere lijn.
+static func refresh(menu: MainMenu) -> void:
+	var panel := menu.get_node_or_null(NAME)
+	if panel == null:
+		return
+	var date := Trials.today()
+	var pick := Trials.daily_pick(date)
+	if pick.is_empty():
+		return
+	var map_id := StringName(pick["map"])
+	var lines := Trials.load_lines(map_id)
+	var line_name := String((lines[int(pick["line"])] as Dictionary).get("name", "")) if int(pick["line"]) < lines.size() else ""
+	(panel.find_child("Line", true, false) as Label).text = "%s · %s" % [Maps.display_name(map_id), line_name]
+	var ms := Trials.daily_best(date)
+	(panel.find_child("Best", true, false) as Label).text = ("Best today %s" % Trials.format_ms(ms)) if ms > 0 else "No time today yet"
+
+
+static func start_button(menu: MainMenu) -> Button:
+	var panel := menu.get_node_or_null(NAME)
+	return panel.find_child("Start", true, false) as Button if panel else null
+
+
+## ← gaat terug naar de laatste knop van de Loadout-rij, ↑ naar de NEW HERE-kaart als die er staat;
+## verder blijft de focus op START. Sluit de NEW HERE-kaart, dan wijst de rij hierheen (rewire).
+static func wire_focus(menu: MainMenu, row_last: Button) -> void:
+	var start := start_button(menu)
+	if start == null or row_last == null:
+		return
+	start.focus_neighbor_left = start.get_path_to(row_last)
+	start.focus_neighbor_right = start.get_path_to(start)
+	start.focus_neighbor_bottom = start.get_path_to(start)
+	var offer: Button = menu._tutorial_start()
+	start.focus_neighbor_top = start.get_path_to(offer if offer != null and offer.is_visible_in_tree() else start)
+	if offer != null:
+		offer.focus_neighbor_bottom = offer.get_path_to(start)
+
+
+## De NEW HERE-kaart is weg: de rij en de dagkaart wijzen niet langer naar zijn verborgen START.
+static func rewire_after_offer(menu: MainMenu) -> void:
+	var start := start_button(menu)
+	var row_last := menu.get_node_or_null("Center/Home/LoadoutRow/TutorialButton") as Button
+	if start == null or row_last == null:
+		return
+	row_last.focus_neighbor_right = row_last.get_path_to(start)
+	start.focus_neighbor_top = start.get_path_to(start)

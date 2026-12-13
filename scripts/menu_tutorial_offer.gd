@@ -65,11 +65,13 @@ static func build(menu: MainMenu) -> void:
 	start.pressed.connect(func() -> void:
 		Tutorial.mark_seen()
 		panel.visible = false
+		MenuDailyCard.rewire_after_offer(menu) # #426
 		menu.get_node("Center/Home/SoloButton").grab_focus() # #498
 		menu.tutorial_pressed.emit())
 	later.pressed.connect(func() -> void:
 		Tutorial.mark_seen() # niet meer spontaan aanbieden
 		panel.visible = false
+		MenuDailyCard.rewire_after_offer(menu) # #426
 		# #498: de focus stond op de nu verborgen knop, dus een controller zat vast op home.
 		menu.get_node("Center/Home/SoloButton").grab_focus())
 	menu.add_child(panel)

@@ -30,6 +30,29 @@ static func has_map(map_id: StringName) -> bool:
 	return FileAccess.file_exists(path_for(map_id))
 
 
+## #426: de speelbare maps met Trials-lijnen, in menuvolgorde (de tutorial-lijn hoort er niet bij).
+static func maps() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in Maps.ORDER:
+		if has_map(id):
+			out.append(id)
+	return out
+
+
+## De map waarop Trials start: de gekozen map als die lijnen heeft, anders Townhouses.
+static func course_map(map_id: StringName) -> StringName:
+	return map_id if maps().has(map_id) else &"townhouses"
+
+
+## De map na `map_id` in menuvolgorde (rond), voor "volgende lijn" voorbij de laatste lijn van een map.
+static func next_map(map_id: StringName) -> StringName:
+	var list := maps()
+	if list.is_empty():
+		return map_id
+	var i := list.find(map_id)
+	return list[(i + 1) % list.size()]
+
+
 ## Alle lijnen van een map. Leeg als er geen bestand is of het niet leest.
 static func load_lines(map_id: StringName) -> Array:
 	if not has_map(map_id):
@@ -60,6 +83,61 @@ static func load_lines(map_id: StringName) -> Array:
 			"steps": (raw as Dictionary).get("steps", []),
 		})
 	return out
+
+
+# --- #426: de dagelijkse uitdaging --------------------------------------------
+## Elke dag één lijn uit alle maps, voor iedereen dezelfde: de keuze hangt alleen van de datum af (geen
+## hash(), die per build kan verschillen). Stap 7 over 15 lijnen loopt in 15 dagen alles langs en geeft
+## twee dagen achter elkaar nooit dezelfde map. De beste tijd van de dag staat apart van het lijnrecord.
+const DAILY_SECTION := "trials_daily"
+const DAILY_STEP := 7
+
+
+## Vandaag als "JJJJ-MM-DD", in de lokale tijd van de speler.
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+static func day_number(date: String) -> int:
+	return int(floor(float(Time.get_unix_time_from_datetime_string(date + "T00:00:00")) / 86400.0))
+
+
+## {"map": StringName, "line": int} voor `date`, of leeg als er geen lijnen zijn.
+static func daily_pick(date: String) -> Dictionary:
+	var pairs: Array = []
+	for id in maps():
+		for i in load_lines(id).size():
+			pairs.append({"map": id, "line": i})
+	if pairs.is_empty():
+		return {}
+	var n := pairs.size()
+	var step := DAILY_STEP if _gcd(DAILY_STEP, n) == 1 else 1
+	return pairs[posmod(day_number(date) * step, n)]
+
+
+static func daily_best(date: String) -> int:
+	return int(_open().get_value(DAILY_SECTION, date, 0))
+
+
+## Zoals save_best, maar voor de dag. Geeft terug of het de beste tijd van die dag is.
+static func save_daily(date: String, ms: int) -> bool:
+	if ms <= 0:
+		return false
+	var prev := daily_best(date)
+	if prev > 0 and ms >= prev:
+		return false
+	var cfg := _open()
+	cfg.set_value(DAILY_SECTION, date, ms)
+	cfg.save(SAVE_PATH)
+	return true
+
+
+static func _gcd(a: int, b: int) -> int:
+	while b != 0:
+		var t := b
+		b = a % b
+		a = t
+	return a
 
 
 ## "0:12.34"; minuten alleen als de run zo lang duurt.
@@ -146,7 +224,7 @@ static func section(map_id: StringName) -> String:
 static func clear_all() -> void:
 	var cfg := ConfigFile.new()
 	cfg.save(SAVE_PATH)
-	for map_id in [&"townhouses", &"foundry", &"rooftops", &"quay", &"skyline"]:
+	for map_id in Maps.ORDER:
 		for line in LINE_MAX:
 			var p := best_ghost_path(map_id, line)
 			if FileAccess.file_exists(p):

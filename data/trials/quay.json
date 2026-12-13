@@ -1,0 +1,43 @@
+{
+  "map": "quay",
+  "lines": [
+    {
+      "id": "dok",
+      "name": "Dok",
+      "hint": "Van de zuidwerf door het droogdok naar de noordwerf.",
+      "checkpoints": [
+        [0.0, 0.0, 57.0],
+        [0.0, 0.0, 18.0],
+        [0.0, 0.0, 5.0],
+        [8.0, 0.0, -6.0],
+        [17.0, 0.0, -24.5],
+        [0.0, 0.0, -57.0]
+      ]
+    },
+    {
+      "id": "westkade",
+      "name": "Westkade",
+      "hint": "Langs de westkade, over het kadedek.",
+      "checkpoints": [
+        [-26.0, 0.0, 58.0],
+        [-31.0, 4.0, 0.0],
+        [-36.5, 4.0, -6.0],
+        [-41.0, 0.0, -26.0],
+        [-38.0, 0.0, -47.0],
+        [-26.0, 0.0, -58.0]
+      ]
+    },
+    {
+      "id": "daken",
+      "name": "Daken",
+      "hint": "Over de daken van de havenkantoren.",
+      "checkpoints": [
+        [-24.0, 10.0, 38.0],
+        [-24.0, 10.0, -26.0],
+        [24.0, 10.0, -38.0],
+        [24.0, 10.0, 26.0]
+      ]
+    }
+  ],
+  "fall_y": -3.0
+}

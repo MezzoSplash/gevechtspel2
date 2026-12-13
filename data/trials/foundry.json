@@ -1,0 +1,44 @@
+{
+  "map": "foundry",
+  "lines": [
+    {
+      "id": "hal",
+      "name": "Hal",
+      "hint": "Van het zuiderdok door de hal naar het noorderdok.",
+      "checkpoints": [
+        [-5.0, 1.2, 44.0],
+        [-8.0, 0.0, 22.0],
+        [0.0, 0.0, -5.0],
+        [8.0, 0.0, -22.0],
+        [5.0, 1.2, -44.0]
+      ]
+    },
+    {
+      "id": "flanken",
+      "name": "Flanken",
+      "hint": "Een ronde langs beide flanken: west, noord, oost, zuid.",
+      "checkpoints": [
+        [-26.0, 0.0, 2.0],
+        [-28.0, 0.0, -24.0],
+        [-18.0, 0.0, -28.0],
+        [14.0, 0.0, -15.0],
+        [26.0, 0.0, -2.0],
+        [18.0, 0.0, 28.0],
+        [-8.0, 0.0, 22.0]
+      ]
+    },
+    {
+      "id": "bunkers",
+      "name": "Bunkers",
+      "hint": "Van bunker naar bunker over het haldak.",
+      "checkpoints": [
+        [-27.0, 10.0, 31.0],
+        [-28.0, 0.0, -24.0],
+        [6.0, 7.3, -8.0],
+        [-6.0, 7.3, 8.0],
+        [27.0, 10.0, -31.0]
+      ]
+    }
+  ],
+  "fall_y": -3.0
+}

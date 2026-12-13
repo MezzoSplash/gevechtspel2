@@ -4,6 +4,7 @@ extends Control
 
 signal play_local_pressed
 signal trials_pressed
+signal daily_pressed # #426: de dagelijkse uitdaging (Trials op de lijn van vandaag)
 signal tutorial_pressed # #429: de movement-tutorial
 signal host_pressed
 signal connect_pressed
@@ -64,6 +65,8 @@ func _ready() -> void:
 	# #429: bij de eerste start één keer aanbieden; daarna staat hij gewoon onder Singleplayer.
 	if not Tutorial.seen():
 		MenuTutorialOffer.build(self)
+	# #426: de lijn van vandaag; na de tutorial-kaart, zodat hij weet of hij eronder moet.
+	MenuDailyCard.build(self)
 	class_editor = ClassEditor.new()
 	class_editor.name = "Classes"
 	class_editor.visible = false
@@ -204,8 +207,11 @@ func _crystal_home() -> void:
 			right = chain[i + 1] as Button
 		elif _tutorial_start() != null and _tutorial_start().is_visible_in_tree():
 			right = _tutorial_start() # de laatste knop mag door naar NEW HERE
+		elif MenuDailyCard.start_button(self) != null:
+			right = MenuDailyCard.start_button(self) # ... of naar de dagkaart (#426)
 		btn.focus_neighbor_left = btn.get_path_to(left)
 		btn.focus_neighbor_right = btn.get_path_to(right)
+	MenuDailyCard.wire_focus(self, chain.back() as Button)
 	var buttons := [$Center/Home/SoloButton, $Center/Home/MpButton,
 		$Center/Home/SettingsButton, $Center/Home/QuitButton]
 	# Playtest: the small caption on the right of each button ran into the title (KILLSTREAKS over
@@ -473,6 +479,11 @@ func show_screen(id: String) -> void:
 	var offer := get_node_or_null("TutorialOffer") as Control
 	if offer:
 		offer.visible = id == "home"
+	var daily := get_node_or_null(MenuDailyCard.NAME) as Control
+	if daily:
+		daily.visible = id == "home"
+		if id == "home":
+			MenuDailyCard.refresh(self)
 	$Center/Solo.visible = id == "solo"
 	$Center/Mp.visible = id == "mp"
 	$Center/Settings.visible = id == "settings"

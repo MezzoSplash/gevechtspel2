@@ -10,6 +10,7 @@ var _progress: Label
 var _best: Label
 var _hint: Label
 var _result: Label
+var _run: Node
 
 
 func _ready() -> void:
@@ -57,6 +58,7 @@ func _label(text: String, size_px: int) -> Label:
 func bind(run: Node) -> void:
 	if run == null:
 		return
+	_run = run
 	if run.has_signal("finished") and not run.finished.is_connected(_on_finished):
 		run.finished.connect(_on_finished)
 	if run.has_signal("line_switched") and not run.line_switched.is_connected(_on_line_switched):
@@ -64,8 +66,10 @@ func bind(run: Node) -> void:
 
 
 func _on_finished(ms: int, is_best: bool) -> void:
-	_result.text = ("NEW RECORD  " if is_best else "FINISHED  ") + Trials.format_ms(ms)
-	_result.add_theme_color_override("font_color", Color(1.0, 0.87, 0.4) if is_best else Color(0.9, 0.97, 1.0))
+	var day_best: bool = _run != null and bool(_run.daily_record)
+	var head := "NEW RECORD  " if is_best else ("BEST TODAY  " if day_best else "FINISHED  ")
+	_result.text = head + Trials.format_ms(ms)
+	_result.add_theme_color_override("font_color", Color(1.0, 0.87, 0.4) if is_best or day_best else Color(0.9, 0.97, 1.0))
 
 
 func _on_line_switched(_i: int) -> void:
@@ -77,10 +81,15 @@ func refresh(run: Node) -> void:
 	if run == null:
 		return
 	var line: Dictionary = run.current_line()
-	_line_label.text = "TRIALS  %s" % String(line.get("name", ""))
+	# #426: Trials draait op elke map, dus de map staat erbij.
+	var daily: bool = run.is_daily()
+	_line_label.text = "%s  %s · %s" % ["DAILY" if daily else "TRIALS", Maps.display_name(run.map_id), String(line.get("name", ""))]
 	_clock.text = Trials.format_ms(int(run.run_ms))
 	var best: int = int(run.best)
 	_best.text = ("Best %s" % Trials.format_ms(best)) if best > 0 else "No time yet"
+	if daily:
+		var today: int = int(run.daily_best)
+		_best.text = ("Today %s" % Trials.format_ms(today) if today > 0 else "No time today") + "   ·   " + _best.text
 	var d: String = run.delta_vs_best()
 	_progress.text = "Checkpoint %s%s%s" % [run.progress_text(), "   " if d != "" else "", d]
 	# Split vs best: green ahead, red behind (only while a split is shown).

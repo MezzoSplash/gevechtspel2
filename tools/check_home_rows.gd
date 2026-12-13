@@ -1,7 +1,8 @@
 extends Node
 ## #485: het home-scherm. Toetst de maten van de vier hoofdkeuzes, de Loadout-rij (Classes,
 ## Killstreaks, Trials, Tutorial als 44 px-knoppen), dat alles op 800 en 720 binnen het scherm valt,
-## dat de focus bij openen op Singleplayer staat en dat de navigatie alle knoppen langs gaat.
+## dat de focus bij openen op Singleplayer staat en dat de navigatie alle knoppen langs gaat. #426: de
+## DAILY TRIAL-kaart rechts, binnen het scherm, niet over de NEW HERE-kaart, en bereikbaar met →.
 ##   CHECK_SIZE=800|720
 ## Op de oude code faalt dit: daar staan Trials en Tutorial tussen Solo en Mp, en is er geen Loadout-rij.
 
@@ -98,10 +99,30 @@ func _measure(h: int) -> void:
 	await _step("ui_right", small[2], "Killstreaks → Trials")
 	await _step("ui_right", small[3], "Trials → Tutorial")
 	var start := menu._tutorial_start() as Button
+	# #426: de DAILY TRIAL-kaart staat altijd op home; onder de NEW HERE-kaart als die er is.
+	var day := menu.get_node_or_null(MenuDailyCard.NAME) as Control
+	var day_start := MenuDailyCard.start_button(menu)
+	_ok(day != null and day.is_visible_in_tree() and day_start != null, "de DAILY TRIAL-kaart staat op home")
+	if day != null:
+		var r := _rect(day)
+		# Headless kan het venster een andere maat hebben dan CHECK_SIZE; de kaart hangt aan het menu.
+		var screen := _rect(menu)
+		_ok(screen.encloses(r), "de dagkaart binnen het scherm (%s in %s)" % [r, screen])
+		_ok(r.position.x >= _rect(solo).end.x, "de dagkaart staat rechts van de menukolom (%s)" % r)
+		var offer := menu.get_node_or_null("TutorialOffer") as Control
+		if offer != null and offer.is_visible_in_tree():
+			_ok(not _rect(offer).intersects(r), "de dagkaart ligt niet over de NEW HERE-kaart (%s / %s)" % [_rect(offer), r])
 	if start != null and start.is_visible_in_tree():
 		await _press("ui_right")
 		_ok(get_viewport().gui_get_focus_owner() == start, "Tutorial → START van de NEW HERE-kaart")
+		if day_start != null:
+			await _step("ui_down", day_start, "NEW HERE-START ↓ dagkaart-START")
+			await _step("ui_up", start, "dagkaart-START ↑ NEW HERE-START")
 		await _step("ui_left", small[3], "START ← Tutorial")
+	elif day_start != null:
+		await _step("ui_right", day_start, "Tutorial → START van de dagkaart")
+		await _step("ui_right", day_start, "dagkaart-START → blijft staan")
+		await _step("ui_left", small[3], "dagkaart-START ← Tutorial")
 	else:
 		await _step("ui_right", small[3], "Tutorial → blijft staan (geen kaart)")
 	await _step("ui_up", quit, "Tutorial ↑ Quit")

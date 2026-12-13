@@ -141,6 +141,20 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   `_version_mismatch` (twee-processentest tegen een 0.6.3-server: 4 van 4 het venster, was 1 van 3).
   Verder geen gedragswijziging; `NET_VERSION` blijft ongewijzigd.
 
+- Trials op alle maps en een dagelijkse uitdaging (#426, #325 offline deel): Foundry, Rooftops, Quay
+  en Skyline hebben elk drie lijnen in `data/trials/<map>.json`, met een eigen `fall_y` per map die
+  boven de `kill_y` van die map moet liggen (Skyline 3.0, de rest -3). Trials start op de map die in
+  het menu gekozen is (`Trials.course_map`, Townhouses als die map geen lijnen heeft); N na de laatste
+  lijn gaat door naar de volgende map in menuvolgorde (`Trials.next_map`, signaal
+  `TrialsRun.map_requested`). De dagelijkse uitdaging is één map+lijn per kalenderdag:
+  `Trials.daily_pick(date)` loopt met stap 7 over alle paren, dus 15 dagen dekken alle 15 lijnen en
+  dezelfde map komt nooit twee dagen achter elkaar. De beste tijd van vandaag staat los van het
+  lijnrecord in `user://trials.cfg`, sectie `trials_daily`. Op het homescherm staat een DAILY TRIAL-kaart
+  (`scripts/menu_daily_card.gd`) onder de NEW HERE-kaart, met focus-buren naar Tutorial en NEW HERE.
+  `tools/check_trials_maps` controleert per map elke checkpoint (vloer onder de hint met dezelfde ray
+  als `TrialsRun`, een pawn past, boven `fall_y`) en dat opeenvolgende checkpoints over het navmesh
+  bereikbaar zijn. Solo, geen protocolwijziging. Online ranglijsten wachten op #425.
+
 - Spawn-split (#317): het starten en terugvinden van de RC-XD (de server-`launch` met het drop-punt
   via raycasts, de client-`spawn_visual`, de `for_owner`/`by_id`/`authority_by_id`-opzoekingen, de
   aborts en `release_view`) is uit `scripts/rc_xd.gd` verplaatst naar `scripts/rc_xd_spawn.gd`, als

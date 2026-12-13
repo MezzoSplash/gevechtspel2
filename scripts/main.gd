@@ -112,6 +112,8 @@ func _ready() -> void:
 	menu.match_choice_changed.connect(_on_menu_match_choice)
 	if menu.has_signal("trials_pressed"):
 		menu.trials_pressed.connect(_play_trials)
+	if menu.has_signal("daily_pressed"):
+		menu.daily_pressed.connect(_play_daily)
 	if menu.has_signal("tutorial_pressed"):
 		menu.tutorial_pressed.connect(_play_tutorial)
 	if menu.has_signal("start_match_pressed"):
@@ -140,7 +142,7 @@ func _ready() -> void:
 		return
 	if int(args.get("trials", -1)) >= 0:
 		# #325: --trials [line] start meteen in Trials; handig voor de check en een snelle blik.
-		_play_trials(int(args["trials"]))
+		_play_trials(int(args["trials"]), args.map)
 		return
 	if args.get("server", false):
 		_start_server(int(args.get("port", Game.DEFAULT_PORT)), true, Game.map_id, Game.mode)
@@ -424,9 +426,21 @@ func _play_locally() -> void:
 
 
 ## #325: Trials. Solo, dezelfde pawn en physics als een match, geen bots en geen matchklok.
-func _play_trials(line := -1) -> void:
-	MainSessions.start_solo_course(self)
+## #426: op `map`, of anders de map die in het menu gekozen is; zonder lijnen daar wordt het Townhouses.
+func _play_trials(line := -1, map: StringName = &"") -> void:
+	MainSessions.start_solo_course(self, Trials.course_map(map if map != &"" else menu.selected_map()))
 	_start_trials_run(line)
+
+
+## #426: de dagelijkse uitdaging: Trials op de lijn van vandaag, met een eigen beste tijd voor de dag.
+func _play_daily() -> void:
+	var date := Trials.today()
+	var pick := Trials.daily_pick(date)
+	if pick.is_empty():
+		_play_trials()
+		return
+	MainSessions.start_solo_course(self, StringName(pick["map"]))
+	_start_trials_run(int(pick["line"]), date)
 
 
 ## #429: de movement-tutorial. Solo op Townhouses, met de oefenbaan als losse node erbij.
@@ -439,8 +453,8 @@ func _start_tutorial_run() -> void:
 	await MainSessions.start_tutorial_run(self)
 
 
-func _start_trials_run(line: int) -> void:
-	await MainSessions.start_trials_run(self, line)
+func _start_trials_run(line: int, daily := "") -> void:
+	await MainSessions.start_trials_run(self, line, daily)
 
 
 func _host_game() -> void:
