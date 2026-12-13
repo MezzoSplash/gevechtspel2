@@ -45,6 +45,12 @@ const OWNER_CHECKED := {
 	&"los_recall": [LOS_SRC, "server_recall", "for_owner(peer)"],
 }
 
+## #431: any_peer RPCs outside game.gd, per file: RPC → the markers its body must contain (the budget
+## and the check that the sender is who may call it). A new any_peer RPC in such a file fails too.
+const ELSEWHERE := {
+	"res://scripts/spectator.gd": {&"request_follow": ["rpc_allowed", "watchers.has(from)"]},
+}
+
 var fails := 0
 
 
@@ -148,9 +154,9 @@ func _per_rpc_arguments() -> void:
 # --- 3. wiring: every any_peer RPC consults its guard ---------------------------------------------
 
 ## Bodies of the any_peer RPCs in game.gd, as text. A body ends at the next line without indentation.
-func _any_peer_bodies() -> Dictionary:
+func _any_peer_bodies(src := SRC) -> Dictionary:
 	var out := {}
-	var lines := FileAccess.get_file_as_string(SRC).split("\n")
+	var lines := FileAccess.get_file_as_string(src).split("\n")
 	for i in lines.size():
 		if not lines[i].begins_with("@rpc(\"any_peer\""):
 			continue
@@ -204,3 +210,12 @@ func _wiring() -> void:
 	for rpc in bodies:
 		if not WIRED.has(rpc) and not OWNER_CHECKED.has(rpc):
 			_ok(false, "%s is any_peer without a guard or an entry in this table" % rpc)
+	for src in ELSEWHERE:
+		var found := _any_peer_bodies(str(src))
+		var table: Dictionary = ELSEWHERE[src]
+		for rpc in found:
+			if not table.has(rpc):
+				_ok(false, "%s in %s is any_peer without an entry in ELSEWHERE" % [rpc, src])
+		for rpc in table:
+			for marker in table[rpc]:
+				_ok(found.has(rpc) and str(found[rpc]).contains(str(marker)), "%s (%s) checks %s" % [rpc, str(src).get_file(), marker])

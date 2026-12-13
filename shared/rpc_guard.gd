@@ -74,6 +74,8 @@ const TEAM_PER_SEC := 2.0
 const TEAM_BURST := 6.0
 const STREAK_PER_SEC := 4.0
 const STREAK_BURST := 8.0
+const FOLLOW_PER_SEC := 6.0 # #431: een kijker kiest wie hij volgt (Spectator.request_follow)
+const FOLLOW_BURST := 12.0
 
 
 ## Token bucket per peer and per budget name: `burst` tokens to start, refilled at `per_sec`, one token

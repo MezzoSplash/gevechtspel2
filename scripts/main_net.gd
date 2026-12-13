@@ -20,14 +20,21 @@ static func setup_version_auth(m: Node) -> void:
 	sm.peer_authentication_failed.connect(m._on_peer_authentication_failed)
 
 
+## #431: een client die komt kijken zet "|spectate" achter zijn versie; de server stuurt alleen de versie.
 static func on_peer_authenticating(m: Node, id: int) -> void:
-	(m.multiplayer as SceneMultiplayer).send_auth(id, Game.NET_VERSION.to_utf8_buffer())
+	var s := Spectator.of(m)
+	var watch := s != null and s.joining and not m.multiplayer.is_server()
+	(m.multiplayer as SceneMultiplayer).send_auth(id, Spectator.auth_token(watch).to_utf8_buffer())
 
 
 static func on_auth_data(m: Node, id: int, data: PackedByteArray) -> void:
 	var sm := m.multiplayer as SceneMultiplayer
-	var theirs := data.get_string_from_utf8()
+	var auth := Spectator.parse_auth(data.get_string_from_utf8())
+	var theirs: String = auth.v
 	if theirs == Game.NET_VERSION:
+		var s := Spectator.of(m)
+		if s and bool(auth.watch) and m.multiplayer.is_server():
+			s.wants[id] = true # on_peer_connected geeft hem een kijkerplaats in plaats van een pawn
 		sm.complete_auth(id)
 		return
 	print(NetLog.reject_line(id, peer_addr(m, id), "version mismatch: theirs %s, ours %s (build %s)" % [theirs, Game.NET_VERSION, Game.build_version()]))
@@ -139,7 +146,15 @@ static func on_peer_connected(m: Node, id: int) -> void:
 	var now := Time.get_unix_time_from_system()
 	NetGuard.note_attempt(ip, m._attempts, m._blocks, now, m._window_s)
 	var refuse := NetGuard.reason_to_refuse(ip, m._live_per_ip, m._attempts, m._blocks, now)
+	var spec := Spectator.of(m)
+	var watch := spec != null and spec.wants.has(id)
+	if refuse == "" and spec != null:
+		# #431: tien spelers en `slots` kijkers; de ENet-limiet is de som, dus hier per soort.
+		var c := spec.counts(m.multiplayer.get_peers(), id)
+		refuse = Spectator.refuse_reason(watch, c.x, c.y, spec.slots)
 	if refuse != "":
+		if spec:
+			spec.wants.erase(id)
 		print(NetLog.reject_line(id, addr, refuse))
 		var link: MultiplayerPeer = m.multiplayer.multiplayer_peer
 		m.get_tree().create_timer(0.15).timeout.connect(func() -> void:
@@ -159,6 +174,9 @@ static func on_peer_connected(m: Node, id: int) -> void:
 	# Map + mode first, so the client loads the right arena before its pawn and the bots arrive.
 	Game.sync_match_config.rpc_id(id, String(Game.map_id), Game.mode, Game.kill_limit, Game.round_time)
 	Pickups.sync_to_peer(Game, id) # after the config, same channel: the pads exist by the time it lands
+	if watch:
+		spec.admit(m, id) # #431: geen pawn en geen bot minder
+		return
 	if Game.in_lobby:
 		return
 	m.call_deferred("_finish_peer_join", id)
@@ -168,6 +186,10 @@ static func on_peer_disconnected(m: Node, id: int) -> void:
 	if m._leaving:
 		return
 	Game.rpc_forget(id)
+	var spec := Spectator.of(m)
+	var watcher := spec != null and spec.is_watcher(id)
+	if spec:
+		spec.forget(id)
 	if Game.in_lobby:
 		Game.remove_lobby_member(id)
 		return
@@ -193,6 +215,8 @@ static func on_peer_disconnected(m: Node, id: int) -> void:
 		var win := maxf(float(wms) / 1000.0, 0.001)
 		print(NetLog.claim_accepted_line(id, float(meter["h"]), float(meter["v"]), win, float(meter["cap"]), int(meter["n"]), wms))
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
+	if watcher:
+		return # #431: een kijker had geen pawn, geen rij en geen aankondiging
 	var team := 0
 	var leave_name := Game._display_name_for(id)
 	var node: Node = m.players_root.get_node_or_null(str(id))
