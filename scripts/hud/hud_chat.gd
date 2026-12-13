@@ -95,15 +95,16 @@ func add_presence(player_name: String, joined: bool, team: int) -> void:
 	if presence == null:
 		return
 	var row := Label.new()
-	var team_n: String = Game.TEAM_NAMES[clampi(team, 0, 1)]
+	var team_n := tr(Game.TEAM_NAMES[clampi(team, 0, 1)])
+	row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # #432: a name stays a name
 	if joined and Game.is_ffa():
-		row.text = "%s joined" % player_name
+		row.text = tr("%s joined") % player_name
 		row.add_theme_color_override("font_color", _JOIN)
 	elif joined:
-		row.text = "%s joined  (%s)" % [player_name, team_n]
+		row.text = tr("%s joined  (%s)") % [player_name, team_n]
 		row.add_theme_color_override("font_color", _JOIN)
 	else:
-		row.text = "%s left" % player_name
+		row.text = tr("%s left") % player_name
 		row.add_theme_color_override("font_color", _LEAVE)
 	row.add_theme_font_size_override("font_size", 16)
 	row.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

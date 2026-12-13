@@ -230,6 +230,7 @@ var map_kill_y := -INF # scene metadata kill_y if set, else Maps.kill_y; pawns u
 var mouse_sens := 1.0 # multiplier on Player.MOUSE_SENS (settings)
 var ads_sens := 0.45 # extra multiplier while aiming down sights / scoped
 var pad_sens := 1.0 # #430: multiplier on PadInput.LOOK_SPEED (right-stick look)
+var language := 0 # #432: Language.NAMES index (0 = system language)
 var last_map: StringName = Maps.DEFAULT # menu's last pick (settings.cfg [match])
 var last_mode := MODE_TDM
 var last_kills := WIN_KILLS
@@ -545,7 +546,7 @@ func mode_short_name(m: int = -1) -> String:
 
 ## One-line explanation for a mode chip's tooltip.
 func mode_hint(m: int = -1) -> String:
-	return MODE_HINTS[clampi(mode if m < 0 else m, 0, MODE_HINTS.size() - 1)]
+	return tr(MODE_HINTS[clampi(mode if m < 0 else m, 0, MODE_HINTS.size() - 1)]) # #432
 
 
 ## "ffa", "FFA", "free" or "2" → MODE_FFA. Unknown → -1.
@@ -1957,7 +1958,7 @@ const COLORBLIND_TEAMS := [
 ]
 ## Rebindable gameplay actions, in menu order. toggle_mouse (Esc / pause) stays fixed.
 const REBIND_ACTIONS := [
-	["move_forward", "Forward"], ["move_back", "Back"], ["move_left", "Left"], ["move_right", "Right"],
+	["move_forward", "Forward"], ["move_back", "Backward"], ["move_left", "Left"], ["move_right", "Right"],
 	["jump", "Jump"], ["sprint", "Sprint"], ["crouch", "Crouch / slide"], ["grapple", "Grapple"],
 	["fire", "Fire"], ["zoom", "Aim"], ["reload", "Reload"], ["switch_weapon", "Switch weapon"],
 	["weapon_1", "Weapon 1"], ["weapon_2", "Weapon 2"], ["weapon_3", "Weapon 3"], ["weapon_4", "Weapon 4"],
@@ -2006,6 +2007,13 @@ func set_ads_sens(v: float) -> void:
 
 func set_pad_sens(v: float) -> void:
 	pad_sens = clampf(v, PadInput.SENS_MIN, PadInput.SENS_MAX)
+	save_settings()
+
+
+## #432: interface language. Applies at once: Controls re-translate their own text.
+func set_language(v: int) -> void:
+	language = clampi(v, 0, Language.NAMES.size() - 1)
+	Language.apply(language)
 	save_settings()
 
 

@@ -37,7 +37,7 @@ func _ready() -> void:
 	_result.offset_top = 220.0
 	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_result)
-	_hint = _label("%s restart  ·  %s next line  ·  Esc menu" % [
+	_hint = _label(tr("%s restart  ·  %s next line  ·  Esc menu") % [
 		Game.prompt_text("trials_restart"), Game.prompt_text("trials_next_line")], 16)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -46.0
@@ -67,7 +67,7 @@ func bind(run: Node) -> void:
 
 func _on_finished(ms: int, is_best: bool) -> void:
 	var day_best: bool = _run != null and bool(_run.daily_record)
-	var head := "NEW RECORD  " if is_best else ("BEST TODAY  " if day_best else "FINISHED  ")
+	var head := tr("NEW RECORD  ") if is_best else (tr("BEST TODAY  ") if day_best else tr("FINISHED  "))
 	_result.text = head + Trials.format_ms(ms)
 	_result.add_theme_color_override("font_color", Color(1.0, 0.87, 0.4) if is_best or day_best else Color(0.9, 0.97, 1.0))
 
@@ -86,12 +86,12 @@ func refresh(run: Node) -> void:
 	_line_label.text = "%s  %s · %s" % ["DAILY" if daily else "TRIALS", Maps.display_name(run.map_id), String(line.get("name", ""))]
 	_clock.text = Trials.format_ms(int(run.run_ms))
 	var best: int = int(run.best)
-	_best.text = ("Best %s" % Trials.format_ms(best)) if best > 0 else "No time yet"
+	_best.text = (tr("Best %s") % Trials.format_ms(best)) if best > 0 else tr("No time yet")
 	if daily:
 		var today: int = int(run.daily_best)
-		_best.text = ("Today %s" % Trials.format_ms(today) if today > 0 else "No time today") + "   ·   " + _best.text
+		_best.text = (tr("Today %s") % Trials.format_ms(today) if today > 0 else tr("No time today")) + "   ·   " + _best.text
 	var d: String = run.delta_vs_best()
-	_progress.text = "Checkpoint %s%s%s" % [run.progress_text(), "   " if d != "" else "", d]
+	_progress.text = tr("Checkpoint %s%s%s") % [run.progress_text(), "   " if d != "" else "", d]
 	# Split vs best: green ahead, red behind (only while a split is shown).
 	var col := Color(0.92, 0.97, 1.0)
 	if d != "" and run.has_method("ahead_of_best"):

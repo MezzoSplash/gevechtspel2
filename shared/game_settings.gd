@@ -18,6 +18,7 @@ static func load_settings(g: GameState, from: ConfigFile = null) -> void:
 		g.ads_sens = clampf(float(cfg.get_value("input", "ads_sens", 0.45)), g.ADS_SENS_MIN, g.ADS_SENS_MAX)
 		g.invert_y = bool(cfg.get_value("input", "invert_y", false))
 		g.pad_sens = clampf(float(cfg.get_value("input", "pad_sens", 1.0)), PadInput.SENS_MIN, PadInput.SENS_MAX)
+		g.language = clampi(int(cfg.get_value("profile", "language", 0)), 0, Language.NAMES.size() - 1)
 		var m := StringName(str(cfg.get_value("match", "map", String(Maps.DEFAULT))))
 		g.last_map = m if Maps.has(m) else Maps.DEFAULT
 		g.last_mode = clampi(int(cfg.get_value("match", "mode", g.MODE_TDM)), g.MODE_TDM, g.MODE_LAST)
@@ -83,6 +84,7 @@ static func load_settings(g: GameState, from: ConfigFile = null) -> void:
 		g.streak_choice = StreakDefs.sanitize(cfg.get_value("streaks", "choice", StreakDefs.default_ids()))
 	if g.streak_choice.is_empty():
 		g.streak_choice = StreakDefs.default_ids()
+	Language.apply(g.language) # #432
 	g.apply_audio()
 	# The saved size is the player's pick. It is only replaced when no connected monitor can show
 	# it, not when the window happens to start on a smaller one: with two monitors the window
@@ -115,6 +117,7 @@ static func save_settings(g: GameState) -> void:
 	cfg.set_value("match", "bots_enemies", g.last_bot_enemies)
 	cfg.set_value("match", "bot_difficulty", g.last_bot_difficulty)
 	cfg.set_value("profile", "name", g.profile_name)
+	cfg.set_value("profile", "language", g.language)
 	cfg.set_value("net", "recent", g.recent_servers)
 	cfg.set_value("net", "last", g.last_server)
 	cfg.set_value("net", "favorites", g.favorite_servers)

@@ -139,21 +139,21 @@ func show_winner(winner_peer_id: int, winner_name: String) -> void:
 		container.add_child(winner)
 		container.move_child(winner, 0)
 	var accent := HudLayout.ACCENT
-	var kicker := "WINNER"
+	var kicker := tr("WINNER")
 	var title := winner_name.to_upper()
 	var pale := false
 	if not Game.is_ffa():
 		accent = Player.team_color(clampi(winner_peer_id, Game.TEAM_A, Game.TEAM_B))
-		kicker = "YOUR TEAM WINS" if Game.local_team() == winner_peer_id else "WINNING TEAM"
+		kicker = tr("YOUR TEAM WINS") if Game.local_team() == winner_peer_id else tr("WINNING TEAM")
 		if Game.is_style_mode():
 			kicker += "  ·  %d STYLE" % Game.team_score(clampi(winner_peer_id, Game.TEAM_A, Game.TEAM_B))
 	elif winner_peer_id != 0 and winner_peer_id == local_peer_id:
-		kicker = "WINNER"
-		title = "YOU WIN"
+		kicker = tr("WINNER")
+		title = tr("YOU WIN")
 		pale = true
 	elif winner_peer_id == 0:
-		kicker = "ROUND OVER"
-		title = "NO WINNER"
+		kicker = tr("ROUND OVER")
+		title = tr("NO WINNER")
 		accent = Color(0, 0, 0, 0)
 	var side := CrystalStyle.Side.BOTTOM if accent.a > 0.0 else CrystalStyle.Side.NONE
 	var sb := CrystalUi.shard(Vector4(14, 6, 18, 8), 30, pale, side, accent, 1.0, Vector2(30, 8))
@@ -165,6 +165,7 @@ func show_winner(winner_peer_id: int, winner_name: String) -> void:
 	k.text = kicker
 	k.add_theme_color_override("font_color", Color(ScoreboardView.DARK, 0.6) if pale else (accent.lightened(0.2) if accent.a > 0.0 else CrystalUi.MUTE))
 	var nm := winner.get_node("V/Name") as Label
+	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # #432: a player name, or already tr()
 	nm.text = title
 	nm.add_theme_color_override("font_color", ScoreboardView.DARK if pale else ScoreboardView.TEXT)
 	winner.visible = true
@@ -216,15 +217,15 @@ func show_round_stats() -> void:
 func own_round_text() -> String:
 	var line: PackedStringArray = []
 	if stats.top_speed >= 1.0:
-		line.append("TOP SPEED %.1f m/s" % stats.top_speed)
+		line.append(tr("TOP SPEED %.1f m/s") % stats.top_speed)
 	if stats.longest_combo >= 2:
-		line.append("LONGEST COMBO %d MOVES" % stats.longest_combo)
+		line.append(tr("LONGEST COMBO %d MOVES") % stats.longest_combo)
 	var best := stats.best_of(local_peer_id)
 	if not best.is_empty():
-		line.append("BEST TRICK +%d" % int(best.pts))
+		line.append(tr("BEST TRICK +%d") % int(best.pts))
 	if line.is_empty():
 		return ""
-	return "YOUR ROUND  ·  " + "  ·  ".join(line)
+	return tr("YOUR ROUND  ·  ") + "  ·  ".join(line)
 
 
 func awards_text() -> String:

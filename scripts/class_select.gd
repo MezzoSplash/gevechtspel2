@@ -59,9 +59,9 @@ func _show() -> void:
 	_open_seq += 1
 	_title.text = "CHOOSE CLASS" if initial else "CHANGE CLASS"
 	_back.visible = not initial
-	_hint.text = "1–%d  or  click  to pick" % Game.loadouts.classes.size()
+	_hint.text = tr("1–%d  or  click  to pick") % Game.loadouts.classes.size()
 	if not initial:
-		_hint.text += "   ·   esc  back"
+		_hint.text += tr("   ·   esc  back")
 	_hint.text = _hint.text.to_upper()
 	_rebuild()
 	_refresh_sub()
@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 func _refresh_sub() -> void:
 	var sb := _sub.get_theme_stylebox("normal") as CrystalStyle
 	if initial:
-		_sub.text = "AUTO-PICK IN %d S  ·  %s" % [ceili(time_left), Game.loadouts.class_name_at(Game.loadouts.auto_index()).to_upper()]
+		_sub.text = tr("AUTO-PICK IN %d S  ·  %s") % [ceili(time_left), Game.loadouts.class_name_at(Game.loadouts.auto_index()).to_upper()]
 		# The seam runs out with the clock; red (danger) only in the last 3 s.
 		var late := time_left <= 3.0
 		sb.seam_side = CrystalStyle.Side.BOTTOM
@@ -165,7 +165,7 @@ func _rebuild() -> void:
 		b.text = "%d    %s" % [i + 1, str(c.name).to_upper()]
 		var hint := PlayerClasses.summary(c)
 		if queued:
-			hint = "NEXT SPAWN  ·  " + hint
+			hint = tr("NEXT SPAWN  ·  ") + hint
 		CrystalUi.button_hint(b, hint.to_upper())
 		if queued:
 			_mark_queued(b)

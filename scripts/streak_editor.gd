@@ -144,7 +144,7 @@ func blocked_reason(id: StringName) -> String:
 	if _pick.has(id) or same_cost_as(id) != &"":
 		return ""
 	if _pick.size() >= StreakDefs.MAX_SLOTS:
-		return "%d at most: remove one first." % StreakDefs.MAX_SLOTS
+		return tr("%d at most: remove one first.") % StreakDefs.MAX_SLOTS
 	return ""
 
 
@@ -257,7 +257,7 @@ func _toggle(id: StringName) -> void:
 	elif swapped != &"":
 		next[next.find(swapped)] = id # same kill cost: the new one takes its place
 	elif next.size() >= StreakDefs.MAX_SLOTS:
-		_info_reason.text = "%d at most: remove one first." % StreakDefs.MAX_SLOTS
+		_info_reason.text = tr("%d at most: remove one first.") % StreakDefs.MAX_SLOTS
 		return
 	else:
 		next.append(id)
@@ -269,7 +269,7 @@ func _toggle(id: StringName) -> void:
 	if defaulted:
 		_info_reason.text = "Pick at least one streak: the default is back."
 	elif swapped != &"" and not _pick.has(swapped):
-		_info_reason.text = "%s replaces %s (both %d kills). Saved." % [StreakDefs.name_of(id), StreakDefs.name_of(swapped), StreakDefs.kills(id)]
+		_info_reason.text = tr("%s replaces %s (both %d kills). Saved.") % [StreakDefs.name_of(id), StreakDefs.name_of(swapped), StreakDefs.kills(id)]
 	else:
 		_info_reason.text = saved_text()
 
@@ -279,7 +279,7 @@ func saved_text() -> String:
 	var names: PackedStringArray = []
 	for s in _pick:
 		names.append(StreakDefs.name_of(StringName(s)))
-	return "Saved: " + "  ·  ".join(names)
+	return tr("Saved: ") + "  ·  ".join(names)
 
 
 # --- drawing -----------------------------------------------------------------------------------
@@ -353,7 +353,7 @@ func _show_info(i: int) -> void:
 		_info_reason.text = ""
 		return
 	_info_name.text = StreakDefs.name_of(id)
-	_info_cost.text = "%d KILLS" % StreakDefs.kills(id)
+	_info_cost.text = tr("%d KILLS") % StreakDefs.kills(id)
 	_info_blurb.text = StreakDefs.blurb(id)
 	_info_reason.text = blocked_reason(id)
 

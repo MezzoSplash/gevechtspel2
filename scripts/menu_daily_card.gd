@@ -110,18 +110,18 @@ static func refresh(menu: MainMenu) -> void:
 	var line_name := String((lines[int(pick["line"])] as Dictionary).get("name", "")) if int(pick["line"]) < lines.size() else ""
 	(panel.find_child("Line", true, false) as Label).text = "%s · %s" % [Maps.display_name(map_id), line_name]
 	var ms := Trials.daily_best(date)
-	(panel.find_child("Best", true, false) as Label).text = ("Best today %s" % Trials.format_ms(ms)) if ms > 0 else "No time today yet"
+	(panel.find_child("Best", true, false) as Label).text = (menu.tr("Best today %s") % Trials.format_ms(ms)) if ms > 0 else menu.tr("No time today yet")
 	var style_map := Trials.course_map(menu.selected_map())
-	(panel.find_child("StyleLine", true, false) as Label).text = "%s · %d s, land combos on targets" % [
+	(panel.find_child("StyleLine", true, false) as Label).text = menu.tr("%s · %d s, land combos on targets") % [
 		Maps.display_name(style_map), int(Trials.STYLE_TIME)]
 	var pts := Trials.style_best(style_map)
-	(panel.find_child("StyleBest", true, false) as Label).text = ("Best %s style" % Trials.format_points(pts)) if pts > 0 else "No score yet"
+	(panel.find_child("StyleBest", true, false) as Label).text = (menu.tr("Best %s style") % Trials.format_points(pts)) if pts > 0 else menu.tr("No score yet")
 	var career := CareerStats.load_stats()
 	var kills := CareerStats.total_kills(career)
-	(panel.find_child("CareerLine", true, false) as Label).text = "%d kill%s  ·  %d / %d challenges" % [
+	(panel.find_child("CareerLine", true, false) as Label).text = menu.tr("%d kill%s  ·  %d / %d challenges") % [
 		kills, "" if kills == 1 else "s", CareerStats.completed_count(career), CareerStats.CHALLENGES.size()]
 	var n := KillcamClips.list().size()
-	(panel.find_child("CareerBest", true, false) as Label).text = "Stats, challenges and %d saved clip%s" % [
+	(panel.find_child("CareerBest", true, false) as Label).text = menu.tr("Stats, challenges and %d saved clip%s") % [
 		n, "" if n == 1 else "s"]
 
 

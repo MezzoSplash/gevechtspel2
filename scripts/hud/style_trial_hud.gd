@@ -36,7 +36,7 @@ func _ready() -> void:
 	_result.offset_top = 220.0
 	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_result)
-	_hint = _label("%s restart  ·  Esc menu" % Game.prompt_text("trials_restart"), 16)
+	_hint = _label(tr("%s restart  ·  Esc menu") % Game.prompt_text("trials_restart"), 16)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -46.0
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -64,7 +64,7 @@ func bind(run: Node) -> void:
 
 
 func _on_finished(points: int, is_best: bool) -> void:
-	_result.text = ("NEW RECORD  " if is_best else "TIME  ") + Trials.format_points(points)
+	_result.text = (tr("NEW RECORD  ") if is_best else tr("TIME  ")) + Trials.format_points(points)
 	_result.add_theme_color_override("font_color", Color(1.0, 0.87, 0.4) if is_best else Color(0.9, 0.97, 1.0))
 
 
@@ -84,6 +84,6 @@ func refresh(run: Node) -> void:
 		_points.text = "Build a combo, land it on a target"
 		_result.text = ""
 	else:
-		_points.text = "%s style" % Trials.format_points(int(run.points))
+		_points.text = tr("%s style") % Trials.format_points(int(run.points))
 	var best: int = int(run.best)
-	_best.text = ("Best %s" % Trials.format_points(best)) if best > 0 else "No score yet"
+	_best.text = (tr("Best %s") % Trials.format_points(best)) if best > 0 else tr("No score yet")

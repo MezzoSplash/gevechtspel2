@@ -87,7 +87,7 @@ static func progress_for(g: Node, peers: Array) -> Array:
 	var planting := int(d.act) == Defuse.ACT_PLANT
 	var total := Defuse.PLANT_TIME if planting else Defuse.DEFUSE_TIME
 	var left := maxf(total - float(d.prog), 0.0)
-	return ["%s  %.1f" % ["PLANTING" if planting else "DEFUSING", left], clampf(float(d.prog) / total, 0.0, 1.0)]
+	return ["%s  %.1f" % [Language.t("PLANTING" if planting else "DEFUSING"), left], clampf(float(d.prog) / total, 0.0, 1.0)]
 
 
 func show_banner(title: String, sub: String, good: bool) -> void:
@@ -143,7 +143,7 @@ func _tick_death(death: ColorRect, me: Player, watched: Player) -> void:
 		_death_saved = {"alpha": death.color.a, "text": label.text, "top": label.offset_top, "bottom": label.offset_bottom,
 			"left": label.offset_left, "right": label.offset_right}
 	death.color.a = DEATH_DIM if watched else float(_death_saved.alpha)
-	label.text = "ELIMINATED\n%s" % watched.display_name.to_upper() if watched else "ELIMINATED"
+	label.text = tr("ELIMINATED") + ("\n%s" % watched.display_name.to_upper() if watched else "")
 	# Low in the middle, under the crosshair and the round banner: the view is the point now.
 	label.offset_top = 150.0
 	label.offset_bottom = 230.0

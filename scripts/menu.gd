@@ -184,7 +184,7 @@ func _crystal_home() -> void:
 	# kleine knoppen van 44 px, samen op één regel. Zo staat er geen enkele knop meer alleen.
 	var loadout := HBoxContainer.new()
 	loadout.name = "LoadoutRow"
-	loadout.add_theme_constant_override("separation", 6)
+	loadout.add_theme_constant_override("separation", 4) # #432: 6 → 4, zodat KLASSEN … TUTORIAL ook in het Nederlands binnen 600 px past
 	loadout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	home.add_child(loadout)
 	home.move_child(loadout, $Center/Home/QuitButton.get_index() + 1)
@@ -277,6 +277,15 @@ static func _crystal_back(b: Button) -> void:
 ## wrappers, so the rest of the menu and every check call the same names as before. The option
 ## arrays and `_filling_match` stay on the menu, because the rest of it and the checks read them.
 var _rows: MenuMatchRows
+
+
+## #432: a language switch in Settings. Controls re-translate their own text; what the menu built
+## from pieces (the map blurb, the mode hint, the daily card lines) is rebuilt here.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not _map_blurbs.is_empty():
+		_match_rows().refresh_limit_labels(selected_mode())
+		_match_rows().refresh_match_blurb()
+		MenuDailyCard.refresh(self)
 
 
 func _match_rows() -> MenuMatchRows:
@@ -382,11 +391,11 @@ func selected_bot_difficulty() -> int:
 ## Lobby header: what the server runs. FFA: one player list, no team buttons.
 func set_lobby_match_info(map_id: StringName, mode: int) -> void:
 	if _lobby_info:
-		_lobby_info.text = "%s  ·  %s  ·  first to %d %s" % [
-			Maps.display_name(map_id), Game.mode_name(mode), Game.score_limit(), Game.score_word()
+		_lobby_info.text = tr("%s  ·  %s  ·  first to %d %s") % [
+			Maps.display_name(map_id), Game.mode_name(mode), Game.score_limit(), tr(Game.score_word())
 		]
 		if not Game.is_defuse(mode): # #161: Defuse has no match clock
-			_lobby_info.text += "  ·  %d min" % int(Game.round_time / 60.0)
+			_lobby_info.text += tr("  ·  %d min") % int(Game.round_time / 60.0)
 	var ffa := Game.is_ffa(mode)
 	$Center/Lobby/TeamRow.visible = not ffa
 	$Center/Lobby/Teams/OrangeCol.visible = not ffa

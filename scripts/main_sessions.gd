@@ -198,7 +198,7 @@ static func start_server(m: Node, port: int, dedicated: bool, map_id: StringName
 	var err := peer.create_server(port, 10)
 	if err != OK:
 		m._menu_match = true # still in the menu: the background match starts again
-		m._set_status("Could not host on port %d (err %d)" % [port, err])
+		m._set_status(m.tr("Could not host on port %d (err %d)") % [port, err])
 		print("SERVER: create_server failed with err %d" % err)
 		return
 	m.multiplayer.multiplayer_peer = peer
@@ -223,7 +223,7 @@ static func start_server(m: Node, port: int, dedicated: bool, map_id: StringName
 		m._state_timer = 0.0
 		m._fill_bots()
 		return
-	m._open_lobby("Hosting on port %d — waiting in lobby." % port)
+	m._open_lobby(m.tr("Hosting on port %d — waiting in lobby.") % port)
 	Game.in_lobby = true
 	Game.set_lobby_member(1, Game.player_name, Game.preferred_team)
 
@@ -241,13 +241,13 @@ static func connect_to_server(m: Node) -> void:
 	var err := peer.create_client(ip, port)
 	if err != OK:
 		m._menu_match = true
-		m._set_status("Connect failed to start (err %d)" % err)
+		m._set_status(m.tr("Connect failed to start (err %d)") % err)
 		print("CLIENT: create_client failed with err %d" % err)
 		return
 	m.multiplayer.multiplayer_peer = peer
 	Game.is_offline = false
 	Game.is_dedicated = false
-	m._set_status("Connecting to %s:%d …" % [ip, port])
+	m._set_status(m.tr("Connecting to %s:%d …") % [ip, port])
 	print("CLIENT: multiplayer_peer set, waiting for connection...")
 
 

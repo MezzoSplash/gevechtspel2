@@ -46,6 +46,13 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 - One responsibility per file, a file stops around 700 lines and a function around 60; going past that is a signal, not a rule. `game.gd` and `player.gd` still carry more than one job and are split in that order (`hud.gd` is done, #315). One source per data table: a second copy of the same mapping (shadow quality, layout offsets, score order) is a bug waiting for one side to change.
 - A change to anything sent over the network bumps `NET_VERSION`. A refactor must not.
 
+## Language (#432)
+
+- English is the source: every UI text in the code stays English and is the msgid. Dutch lives in `i18n/nl.po`. Settings > Game > Language picks System (the OS language if there is a translation, else English), English or Nederlands; `shared/language.gd` applies it.
+- A Label, Button, OptionButton item, tooltip or placeholder translates its own `.text` when it equals a msgid. Text built in code (`"%d kills" % n`, joined pieces) goes through `tr()`, or `Language.t()` in static code, with the format string as msgid: `tr("first to %d kills") % n`. Measure shown text with `atr(text)` (see `HudSkin.fit_label`). A label that shows a player name or chat gets `auto_translate_mode = DISABLED`.
+- Stay English on purpose: trick words, the combo and speed meters, weapon, class, map, streak and mode names, key and pad names, STYLE / STYLE KING / FINAL KILLCAM, the perf overlay and the licence text.
+- New UI text means a new `nl.po` entry in the same PR. `tools/check_i18n` fails on a `tr("…")` literal or a shown English text without one, on placeholders that differ, and on English left in the Dutch menu or HUD. Checks always run in English (`Language.is_check_run`); `check_i18n`, `check_home_rows_nl` and `check_hud_layout_nl` switch to Dutch themselves.
+
 ## Checks
 
 - `tools/run_checks.sh` imports the project and runs every headless `tools/check_*`; CI runs it on every push and PR. It must exit 0 before a merge, and only merge when the PR's own CI is green: no overrides or auto-merge on red. Known-failing and skipped checks are listed at the top of the script. It gives Godot a fresh `XDG_DATA_HOME` per run, so checks neither read nor overwrite your own `user://` (the menu saves every match choice to `settings.cfg`); `CHECK_KEEP_USER_DATA=1` turns that off.
