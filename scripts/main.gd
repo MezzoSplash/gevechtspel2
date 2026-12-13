@@ -114,6 +114,8 @@ func _ready() -> void:
 		menu.trials_pressed.connect(_play_trials)
 	if menu.has_signal("daily_pressed"):
 		menu.daily_pressed.connect(_play_daily)
+	if menu.has_signal("style_pressed"):
+		menu.style_pressed.connect(_play_style)
 	if menu.has_signal("tutorial_pressed"):
 		menu.tutorial_pressed.connect(_play_tutorial)
 	if menu.has_signal("start_match_pressed"):
@@ -139,6 +141,10 @@ func _ready() -> void:
 	if args.has("tutorial") and int(args.get("tutorial", -1)) >= 0:
 		# #429: --tutorial start meteen in de movement-tutorial.
 		_play_tutorial()
+		return
+	if args.get("style_trial", false):
+		# #325: --style-trial start meteen de style-trial (op --map, anders Townhouses).
+		_play_style(args.map)
 		return
 	if int(args.get("trials", -1)) >= 0:
 		# #325: --trials [line] start meteen in Trials; handig voor de check en een snelle blik.
@@ -441,6 +447,16 @@ func _play_daily() -> void:
 		return
 	MainSessions.start_solo_course(self, StringName(pick["map"]))
 	_start_trials_run(int(pick["line"]), date)
+
+
+## #325: de style-trial: 30 s style op `map`, of anders de map die in het menu gekozen is.
+func _play_style(map: StringName = &"") -> void:
+	MainSessions.start_solo_course(self, Trials.course_map(map if map != &"" else menu.selected_map()))
+	_start_style_trial()
+
+
+func _start_style_trial() -> void:
+	await MainSessions.start_style_trial(self)
 
 
 ## #429: de movement-tutorial. Solo op Townhouses, met de oefenbaan als losse node erbij.

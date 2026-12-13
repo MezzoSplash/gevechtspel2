@@ -5,6 +5,7 @@ extends Control
 signal play_local_pressed
 signal trials_pressed
 signal daily_pressed # #426: de dagelijkse uitdaging (Trials op de lijn van vandaag)
+signal style_pressed # #325: de style-trial (30 s style op de gekozen map)
 signal tutorial_pressed # #429: de movement-tutorial
 signal host_pressed
 signal connect_pressed

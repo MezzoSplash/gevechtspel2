@@ -102,6 +102,33 @@ static func start_trials_run(m: Node, line: int, daily := "") -> void:
 	layer.bind(run)
 
 
+## #325: de style-trial op de map van start_solo_course. Hangt in dezelfde `trials`/`trials_hud`-plekken
+## als een Trials-run, dus de matchklok, de pauze en het stoppen behandelen hem hetzelfde.
+static func start_style_trial(m: Node) -> void:
+	await m.get_tree().physics_frame
+	var pawn: Player = m.players_root.get_node_or_null(str(m.multiplayer.get_unique_id())) as Player
+	if pawn == null:
+		push_warning("Style-trial: geen pawn om aan te hangen")
+		Game.trials = false
+		return
+	var run := Node3D.new()
+	run.set_script(load("res://scripts/style_trial.gd"))
+	run.name = "StyleTrial"
+	m.world.add_child(run)
+	if not run.setup(m, pawn, Game.map_id):
+		push_warning("Style-trial: kon de trial niet opzetten")
+		run.queue_free()
+		Game.trials = false
+		return
+	m.trials = run
+	var layer := CanvasLayer.new()
+	layer.set_script(load("res://scripts/hud/style_trial_hud.gd"))
+	layer.name = "StyleTrialHud"
+	m.get_node("CanvasLayer").add_child(layer)
+	m.trials_hud = layer
+	layer.bind(run)
+
+
 static func stop_trials(m: Node) -> void:
 	if m.tutorial_hud != null and is_instance_valid(m.tutorial_hud):
 		m.tutorial_hud.queue_free()

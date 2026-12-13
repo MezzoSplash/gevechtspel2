@@ -3,6 +3,8 @@ extends RefCounted
 ## #426: de kaart "DAILY TRIAL" op het home-scherm: de Trials-lijn van vandaag (Trials.daily_pick), de
 ## beste tijd van vandaag en START. Rechts naast de menukolom, op de plek van de "NEW HERE?"-kaart; staat
 ## die er nog (eerste start), dan hangt deze eronder. Een kind van het menu met de naam "DailyCard".
+## #325: daaronder de STYLE TRIAL (30 s style op de gekozen map) met het record van die map en een eigen
+## START ("StyleStart").
 
 const NAME := "DailyCard"
 
@@ -20,8 +22,8 @@ static func build(menu: MainMenu) -> void:
 	panel.offset_left = -260
 	panel.offset_right = 260
 	var below_offer := menu.get_node_or_null("TutorialOffer") != null
-	panel.offset_top = 116 if below_offer else -66
-	panel.offset_bottom = 246 if below_offer else 64
+	panel.offset_top = 116 if below_offer else -106
+	panel.offset_bottom = 330 if below_offer else 108
 	var card_box := CrystalStyle.new()
 	card_box.fill = Color(0.05, 0.07, 0.10, 0.92)
 	card_box.seam_side = CrystalStyle.Side.BOTTOM
@@ -39,30 +41,44 @@ static func build(menu: MainMenu) -> void:
 	pad.add_theme_constant_override("margin_top", 16)
 	pad.add_theme_constant_override("margin_bottom", 16)
 	skin.add_child(pad)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	pad.add_child(rows)
+	_section(rows, "DAILY TRIAL", "", "Start", func() -> void: menu.daily_pressed.emit(), menu)
+	rows.add_child(HSeparator.new())
+	# #325: de style-trial op de map die in het menu gekozen is.
+	_section(rows, "STYLE TRIAL", "Style", "StyleStart", func() -> void: menu.style_pressed.emit(), menu)
+	menu.add_child(panel)
+	refresh(menu)
+
+
+## Eén regel van de kaart: titel, twee tekstregels (`<prefix>Line`, `<prefix>Best`) en een START-knop.
+static func _section(parent: Control, title_text: String, prefix: String, button_name: String, on_press: Callable,
+		menu: MainMenu) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	pad.add_child(row)
+	parent.add_child(row)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 4)
+	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
 	var title := Label.new()
-	title.text = "DAILY TRIAL"
-	title.add_theme_font_size_override("font_size", 22)
+	title.text = title_text
+	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(0.93, 0.96, 1.0))
 	col.add_child(title)
 	var line := Label.new()
-	line.name = "Line"
-	line.add_theme_font_size_override("font_size", 17)
+	line.name = prefix + "Line"
+	line.add_theme_font_size_override("font_size", 16)
 	line.add_theme_color_override("font_color", Color(0.78, 0.84, 0.9))
 	col.add_child(line)
 	var best := Label.new()
-	best.name = "Best"
-	best.add_theme_font_size_override("font_size", 15)
+	best.name = prefix + "Best"
+	best.add_theme_font_size_override("font_size", 14)
 	best.add_theme_color_override("font_color", Color(0.65, 0.72, 0.8))
 	col.add_child(best)
 	var start := Button.new()
-	start.name = "Start"
+	start.name = button_name
 	start.text = "START"
 	start.theme_type_variation = &"MenuButtonBig"
 	start.custom_minimum_size = Vector2(150, 0)
@@ -70,9 +86,7 @@ static func build(menu: MainMenu) -> void:
 	row.add_child(start)
 	start.pressed.connect(func() -> void:
 		menu.get_node("Center/Home/SoloButton").grab_focus() # de kaart verdwijnt met home (#498)
-		menu.daily_pressed.emit())
-	menu.add_child(panel)
-	refresh(menu)
+		on_press.call())
 
 
 ## De tekst van vandaag. Het menu roept dit aan bij elke terugkeer naar home: na een run is er een tijd,
@@ -91,6 +105,11 @@ static func refresh(menu: MainMenu) -> void:
 	(panel.find_child("Line", true, false) as Label).text = "%s · %s" % [Maps.display_name(map_id), line_name]
 	var ms := Trials.daily_best(date)
 	(panel.find_child("Best", true, false) as Label).text = ("Best today %s" % Trials.format_ms(ms)) if ms > 0 else "No time today yet"
+	var style_map := Trials.course_map(menu.selected_map())
+	(panel.find_child("StyleLine", true, false) as Label).text = "%s · %d s, land combos on targets" % [
+		Maps.display_name(style_map), int(Trials.STYLE_TIME)]
+	var pts := Trials.style_best(style_map)
+	(panel.find_child("StyleBest", true, false) as Label).text = ("Best %s style" % Trials.format_points(pts)) if pts > 0 else "No score yet"
 
 
 static func start_button(menu: MainMenu) -> Button:
@@ -98,15 +117,27 @@ static func start_button(menu: MainMenu) -> Button:
 	return panel.find_child("Start", true, false) as Button if panel else null
 
 
-## ← gaat terug naar de laatste knop van de Loadout-rij, ↑ naar de NEW HERE-kaart als die er staat;
-## verder blijft de focus op START. Sluit de NEW HERE-kaart, dan wijst de rij hierheen (rewire).
+static func style_button(menu: MainMenu) -> Button:
+	var panel := menu.get_node_or_null(NAME)
+	return panel.find_child("StyleStart", true, false) as Button if panel else null
+
+
+## ← gaat terug naar de laatste knop van de Loadout-rij, ↑ naar de NEW HERE-kaart als die er staat, ↓ naar
+## de START van de style-trial (en vandaar ↑ terug); verder blijft de focus staan. Sluit de NEW HERE-kaart,
+## dan wijst de rij hierheen (rewire).
 static func wire_focus(menu: MainMenu, row_last: Button) -> void:
 	var start := start_button(menu)
 	if start == null or row_last == null:
 		return
+	var style := style_button(menu)
 	start.focus_neighbor_left = start.get_path_to(row_last)
 	start.focus_neighbor_right = start.get_path_to(start)
-	start.focus_neighbor_bottom = start.get_path_to(start)
+	start.focus_neighbor_bottom = start.get_path_to(style if style != null else start)
+	if style != null:
+		style.focus_neighbor_left = style.get_path_to(row_last)
+		style.focus_neighbor_right = style.get_path_to(style)
+		style.focus_neighbor_bottom = style.get_path_to(style)
+		style.focus_neighbor_top = style.get_path_to(start)
 	var offer: Button = menu._tutorial_start()
 	start.focus_neighbor_top = start.get_path_to(offer if offer != null and offer.is_visible_in_tree() else start)
 	if offer != null:
