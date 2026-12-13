@@ -33,6 +33,9 @@ extends Resource
 ## Rate per second (not per tick!) at which a reached ring point is left for the next angle on the
 ## enemy. Per tick would make the character depend on the frame rate. This is "slaat vaker een hoek om".
 @export var flank_switch_per_s: float = 0.0
+## #323: times the difficulty's grapple chance when an anchor out of a retreat turns up. The holder and
+## the flanker would rather leave on a rope than trade at low HP; the brawlers mostly sprint.
+@export var grapple_escape: float = 0.5
 
 ## How much further than its gun's fight range a bot may wander and still shoot.
 const CLOSE_ENOUGH_M := 4.0

@@ -1331,10 +1331,19 @@ func _tick_grapple_input(on_floor: bool, locked: bool, delta: float) -> void:
 ## After the tick's own movement: end the pull if it is over, else pull. A wallrun or a dive that
 ## started this tick takes over (the grapple carried you into it), the key comes off, the line is cut.
 func _apply_grapple_pull(delta: float) -> void:
+	tick_grapple_pull(delta, (not is_dead) and Input.is_action_pressed("grapple"))
+	# #381: the owner publishes its aim so other screens (and the killcam) can see it; a remote copy
+	# keeps what the wire delivered.
+	if is_local() and weapon != null:
+		ads_amt = weapon.ads_amt()
+
+
+## One tick of the pull with the key state given: the human's comes from Input, a bot's from its
+## brain (#323: on a server, Input is whoever sits at that keyboard). Publishes grappling/grapple_at.
+func tick_grapple_pull(delta: float, held: bool) -> void:
 	if _grapple.active:
-		var held := (not is_dead) and Input.is_action_pressed("grapple")
 		var ex: Array[RID] = [get_rid()]
-		if _wallrunning or _diving or _grapple.should_end(global_position, held, get_world_3d().direct_space_state, ex):
+		if is_dead or _wallrunning or _diving or _grapple.should_end(global_position, held, get_world_3d().direct_space_state, ex):
 			_grapple.release()
 		else:
 			_grapple.t += delta
@@ -1342,10 +1351,6 @@ func _apply_grapple_pull(delta: float) -> void:
 	grappling = _grapple.active
 	if grappling:
 		grapple_at = _grapple.anchor
-	# #381: the owner publishes its aim so other screens (and the killcam) can see it; a remote copy
-	# keeps what the wire delivered.
-	if is_local() and weapon != null:
-		ads_amt = weapon.ads_amt()
 
 
 ## Every machine, every frame: the rope from the reaching hand to the anchor, and the hand itself.

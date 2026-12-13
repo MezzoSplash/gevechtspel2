@@ -18,3 +18,4 @@ slide_max_m = 14.0
 flank_only = true
 flank_patience = 2.5
 flank_switch_per_s = 1.5
+grapple_escape = 1.0

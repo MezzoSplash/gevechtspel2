@@ -204,6 +204,10 @@ var _trick_t := 0.0
 var _trick_cd := 0.0
 var _trick_scan_t := 0.0
 var _trick_plan := {}
+## #323: the grapple (BotGrapple). The rope itself is the pawn's own Grapple; this is only when to look
+## for an anchor next and why the running pull was started.
+var _grapple_scan := 0.0
+var _grapple_why: int = 0 # BotGrapple.Why
 
 
 func setup(p: Player, nav: NavigationAgent3D) -> void:
@@ -246,6 +250,7 @@ func physics_tick(delta: float) -> void:
 		pawn.velocity = Vector3.ZERO
 		return
 	if Game.play_locked():
+		BotGrapple.cancel(self)
 		pawn.velocity.x = 0.0
 		pawn.velocity.z = 0.0
 		if not pawn.is_on_floor():
@@ -253,6 +258,7 @@ func physics_tick(delta: float) -> void:
 		pawn.move_and_slide()
 		return
 	if pawn.is_lunging():
+		BotGrapple.cancel(self)
 		_move(delta)
 		return
 	_burst_pause = maxf(_burst_pause - delta, 0.0)
@@ -267,6 +273,10 @@ func physics_tick(delta: float) -> void:
 	BotNav.track_stuck(self, delta)
 	var enemy := _pick_target(delta)
 	_tick_streaks(delta, enemy)
+	if pawn.is_grappling(): # #323: the rope is the plan until the pull ends (BotGrapple, in _move)
+		BotGrapple.steer(self, enemy, delta)
+		_move(delta)
+		return
 	# #150: low HP after a hit. Sprint out, then the flipped flank brings them back in.
 	if _hurt_retreat_left > 0.0 and enemy != null:
 		_set_state(State.RETREAT)

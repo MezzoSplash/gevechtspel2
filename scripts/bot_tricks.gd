@@ -15,7 +15,8 @@ static func tick(b: BotBrain, delta: float) -> void:
 	var foe := b._target
 	var has_foe := foe != null and is_instance_valid(foe) and not foe.is_dead
 	b._tick_wall_trick(delta, on_floor, has_foe)
-	var tricking := b._trick != BotBrain.Trick.NONE # a dive or slide key would end the wallrun (crouch drops it)
+	# A dive or slide key would end the wallrun (crouch drops it) or the grapple's pull (#323).
+	var tricking := b._trick != BotBrain.Trick.NONE or b.pawn._grapple.active
 	# A slide to close the last stretch of a fight, on the floor, moving fast, off cooldown.
 	if tricking:
 		pass
@@ -65,6 +66,11 @@ static func tick(b: BotBrain, delta: float) -> void:
 	# crouch = 1 for a bot with no key, no slide and no ceiling: one bot per match crawling at full speed.
 	# It also never got its _dive_cd, _dive_used or landing roll, so it could not dive again.
 	Movement.tick_dive_roll(b.pawn, delta)
+	# #323: the grapple goes last, like MoveTick's pull after the human's movement phases.
+	BotGrapple.tick(b, delta, on_floor)
+	# A server bot never ran PawnFeel.tick_move_fx, so its move_fx stayed NONE: no wallrun, dive, roll or
+	# grapple on another screen, in the killcam or in its style track. The same ranking a human's uses.
+	b.pawn.move_fx = PawnFeel.move_fx_of(b.pawn)
 	# The same stance code the human runs: crouch follows the held key, and releases when the slide,
 	# the dive or the roll is over.
 	b.pawn._update_stance(delta, on_floor)
@@ -116,6 +122,8 @@ static func try_start_wall_trick(b: BotBrain) -> void:
 	# A held crouch (the tail of a slide) would drop the wallrun the moment it starts.
 	if b.state == BotBrain.State.FIGHT or b._unstick_left > 0.0 or b.pawn._sliding or b.pawn._diving or b.pawn._roll_t > 0.0 or b.pawn.is_dead:
 		return
+	if b.pawn._grapple.active:
+		return # #323: on a rope
 	if b._crouch_hold > 0.0 or b._crouch_press:
 		return
 	var chance := float(Game.bot_profile().trick)
