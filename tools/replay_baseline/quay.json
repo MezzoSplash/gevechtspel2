@@ -127,10 +127,11 @@
   "map": "quay",
   "mode": "Team Deathmatch",
   "moves": {
-    "dive": 0,
-    "roll": 0,
+    "dive": 5,
+    "grapple": 0,
+    "roll": 5,
     "slide": 8,
-    "wallrun": 0
+    "wallrun": 21
   },
   "seed": 1234,
   "stance_pct": {
