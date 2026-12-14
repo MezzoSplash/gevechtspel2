@@ -8,6 +8,8 @@ extends RefCounted
 ## #427/#428: als derde regel CAREER: kills en gehaalde uitdagingen, en OPEN ("CareerOpen") naar het
 ## Career-scherm (stats, uitdagingen, en daaronder de bewaarde clips). Niet in de Loadout-rij: een vijfde
 ## knop past daar niet binnen de kolom (16 px-letters, #485).
+## Met Settings > Online leaderboards aan staat onder je eigen dagtijd het wereldrecord van vandaag
+## ("WorldBest"), opgevraagd bij de master. Zonder master of antwoord blijft die regel leeg.
 
 const NAME := "DailyCard"
 
@@ -48,6 +50,15 @@ static func build(menu: MainMenu) -> void:
 	rows.add_theme_constant_override("separation", 10)
 	pad.add_child(rows)
 	_section(rows, "DAILY TRIAL", "", "Start", func() -> void: menu.daily_pressed.emit(), menu)
+	var best := rows.find_child("Best", true, false) as Label
+	var world := Label.new()
+	world.name = "WorldBest"
+	world.add_theme_font_size_override("font_size", 14)
+	world.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45)) # goud, zoals de wereld-ghost
+	world.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	world.clip_text = true
+	world.visible = false
+	best.add_sibling(world)
 	rows.add_child(HSeparator.new())
 	# #325: de style-trial op de map die in het menu gekozen is.
 	_section(rows, "STYLE TRIAL", "Style", "StyleStart", func() -> void: menu.style_pressed.emit(), menu)
@@ -111,6 +122,7 @@ static func refresh(menu: MainMenu) -> void:
 	(panel.find_child("Line", true, false) as Label).text = "%s · %s" % [Maps.display_name(map_id), line_name]
 	var ms := Trials.daily_best(date)
 	(panel.find_child("Best", true, false) as Label).text = (menu.tr("Best today %s") % Trials.format_ms(ms)) if ms > 0 else menu.tr("No time today yet")
+	_ask_world(menu, panel, date, pick)
 	var style_map := Trials.course_map(menu.selected_map())
 	(panel.find_child("StyleLine", true, false) as Label).text = menu.tr("%s · %d s, land combos on targets") % [
 		Maps.display_name(style_map), int(Trials.STYLE_TIME)]
@@ -123,6 +135,39 @@ static func refresh(menu: MainMenu) -> void:
 	var n := KillcamClips.list().size()
 	(panel.find_child("CareerBest", true, false) as Label).text = menu.tr("Stats, challenges and %d saved clip%s") % [
 		n, "" if n == 1 else "s"]
+
+
+## Het wereldrecord van vandaag bij de master opvragen. Een ouder antwoord (vorige refresh, andere dag)
+## telt niet: de kaart onthoudt welk verzoek het laatste was.
+static func _ask_world(menu: MainMenu, panel: Node, date: String, pick: Dictionary) -> void:
+	var label := panel.find_child("WorldBest", true, false) as Label
+	if label == null:
+		return
+	if not TrialsOnline.enabled():
+		label.visible = false
+		return
+	var gen := int(panel.get_meta("world_gen", 0)) + 1
+	panel.set_meta("world_gen", gen)
+	var req := {"op": "board", "map": String(pick["map"]), "line": int(pick["line"]), "daily": date,
+		"id": TrialsOnline.player_id()}
+	Game.master.request(req, func(r: Dictionary) -> void:
+		if not is_instance_valid(label) or int(panel.get_meta("world_gen", 0)) != gen:
+			return
+		label.text = world_text(menu, r)
+		label.visible = label.text != "")
+
+
+## "World record 0:39.8 Zed", "World: no times yet", of leeg als de master niet antwoordde.
+static func world_text(menu: Node, reply: Dictionary) -> String:
+	if not bool(reply.get("ok", false)):
+		return ""
+	var top: Array = reply.get("top", [])
+	var world := menu.tr("World")
+	if top.is_empty():
+		return menu.tr("%s: no times yet") % world
+	var first: Dictionary = top[0]
+	return menu.tr("%s record %s") % [world, "%s %s" % [Trials.format_ms(int(first.get("ms", 0))),
+		MasterLink.clean_label(first.get("n", ""), "Player")]]
 
 
 static func start_button(menu: MainMenu) -> Button:

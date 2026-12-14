@@ -4,6 +4,8 @@ extends Node
 ## 2. Trials via Main op die lijn: de HUD toont het wereldrecord van Zed en de gouden ghost komt binnen.
 ## 3. De pawn loopt de lijn (de check zet hem elke tick verder, sneller dan Zed); de finish gaat naar de
 ##    master, die hem goedkeurt, en de HUD zegt daarna "World #1 of 2".
+## 0. Vooraf, op het home-scherm: "Daisy" zet een dagrun op de lijn van vandaag en de DAILY TRIAL-kaart
+##    toont daarna haar tijd als wereldrecord van vandaag ("WorldBest").
 
 var fails := 0
 
@@ -19,6 +21,7 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(main)
 	await get_tree().create_timer(1.0).timeout
 	Trials.clear_all()
+	await _check_daily_card(main)
 	var reply := await _submit_other()
 	_ok(bool(reply.get("ok", false)) and int(reply.get("rank", 0)) == 1, "another player's run is on the board (%s)" % str(reply))
 	main._play_trials(0, &"townhouses")
@@ -60,9 +63,41 @@ func _end() -> void:
 	get_tree().quit(0 if fails == 0 else 1)
 
 
+## De dagkaart op home: eerst geen tijden, na Daisy's dagrun haar tijd als wereldrecord van vandaag.
+func _check_daily_card(main: Node) -> void:
+	var menu: MainMenu = main.get_node("CanvasLayer/Menu")
+	var card := menu.get_node_or_null(MenuDailyCard.NAME)
+	_ok(card != null, "the home screen has the daily card")
+	if card == null:
+		return
+	var world := card.find_child("WorldBest", true, false) as Label
+	# Het menu vroeg bij het bouwen het standaardadres; --master-server geldt pas daarna. Terug naar home
+	# vraagt opnieuw, en een laat antwoord van dat eerste verzoek telt niet meer.
+	MenuDailyCard.refresh(menu)
+	await _until(func() -> bool: return world.visible)
+	_ok(world.visible and world.text.contains("no times yet"), "an empty day board reads so: %s" % world.text)
+	var date := Trials.today()
+	var pick := Trials.daily_pick(date)
+	var reply := await _submit_other(StringName(pick.map), int(pick.line), "Daisy", "d".repeat(32), date)
+	_ok(int(reply.get("daily_rank", 0)) == 1, "Daisy's run is on today's board (%s)" % str(reply))
+	MenuDailyCard.refresh(menu)
+	await _until(func() -> bool: return world.text.contains("Daisy"))
+	_ok(world.visible and world.text.contains("record") and world.text.contains("Daisy"),
+		"the daily card shows today's world record: %s" % world.text)
+	_ok(world.get_global_rect().end.x <= card.get_global_rect().end.x + 0.5 and
+		world.get_global_rect().end.y <= card.get_global_rect().end.y + 0.5, "the line stays inside the card")
+
+
+func _until(cond: Callable) -> void:
+	for i in 100:
+		if cond.call():
+			return
+		await get_tree().create_timer(0.05).timeout
+
+
 ## Een run van een ander, langzaam (6 m/s) over de hints van de lijn, zoals trials_run.gd hem opneemt.
-func _submit_other() -> Dictionary:
-	var cps: Array = Trials.load_lines(&"townhouses")[0].checkpoints
+func _submit_other(map := &"townhouses", line := 0, who := "Zed", id := "f".repeat(32), daily := "") -> Dictionary:
+	var cps: Array = Trials.load_lines(map)[line].checkpoints
 	var pos: Vector3 = cps[0]
 	var g := PackedFloat32Array()
 	var splits := PackedInt32Array()
@@ -77,8 +112,11 @@ func _submit_other() -> Dictionary:
 			splits.append(roundi(float(tick) * 1000.0 / 60.0))
 			next += 1
 	var st := {"done": false, "reply": {}}
-	Game.master.request({"op": "submit", "map": "townhouses", "line": 0, "ms": splits[splits.size() - 1],
-		"splits": Array(splits), "id": "f".repeat(32), "n": "Zed", "g": Marshalls.raw_to_base64(g.to_byte_array())},
+	var req := {"op": "submit", "map": String(map), "line": line, "ms": splits[splits.size() - 1],
+		"splits": Array(splits), "id": id, "n": who, "g": Marshalls.raw_to_base64(g.to_byte_array())}
+	if daily != "":
+		req["daily"] = daily
+	Game.master.request(req,
 		func(r: Dictionary) -> void:
 			st.reply = r
 			st.done = true)

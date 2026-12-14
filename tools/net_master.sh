@@ -56,7 +56,8 @@ check "the master never listed the --private server" '! grep -q "127.0.0.1:$PRIV
 check "no script errors on the master" '! grep -q "SCRIPT ERROR" "$MLOG"'
 check "no script errors on the servers" '! grep -q "SCRIPT ERROR" "$LOG" "$PLOG"'
 check "no script errors on the client" '! grep -q "SCRIPT ERROR" "$CLI"'
-check "the master took both Trials runs" '[[ $(grep -c "MASTER: run townhouses_0" "$MLOG") -eq 2 ]]'
+check "the master took both Trials runs" '[[ $(grep "MASTER: run townhouses_0" "$MLOG" | grep -vc "by Daisy") -eq 2 ]]'
+check "the master took the daily run" 'grep -q "MASTER: run .* by Daisy" "$MLOG"'
 check "no script errors on the board client" '! grep -q "SCRIPT ERROR" "$BLOG"'
 if [[ $fails -gt 0 ]]; then
 	echo "--- master log (tail) ---" >&2; tail -30 "$MLOG" >&2
