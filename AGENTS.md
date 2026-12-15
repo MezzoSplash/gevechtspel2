@@ -570,6 +570,14 @@ Polish what is there before adding more. New modes, maps or guns only when they 
   ~1620 lines. Checks: 19 checks on hits, deaths, pickups, killcam, speed FX and movement; the movement
   trace (`tools/probe_move_trace`) still matches main byte for byte; `check_death_report -- --net` against
   a local 8-bot server, no script errors on either side. No behaviour or protocol change.
+- v0.7.0 (released): online - the master server with the online server list (#425 route 2) and the
+  Trials world boards with the gold world ghost (#426), the daily world record on the home card;
+  Trials on all five maps with a daily challenge (#513) and the style trial (#514); spectators (#431);
+  the Dutch interface with a language choice (#432); controller support (#430), killcam clips (#427),
+  local career stats and challenges (#428), the crystal body shattering on a kill (#321), bots that
+  grapple (#323), own sounds plus LICENSES.txt and a credits screen (#135), the #317 splits (weapon,
+  menu, main, settings) and the Settings list stopping above Back (#479). `NET_VERSION` moved from
+  0.5.25 to 0.5.27: a 0.6.8 client is refused and everyone must update.
 - v0.6.8 (released): the reskin - HUD corners (#483: HP, gem and grenade bottom-left, the held weapon
   big with chips bottom-right, speed meter centred), the home screen with four main choices and a
   Loadout row (#485) and the modes grouped as KILLS / STYLE / GOAL (#480), with explicit focus

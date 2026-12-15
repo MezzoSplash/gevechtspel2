@@ -2,6 +2,20 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.7.0** — Online: een serverlijst, wereldranglijsten in Trials, kijken zonder te spelen, en het spel in het Nederlands.
+
+**Online serverlijst.** Het Join-scherm haalt de servers die online staan op bij de master server en toont ze als rijen met hun eigen status en ping. Een dedicated server meldt zich vanzelf aan (`--private` houdt hem eruit); een host die zelf een potje start, kiest op het Host-tabblad "List online". Lukt de master niet, dan zegt het scherm dat en werkt de rest zoals voorheen.
+
+**Trials op alle vijf maps**, met drie lijnen per map en elke dag een **dagelijkse uitdaging**. Op de master staan nu **wereldranglijsten**: per lijn en per dag de beste tijd van elke speler, met de geest van het wereldrecord in goud naast die van jezelf. De DAILY TRIAL-kaart op het startscherm toont het wereldrecord van vandaag. Nieuw is ook de **style-trial**: 30 seconden zoveel mogelijk style scoren op doelen. Wie niet online wil, zet het uit onder Settings > Game > Online leaderboards.
+
+**Toeschouwermodus.** Met Watch kijk je mee zonder te spelen: in derde persoon, eerste persoon of met een vrije camera, met scorebord, kill feed en de combo van wie je volgt. Een server heeft standaard twee kijkplaatsen bovenop de tien spelers.
+
+**Nederlands.** De hele interface is er in het Nederlands, met een taalkeuze onder Settings > Game > Language.
+
+Verder: **controller-ondersteuning** (ook Steam Deck), killcam-**clips** bewaren, terugkijken en als video wegschrijven met K, een **career-scherm** met je stats en twaalf uitdagingen, het **kristallen lichaam** dat bij een kill in scherven breekt (het hoofd eerst bij een headshot), **bots** die de grapple gebruiken, eigen geluiden met een licentie- en creditscherm, en een Settings-lijst die boven de Back-knop stopt.
+
+**Let op: iedereen moet updaten.** Het protocol gaat van 0.5.25 naar 0.5.27, voor de headshot-breuk en de toeschouwers. Een 0.6.8-client wordt geweigerd.
+
 **v0.6.8** — Een nieuw jasje voor HUD en menu, streaks in de style-modi, en een veiligere server.
 
 De **HUD** is opnieuw ingedeeld. Linksonder staan je HP-balk met het getal ernaast, de gem en je granaten. Rechtsonder staat het wapen dat je vasthoudt, groot met naam en munitie, en je andere wapens als kleine chips. De snelheidsmeter staat vast in het midden onderaan. Alles ligt op één onderlijn en niets stapelt meer op je geweer.
