@@ -2,14 +2,26 @@ class_name CrystalHands
 extends Node3D
 ## Two detached floating crystal hands that hold the gun (B1 body, replaces the #165 box arms).
 ## Purely visual and client-side: every machine places its own copy from the pawn's weapon node.
-## Right hand on the grip (just behind the weapon root), left on the foregrip (part-way to the
-## muzzle), so it fits every gun without per-weapon data. `reach` can pull one hand elsewhere (the
-## wall-run touch); the pose driver sets it. Same script for the third-person body and the viewmodel.
+## Right hand on the grip, left on the foregrip. `reach` can pull one hand elsewhere (the wall-run
+## touch); the pose driver sets it. Same script for the third-person body and the viewmodel.
+## #526: the grip used to be one fixed point 6 cm behind the gun's origin. fit_model scales every gun
+## to its own length, so on a long gun that point was the stock. Now each gun has its grip and
+## foregrip as a share of its length from the rear (GRIPS); the gun models themselves are untouched.
 
-## Foregrip: this far from the grip toward the muzzle (0 grip, 1 muzzle).
-const SUPPORT_T := 0.45
-## Grip point in the weapon's local space (just under and behind its origin).
-const GRIP_OFFSET := Vector3(0.0, -0.04, 0.06)
+## Per gun: [grip, foregrip] as a share of WeaponModel.held_length from the rear end, then the height
+## of each under the gun's axis (m, unscaled). Read off the first-person shots (tools/shot_view_hands).
+## Handguns: the support hand cups the shooting hand, just in front of and under it.
+const GRIPS := {
+	&"rifle": [0.36, 0.66, -0.05, -0.035],
+	&"smg": [0.40, 0.68, -0.05, -0.035],
+	&"shotgun": [0.30, 0.64, -0.045, -0.035],
+	&"slug": [0.30, 0.64, -0.045, -0.035],
+	&"sniper": [0.34, 0.60, -0.05, -0.035],
+	&"lmg": [0.38, 0.62, -0.05, -0.04],
+	&"pistol": [0.20, 0.28, -0.06, -0.08],
+	&"revolver": [0.18, 0.26, -0.06, -0.08],
+}
+const DEFAULT_GRIP := [0.32, 0.62, -0.045, -0.035]
 
 var weapon: Weapon
 ## Optional override per hand: [point in this node's space, weight 0..1]. Empty = on the gun.
@@ -37,12 +49,21 @@ static func _make(parent: Node3D, n: String, w: Weapon, glow: Material, size: fl
 	h._size = size
 	parent.add_child(h)
 	var shell := CrystalMesh.shell_material()
+	if view:
+		# #526: centimetres from the lens a flat-lit shard read as a plaster cube. A cool rim and a
+		# bit more gloss make the facets read as cut crystal.
+		shell.rim_enabled = true
+		shell.rim = 0.6
+		shell.rim_tint = 0.4
+		shell.roughness = 0.22
+		shell.albedo_color = Color(0.80, 0.86, 0.94)
 	for i in 2:
 		var hand := Node3D.new()
 		h.add_child(hand)
 		CrystalBody.mesh_part(hand, &"hand", shell).rotation.x = -PI / 2 # point along the gun
-		var wrist := CrystalBody.mesh_part(hand, &"spark", glow)
-		wrist.position = Vector3(0, 0, 0.08)
+		var wrist := CrystalBody.mesh_part(hand, &"wrist", glow) # glowing band, not a loose cube
+		wrist.rotation.x = -PI / 2
+		wrist.position = Vector3(0, 0, 0.075)
 		h._hands.append(hand)
 	return h
 
@@ -52,12 +73,14 @@ func hand_targets() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if weapon == null or not is_instance_valid(weapon):
 		return out
+	var id: StringName = weapon.def.id if weapon.def else &""
+	var g: Array = GRIPS.get(id, DEFAULT_GRIP)
+	var length := WeaponModel.held_length(id)
+	var rear := WeaponModel.REAR_T * length # +Z is toward the stock
 	var wt := weapon.global_transform
-	var grip := wt * GRIP_OFFSET
-	var tip := weapon.muzzle.global_position if weapon.muzzle else wt * Vector3(0, 0, -0.5)
 	var inv := global_transform.affine_inverse()
-	out.append(inv * grip.lerp(tip, SUPPORT_T)) # left: foregrip
-	out.append(inv * grip) # right: grip
+	out.append(inv * (wt * Vector3(0.0, float(g[3]), rear - float(g[1]) * length))) # left: foregrip
+	out.append(inv * (wt * Vector3(0.0, float(g[2]), rear - float(g[0]) * length))) # right: grip
 	return out
 
 
