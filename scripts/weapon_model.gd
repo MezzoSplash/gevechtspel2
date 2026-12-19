@@ -33,32 +33,16 @@ static func fit_model(model: Node3D, id: StringName, rest_pos: Vector3) -> Dicti
 	model.position = Vector3.ZERO
 	model.scale = Vector3.ONE
 	var root := Vector3(rest_pos.x, rest_pos.y, rest_pos.z + 0.06)
-	var length := 0.42
+	var length := held_length(id)
 	match id:
-		&"pistol":
-			root = Vector3(0.20, -0.16, -0.26)
-			length = 0.30
-		&"shotgun":
-			root = Vector3(0.22, -0.18, -0.30)
-			length = 0.50
-		&"sniper":
-			root = Vector3(0.22, -0.17, -0.28)
-			length = 0.58
-		&"smg":
-			root = Vector3(0.21, -0.17, -0.27)
-			length = 0.40
-		&"revolver":
-			root = Vector3(0.19, -0.15, -0.30)
-			length = 0.30
-		&"lmg":
-			root = Vector3(0.23, -0.19, -0.30)
-			length = 0.62
-		&"slug":
-			root = Vector3(0.22, -0.18, -0.30)
-			length = 0.54
-		&"knife", &"shank":
-			root = Vector3(0.19, -0.15, -0.30)
-			length = 0.25
+		&"pistol": root = Vector3(0.20, -0.16, -0.26)
+		&"shotgun": root = Vector3(0.22, -0.18, -0.30)
+		&"sniper": root = Vector3(0.22, -0.17, -0.28)
+		&"smg": root = Vector3(0.21, -0.17, -0.27)
+		&"revolver": root = Vector3(0.19, -0.15, -0.30)
+		&"lmg": root = Vector3(0.23, -0.19, -0.30)
+		&"slug": root = Vector3(0.22, -0.18, -0.30)
+		&"knife", &"shank": root = Vector3(0.19, -0.15, -0.30)
 	var flash_root := muzzle_node(model)
 	var aabb := aabb_in_parent(model, flash_root)
 	var long := maxf(aabb.size.z, 0.05)
@@ -87,6 +71,26 @@ static func fit_model(model: Node3D, id: StringName, rest_pos: Vector3) -> Dicti
 		fit["sight"] = Vector3(top.get_center().x, top.end.y, top.get_center().z)
 		fit["sight_y"] = top.end.y
 	return fit
+
+
+## Length of the held gun in metres, muzzle to rear: fit_model scales every model to this. The model
+## then sits from REAR_T * length behind the gun's origin to the rest in front of it (#526: the
+## crystal hands use this to find the grip on any gun).
+static func held_length(id: StringName) -> float:
+	match id:
+		&"pistol", &"revolver": return 0.30
+		&"shotgun": return 0.50
+		&"sniper": return 0.58
+		&"smg": return 0.40
+		&"lmg": return 0.62
+		&"slug": return 0.54
+		&"knife", &"shank": return 0.25
+	return 0.42
+
+
+## Rear end of a fitted model behind the gun's origin, as a share of held_length (fit_model centres
+## the model 0.18 * length in front of the origin, so the rear is 0.5 - 0.18 behind it).
+const REAR_T := 0.32
 
 
 ## The muzzle point of a gun scene: a non-mesh node named Muzzle, else the older "muzzle_flash".

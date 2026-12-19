@@ -41,6 +41,18 @@ func _ready() -> void:
 		for i in 2:
 			worst = maxf(worst, arms.hand_position(i).distance_to(t[i]))
 		_ok(worst < 0.03, "%s: hands on the gun (off by %.3f m)" % [w.id, worst])
+		if w.id in [&"knife", &"shank"]:
+			continue
+		# #526: shares of the held length from the rear end. The shooting hand belongs on the grip, not
+		# the stock (long guns: >= 0.28), and the support hand sits in front of it, still on the gun.
+		var to_gun := bot.weapon.global_transform.affine_inverse() * arms.global_transform
+		var length := WeaponModel.held_length(w.id)
+		var rear := WeaponModel.REAR_T * length
+		var grip_s := (rear - (to_gun * t[1]).z) / length
+		var fore_s := (rear - (to_gun * t[0]).z) / length
+		var min_grip := 0.28 if length >= 0.4 else 0.15
+		_ok(grip_s >= min_grip and fore_s > grip_s + 0.05 and fore_s < 1.0,
+			"%s: grip at %.2f, foregrip at %.2f of the gun from the rear" % [w.id, grip_s, fore_s])
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shot="):
 			me.global_position = bot.global_position + bot.global_transform.basis.z * -2.2 + Vector3(0.8, 0, 0)

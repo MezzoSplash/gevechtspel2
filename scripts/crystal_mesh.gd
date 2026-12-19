@@ -72,8 +72,11 @@ static func _build(id: StringName) -> ArrayMesh:
 			return ring_stack([[-0.14, 0.04, 0.04], [-0.05, 0.12, 0.13], [0.07, 0.11, 0.12], [0.17, 0.0, 0.0]], 5, PI / 2)
 		&"visor":
 			return ring_stack([[-0.025, 0.11, 0.02], [0.025, 0.10, 0.02]], 4, PI / 4)
-		&"hand":
-			return ring_stack([[-0.06, 0.0, 0.0], [-0.01, 0.055, 0.045], [0.04, 0.05, 0.04], [0.07, 0.0, 0.0]], 4, PI / 4)
+		&"hand": # #526: six facets, flatter than wide and a knuckle ridge, so it reads as a fist, not a cube
+			return ring_stack([[-0.06, 0.0, 0.0], [-0.035, 0.042, 0.03], [0.01, 0.054, 0.036],
+				[0.045, 0.05, 0.032], [0.07, 0.0, 0.0]], 6, PI / 6)
+		&"wrist": # glowing band behind each hand (was a loose spark shard)
+			return ring_stack([[-0.008, 0.034, 0.026], [0.008, 0.034, 0.026]], 6, PI / 6)
 		&"foot": # along +Y; the pose turns it to point forward
 			return ring_stack([[-0.12, 0.0, 0.0], [-0.06, 0.06, 0.045], [0.08, 0.065, 0.05], [0.14, 0.0, 0.0]], 4, PI / 4)
 		&"seam": # flat glowing ring between parts
