@@ -1,8 +1,9 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/kadeblok_detail.gd" id="kade"]
 [ext_resource type="Script" path="res://scripts/map_detail.gd" id="det"]
 
+[ext_resource type="Shader" path="res://shaders/world_paint.gdshader" id="1_paint"]
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/brick.png" id="tex_brick"]
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/rooftile.png" id="tex_roof"]
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/cobble.png" id="tex_cobble"]
@@ -61,13 +62,23 @@ emission_enabled = true
 emission = Color(0.9, 0.72, 0.2, 1)
 emission_energy_multiplier = 0.45
 
-[sub_resource type="StandardMaterial3D" id="Mat_floor"]
-albedo_color = Color(0.22, 0.24, 0.27, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Mat_floor"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.22, 0.24, 0.27, 1)
+shader_parameter/roughness = 0.9
+shader_parameter/pattern = 5
+shader_parameter/wear = 0.1
+shader_parameter/line_dark = 0
+shader_parameter/grain = 0.05
 
-[sub_resource type="StandardMaterial3D" id="Mat_concrete"]
-albedo_color = Color(0.36, 0.36, 0.35, 1)
-roughness = 0.88
+[sub_resource type="ShaderMaterial" id="Mat_concrete"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.36, 0.36, 0.35, 1)
+shader_parameter/roughness = 0.88
+shader_parameter/pattern = 2
+shader_parameter/wear = 0.09
+shader_parameter/line_dark = 0.3
+shader_parameter/grain = 0.035
 
 [sub_resource type="StandardMaterial3D" id="Mat_water"]
 albedo_color = Color(0.09, 0.17, 0.18, 1)
@@ -75,17 +86,32 @@ roughness = 0.18
 metallic = 0.35
 metallic_specular = 0.7
 
-[sub_resource type="StandardMaterial3D" id="Mat_outer"]
-albedo_color = Color(0.5, 0.44, 0.4, 1)
-roughness = 0.85
+[sub_resource type="ShaderMaterial" id="Mat_outer"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.34, 0.37, 0.42, 1)
+shader_parameter/roughness = 0.85
+shader_parameter/pattern = 2
+shader_parameter/wear = 0.08
+shader_parameter/line_dark = 0.26
+shader_parameter/grain = 0.03
 
-[sub_resource type="StandardMaterial3D" id="Mat_team_blue"]
-albedo_color = Color(0.27, 0.46, 0.62, 1)
-roughness = 0.82
+[sub_resource type="ShaderMaterial" id="Mat_team_blue"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.27, 0.46, 0.62, 1)
+shader_parameter/roughness = 0.82
+shader_parameter/pattern = 2
+shader_parameter/wear = 0.06
+shader_parameter/line_dark = 0.22
+shader_parameter/grain = 0.02
 
-[sub_resource type="StandardMaterial3D" id="Mat_team_orange"]
-albedo_color = Color(0.7, 0.44, 0.18, 1)
-roughness = 0.82
+[sub_resource type="ShaderMaterial" id="Mat_team_orange"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.7, 0.44, 0.18, 1)
+shader_parameter/roughness = 0.82
+shader_parameter/pattern = 2
+shader_parameter/wear = 0.06
+shader_parameter/line_dark = 0.22
+shader_parameter/grain = 0.02
 
 [sub_resource type="StandardMaterial3D" id="Mat_cobble"]
 albedo_color = Color(0.4, 0.36, 0.32, 1)
@@ -101,13 +127,23 @@ albedo_texture = ExtResource("tex_quay")
 uv1_triplanar = true
 uv1_scale = Vector3(0.5, 0.5, 0.5)
 
-[sub_resource type="StandardMaterial3D" id="Mat_steel"]
-albedo_color = Color(0.3, 0.33, 0.37, 1)
-roughness = 0.62
+[sub_resource type="ShaderMaterial" id="Mat_steel"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.3, 0.33, 0.37, 1)
+shader_parameter/roughness = 0.62
+shader_parameter/pattern = 0
+shader_parameter/wear = 0.07
+shader_parameter/line_dark = 0
+shader_parameter/grain = 0.025
 
-[sub_resource type="StandardMaterial3D" id="Mat_wood"]
-albedo_color = Color(0.3, 0.22, 0.15, 1)
-roughness = 0.8
+[sub_resource type="ShaderMaterial" id="Mat_wood"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.48, 0.4, 0.32, 1)
+shader_parameter/roughness = 0.8
+shader_parameter/pattern = 0
+shader_parameter/wear = 0.08
+shader_parameter/line_dark = 0
+shader_parameter/grain = 0.03
 
 [sub_resource type="StandardMaterial3D" id="Mat_hazard"]
 albedo_color = Color(0.78, 0.62, 0.14, 1)
@@ -127,9 +163,14 @@ albedo_texture = ExtResource("tex_roof")
 uv1_triplanar = true
 uv1_scale = Vector3(1.0, 1.0, 1.0)
 
-[sub_resource type="StandardMaterial3D" id="Mat_trim"]
-albedo_color = Color(0.2, 0.21, 0.23, 1)
-roughness = 0.88
+[sub_resource type="ShaderMaterial" id="Mat_trim"]
+shader = ExtResource("1_paint")
+shader_parameter/albedo = Color(0.2, 0.21, 0.23, 1)
+shader_parameter/roughness = 0.88
+shader_parameter/pattern = 0
+shader_parameter/wear = 0.06
+shader_parameter/line_dark = 0
+shader_parameter/grain = 0.02
 
 [sub_resource type="StandardMaterial3D" id="Mat_brick_c"]
 albedo_color = Color(0.3, 0.48, 0.46, 1)
