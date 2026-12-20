@@ -220,6 +220,7 @@ var _trick_seq := 0
 var killcam: Killcam
 var melee: Melee
 var impacts: ImpactMarks
+var hit_chips: HitChips # #528: crystal chips where a local ray hits a pawn
 var loadouts: Loadouts
 var radar_left := 0.0 # this machine: own team's radar time left (enemy markers on)
 var radar_team := -1 # team whose radar is running here; its enemies get markers
@@ -1928,6 +1929,9 @@ func _ready() -> void:
 	impacts = ImpactMarks.new()
 	impacts.name = "ImpactMarks"
 	add_child(impacts)
+	hit_chips = HitChips.new()
+	hit_chips.name = "HitChips"
+	add_child(hit_chips)
 	loadouts = Loadouts.new()
 	loadouts.name = "Loadouts"
 	add_child(loadouts)

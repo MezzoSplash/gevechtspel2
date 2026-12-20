@@ -61,8 +61,11 @@ static func simulate_pellets(w: Weapon, origin: Vector3, look_dir: Vector3, spre
 		var end: Vector3 = to
 		if hit:
 			end = hit.position
-			spawn_spark(w, hit.position, hit.normal)
-			Game.impacts.add(hit.position, hit.normal, hit.collider)
+			if hit.collider is Player:
+				Game.hit_chips.add(hit.position, hit.normal, hit.collider as Player)
+			else:
+				spawn_spark(w, hit.position, hit.normal)
+				Game.impacts.add(hit.position, hit.normal, hit.collider)
 		spawn_tracer(w, w.muzzle.global_position, end)
 		if i == 0:
 			tracer_end = end
