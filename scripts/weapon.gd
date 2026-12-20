@@ -166,6 +166,8 @@ func _process(delta: float) -> void:
 	if _flash_left <= 0.0:
 		muzzle_flash.visible = false
 		muzzle_light.visible = false
+	elif def.flash_time > 0.0:
+		muzzle_light.light_energy = flash_light_energy(def, _flash_left) # #528: fades instead of a hard cut
 	WeaponView.update_ads(self)
 	if bot_auth:
 		if _reload_left > 0.0:
@@ -486,6 +488,13 @@ func _own_reload() -> bool:
 
 
 ## True when the gun's own muzzle flash has a light, so the shared one stays off.
+## Muzzle light energy with `left` seconds of the flash to go: full at the shot, down to 0 at the end.
+static func flash_light_energy(d: WeaponDef, left: float) -> float:
+	if d == null or d.flash_time <= 0.0:
+		return 0.0
+	return d.flash_energy * clampf(left / d.flash_time, 0.0, 1.0)
+
+
 func _own_light() -> bool:
 	return WeaponModel.has_own_light(_current_model())
 
@@ -539,6 +548,7 @@ func _fire() -> void:
 	muzzle_flash.visible = not model_flash
 	muzzle_light.visible = not _own_light() # a kit flash with its own light replaces the shared one
 	muzzle_light.light_energy = def.flash_energy
+	muzzle_light.omni_range = def.flash_range
 
 	var shooter := owner as Player
 	Game.killcam.note_fire(shooter.peer_id if shooter else 0, def.id)

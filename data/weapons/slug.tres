@@ -32,8 +32,9 @@ falloff_min_mult = 0.45
 
 ## Per-gun feel numbers (moved out of weapon.gd and bot_brain.gd).
 view_kick_z = 0.09
-flash_time = 0.06
-flash_energy = 5.5
+flash_time = 0.075
+flash_energy = 7.0
+flash_range = 5.5
 crosshair_punch = 2.2
 tracer_color = Color(1.0, 0.65, 0.2, 1)
 tracer_glow = Color(1.0, 0.5, 0.1, 1)
