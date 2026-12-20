@@ -10,9 +10,9 @@ Usage: python3 tools/build_sfx.py <src_dir>
   tts/                           raw Piper TTS takes, voice en_US-ljspeech-high (LJ Speech, public domain):
                                    echo "Friendly radar online." | piper -m en_US-ljspeech-high.onnx -f tts/friendly_radar_online.wav
                                    echo "Enemy radar online." | piper -m en_US-ljspeech-high.onnx -f tts/enemy_radar_online.wav
-                                   echo "RC-XD ready for deployment." | piper -m en_US-ljspeech-high.onnx -f tts/rcxd_ready_for_deployment.wav
-                                   echo "Enemy RC-XD inbound." | piper -m en_US-ljspeech-high.onnx -f tts/enemy_rcxd_inbound.wav
-                                   echo "Friendly RC-XD deployed." | piper -m en_US-ljspeech-high.onnx -f tts/friendly_rcxd_deployed.wav
+                                   echo "RCXplodie ready for deployment." | piper -m en_US-ljspeech-high.onnx -f tts/rcxd_ready_for_deployment.wav
+                                   echo "Enemy RCXplodie inbound." | piper -m en_US-ljspeech-high.onnx -f tts/enemy_rcxd_inbound.wav
+                                   echo "Friendly RCXplodie deployed." | piper -m en_US-ljspeech-high.onnx -f tts/friendly_rcxd_deployed.wav
 Needs ffmpeg and numpy. Writes into assets/sounds/.
 """
 import os
