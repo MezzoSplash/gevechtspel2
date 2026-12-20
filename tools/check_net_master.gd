@@ -1,9 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #425, client half of tools/net_master.sh: the game with --master-server pointing at a local master.
 ## Opens Join and checks that the online list brought the announced server in as a row, that its own
 ## info query answered (Online · players · map), and that the --private server is not there.
-
-var fails := 0
 
 
 func _arg(key: String) -> int:
@@ -11,12 +9,6 @@ func _arg(key: String) -> int:
 		if a.begins_with(key + "="):
 			return int(a.substr(key.length() + 1))
 	return 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

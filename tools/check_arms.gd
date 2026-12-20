@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #164 headless: the B1 crystal body's floating hands hold the gun. For every gun: both hands sit
 ## within a few cm of their grip/foregrip targets, and the local pawn has first-person crystal hands. Optional screenshot: shot=/path.png (needs a GPU).
 ##   godot --headless --path . res://tools/check_arms.tscn   → "ARMS CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -60,4 +53,4 @@ func _ready() -> void:
 			await get_tree().create_timer(0.3).timeout
 			get_viewport().get_texture().get_image().save_png(a.substr(5))
 	print("ARMS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

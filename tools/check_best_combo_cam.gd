@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Best-trickshot killcam end to end: several landed combos far apart in time (older than the 7 s
 ## replay buffer), across two players; the round-end replay must be the single biggest one.
 ##   godot --headless res://tools/check_best_combo_cam.tscn   → "BEST COMBO CAM CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _alive(id: int) -> Player:

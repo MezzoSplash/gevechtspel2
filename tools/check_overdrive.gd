@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Overdrive (#388), headless:  godot --headless --path . res://tools/check_overdrive.tscn
 ## The streak sits on the 7-kill step with LOS, so a pick holds one of the two. While it runs: 25%
 ## speed, endless wallruns, dives on tap, the shank's lunge on any gun, double style, and +2 s per kill
 ## up to the cap. The server owns the clock and the #B1 claim check gets the headroom, or it would pull
 ## a boosting player back.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -39,7 +32,7 @@ func _ready() -> void:
 	await _claims(p)
 	await _lifecycle(p)
 	print("OVERDRIVE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _catalog() -> void:

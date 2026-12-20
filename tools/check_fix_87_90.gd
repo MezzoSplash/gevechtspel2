@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #87-#90 headless: RC-XD kills earn style, the best-trickshot killcam keeps the right kill,
 ## surfing holds the combo timer, and bot difficulty (easy/medium/hard) is wired through.
 ##   godot --headless res://tools/check_fix_87_90.tscn   → "FIX 87-90 CHECK OK"
-var fails := 0
 var events: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _style() -> int:

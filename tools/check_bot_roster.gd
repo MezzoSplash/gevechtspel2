@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## BotRoster (shared/bot_roster.gd): which team gets the next bot and which bot goes, on loose pawns
 ## without a match. Balanced fill (one total, smaller team first, trim from the larger team), the split
 ## (a target per side that a joining human never shrinks), the dedicated server refusing the split, and
 ## a pawn queued for deletion no longer counting. check_tdm_team_setup drives the same through the menu.
 ##   godot --headless res://tools/check_bot_roster.tscn
-var fails := 0
 var _made: Array[Player] = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(team: int, bot: bool) -> Player:
@@ -125,4 +118,4 @@ func _ready() -> void:
 	for p in _made:
 		p.free()
 	print("BOT ROSTER CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

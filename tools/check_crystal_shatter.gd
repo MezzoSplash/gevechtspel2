@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #321 crystal shatter, headless: a kill breaks the B1 body into shards that fly away from the hit with
 ## the body's own speed, a headshot breaks the head first, the seams dim on a copy (not the live glow),
 ## the shard count is capped (lower on graphics Low), the shards fade and are freed, the live kill and
 ## the killcam replay both break, a replay hides live breaks, and a dedicated server breaks nothing.
 ##   godot --headless --path . res://tools/check_crystal_shatter.tscn   → "CRYSTAL SHATTER CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -265,4 +258,4 @@ func _shots(main: Node, bot: Player, fx: CrystalShatter, dir: String) -> void:
 
 func _done() -> void:
 	print("CRYSTAL SHATTER CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

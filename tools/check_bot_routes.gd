@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #311/#360: the bot routes have to survive the load order. The first bot tick of a match can come before
 ## the map's collision exists (CSG is baked after the scene is added); back then every ray missed, every
 ## route failed the floor test, and the empty answer was cached - so all 60 wallrun routes were gone for
@@ -8,13 +8,6 @@ extends Node
 ## the world is up: the second call has to give the full set. That fails on the old code, where the empty
 ## first answer stayed cached.
 ##   ./run.sh --headless res://tools/check_bot_routes.tscn   → "BOT ROUTES CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _routes_in_file(map_id: StringName) -> int:

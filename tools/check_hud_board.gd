@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## HudBoard, TrickPopup and StandingLine (scripts/hud/, split out of hud.gd in #315): the round end opens
 ## the board with its cards for ROUND_END_SHOW and closes it after, unless Tab is held; Tab opens and
 ## closes it; leaving the match hides the cards; the board sorts on the mode's score; a trick shows its
 ## word with the combo and hides again; the FFA line names your place. Driven through the real HUD.
 ##   godot --headless res://tools/check_hud_board.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

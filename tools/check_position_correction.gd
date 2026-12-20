@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #141 headless: a refused claim corrects the body without cutting it. One correction glides over
 ## CORRECTION_GLIDE_S, a correction during the glide restarts it, a repeat after it is a hard cut,
 ## exactly on the server's copy (no overshoot, no leftover offset).
 ##   godot --headless --path . res://tools/check_position_correction.tscn   → "POSITION CORRECTION CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _spawn() -> Player:

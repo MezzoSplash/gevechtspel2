@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #84 headless: combos land on a kill (points × multiplier, once), bail on timeout and on death,
 ## refresh on each move, repeats are worth less, and the HUD meter follows.
 ##   godot --headless res://tools/check_combo.tscn   → "COMBO CHECK OK"
-var fails := 0
 var events: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _style() -> int:

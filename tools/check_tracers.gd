@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #528 point 4: every gun has its own tracer (colour, width, life from its WeaponDef), and the same
 ## look shows for own shots, other players' shots and the killcam replay. A tracer thins out and is
 ## gone after its life.
 ##   godot --headless --path . res://tools/check_tracers.tscn   → "TRACERS CHECK OK"
 const GUNS := [&"pistol", &"smg", &"rifle", &"lmg", &"revolver", &"sniper", &"shotgun", &"slug"]
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -20,7 +13,7 @@ func _ready() -> void:
 	_check_killcam()
 	_check_source()
 	print("TRACERS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _check_data() -> void:

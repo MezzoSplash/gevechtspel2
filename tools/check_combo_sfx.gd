@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Combo SFX headless (THUG2-style set: wicka scratch, rewind + hit, scratch + fill + ka-chunk, record
 ## scratch): ding per move with rising pitch, special whoosh for wall/dive moves, kaching on
 ## landing, record scratch on bail, all on the UI bus, rate limited.
 ##   godot --headless res://tools/check_combo_sfx.tscn   → "COMBO SFX CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #320: the wallrun's light edge. It has to sit on the side of the wall (left or right of the view),
 ## follow the time left, fade out just before the run ends, and be off outside a wallrun, when dead, and
 ## with the speed-effects switch (Access tab) off.
 ##   ./run.sh --headless res://tools/check_wall_edge.tscn   → "WALL EDGE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn() -> Player:

@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Floaty movement pass headless: apex hang time scales gravity only near the top of a jump (not on
 ## wall runs), the dive boost fades smoothly to its kept part and never below sprint speed, and the
 ## dive/slide cooldowns block spam.
 ##   godot --headless --path . res://tools/check_floaty.tscn   → "FLOATY CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -49,4 +42,4 @@ func _ready() -> void:
 	Movement.tick_boosts(p, 1.0)
 	_ok(p._dive_cd == 0.0 and p._slide_cd == 0.0, "cooldowns run out")
 	print("FLOATY CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

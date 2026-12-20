@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## The claim rule, without a network (#141). The two-process `tools/net_claim.sh` proves the whole
 ## flow, but its failures depend on timing (they only show up under load), so the rule itself gets a
 ## deterministic check here.
@@ -8,14 +8,6 @@ extends Node
 ## spends the distance it moved. A window per packet could never do this: a client that sends twice as
 ## often got twice the budget, `MIN_DT` gave every packet 50 ms for free, and a jitter tolerance stacked
 ## on top of that.
-
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 ## Move the bucket's clock back, so the check does not have to sleep for its ten seconds.

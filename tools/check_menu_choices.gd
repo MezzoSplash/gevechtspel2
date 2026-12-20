@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Menu selection UI: map and mode are grids of chips (ChoiceRow), not dropdowns. Every option is on
 ## screen, exactly one chip is lit, a click on a lit chip cannot leave the row with no selection, a
 ## greyed-out option refuses a click, and both screens still fit the project's 1920x1080 canvas.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

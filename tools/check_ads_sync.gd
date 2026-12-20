@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #381: a shooter's aim reaches another screen. Two halves:
 ##   1) the pawn really replicates this field: `ads_amt` is in player.tscn's replication config, next to
 ##      crouch and move_fx (the values the game already syncs from the owner),
 ##   2) the killcam frame carries whatever the pawn has, so a remote human's ADS lands in the replay.
 ## The value is set on a pawn of a real match here (a hand-built pawn misses the setup the game does).
 ##   ./run.sh --headless res://tools/check_ads_sync.tscn   → "ADS SYNC CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

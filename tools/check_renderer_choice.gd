@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Graphics > Renderer: the choice exists, maps to a real Godot rendering method, and the relaunch
 ## that applies it can never fire on a dedicated server, headless, from the editor, or twice in a row
 ## (the second one would be a boot loop).
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

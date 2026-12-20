@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #164 / #252: a procedural reload that is timed on the weapon's own reload_time, in the viewmodel and
 ## on the body (third person / killcam) — and since #252 four real styles instead of one tilt.
 ##   godot --headless res://tools/check_reload_anim.tscn
-var fails := 0
 ## The three progress points the spec samples the styles at.
 const SAMPLES: Array[float] = [0.25, 0.5, 0.75]
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 ## #252, part 1: the data. Every gun names a real style, every style turns the gun and moves the hand

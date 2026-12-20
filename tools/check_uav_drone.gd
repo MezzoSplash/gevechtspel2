@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Physical UAV headless: the circle fits every map (radius and height from the spawns), the path is
 ## smooth and banked, the UAV streak launches a drone, friendly fire does nothing, enemy damage
 ## shoots it down, which ends the team's radar early and frees the drone after its fall.
 ## Optional: -- shot=/path.png (needs a display) frames the drone.
 ##   godot --headless --path . res://tools/check_uav_drone.tscn   → "UAV DRONE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -75,4 +68,4 @@ func _ready() -> void:
 	await get_tree().create_timer(UavDrone.FALL_TIME + 0.4).timeout
 	_ok(not is_instance_valid(d), "falls and is freed")
 	print("UAV DRONE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

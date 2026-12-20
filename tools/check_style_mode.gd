@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #82 headless: style modes parse, limits, leader by style, round ends on the style limit (FFA and TDM),
 ## kills alone never end a style round, HUD/menu wording.
 ##   godot --headless res://tools/check_style_mode.tscn   → "STYLE MODE CHECK OK"
-var fails := 0
 var ended: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

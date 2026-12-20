@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #161 headless bot smoke: Defuse with bots on both sides and the human out of the round (sat out, so
 ## only bots play it). The Blue bots must carry the bomb to a site and plant it within the round clock
 ## (a round lost to a wipe-out before the plant is played again, up to MAX_ROUNDS); once it is down the
@@ -8,14 +8,7 @@ extends Node
 ##   godot --headless --path . res://tools/check_defuse_bots.tscn   → "DEFUSE BOTS CHECK OK"
 const REACH := 6.0 # a defender this close to the planted bomb is going for it
 const MAX_ROUNDS := 4 # rounds of the first half (the human must stay a defender)
-var fails := 0
 var events: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -64,7 +57,7 @@ func _ready() -> void:
 	_ok(planted_round > 0, "the bots planted within the round clock (round %d)" % planted_round)
 	_ok(went_for_it, "the defenders went for the planted bomb")
 	print("DEFUSE BOTS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## Skip the post-round pause and the freeze, then wait until the next round is live.

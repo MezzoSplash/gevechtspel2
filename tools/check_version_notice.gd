@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## NET_VERSION mismatch notice: version compare, the Dutch text (both versions, update hint only for
 ## the older side), the server-list row, and the menu dialog the refused join opens.
 ## Optional: -- shot=/path.png (needs a display).
 ##   godot --headless --path . res://tools/check_version_notice.tscn   → "VERSION NOTICE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -35,4 +28,4 @@ func _ready() -> void:
 			await get_tree().create_timer(0.3).timeout
 			get_viewport().get_texture().get_image().save_png(a.substr(5))
 	print("VERSION NOTICE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

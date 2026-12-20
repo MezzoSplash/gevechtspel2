@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Nothing the game exports may depend on a folder the export leaves out. export_presets.cfg drops
 ## tools/, docs/ and testmodels/ (exclude_filter), so a scene that points into one of them loads in the
 ## editor and in every other check but fails in a release build: the first export for v0.6.0 lost all eight
@@ -6,13 +6,6 @@ extends Node
 ## Reads every .tscn/.tres outside the excluded folders for an ext_resource into one, and every .gd for
 ## a preload() into one (a load() is a runtime choice, e.g. a dev tool, and is not counted).
 ##   godot --headless res://tools/check_export_deps.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -35,7 +28,7 @@ func _ready() -> void:
 					_ok(false, "%s needs res://%s, which the export leaves out" % [f, target])
 	_ok(bad == 0, "no exported file depends on an excluded folder")
 	print("EXPORT DEPS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## The folders in every preset's exclude_filter, as "name/" (only "dir/*" patterns).

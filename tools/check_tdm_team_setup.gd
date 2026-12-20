@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Team Deathmatch team setup: the host picks how many bots fight BESIDE them and how many against,
 ## so two humans can face ten bots. Before this, one Bots spin box filled both teams by balance and
 ## a friend joining trimmed the bots away.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

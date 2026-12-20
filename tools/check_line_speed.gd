@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## LINE strips (#B8): the server measures a pawn's speed over the time since its last real position
 ## snapshot, not over one physics tick. Positions arrive ~30x/s while the server ticks 60x/s, so
 ## dividing a half-tick of movement by a full tick made a walker read twice as fast and handed out
 ## strips nobody earned. Also guards that a real surf still measures as one.
 ##   godot --headless --path . res://tools/check_line_speed.tscn   → "LINE SPEED CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 ## One tick of the server loop: a snapshot only lands on every other tick (30 Hz vs 60 Hz ticks).
@@ -60,4 +53,4 @@ func _ready() -> void:
 	_ok(surf_max < Player.CARRY_MAX + 0.5, "and is not overstated (%.2f for %.0f)" % [surf_max, Player.CARRY_MAX])
 
 	print("LINE SPEED CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

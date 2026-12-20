@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #381: the grapple's rope in the killcam. Synthetic frames carry `grappling` and the anchor (indexes 11
 ## and 12); the replay draws the same GrappleRope the live game does, from the ghost's hand to that
 ## anchor, and hides it again when the pawn lets go. Frames from before the field have no rope.
 ##   ./run.sh --headless res://tools/check_killcam_grapple.tscn   → "KILLCAM GRAPPLE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _frame(t: float, grappling: bool, anchor: Vector3, fields := 13) -> Array:

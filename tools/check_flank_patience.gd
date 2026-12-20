@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #382: a flanker whose target keeps looking at it must still reach its patience. It only fires from the
 ## side; when the target keeps turning to face it, `from_side` is never true, so the only way it ever shoots
 ## is flank_patience. Before this, every single tick without sight wiped the patience, and a target that
@@ -10,14 +10,6 @@ const SEEN_S := 0.5
 const BLIND_S := 0.3
 const SLACK_S := 0.5
 const DIST := 8.0
-
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(peer: int, team: int) -> Player:
@@ -83,4 +75,4 @@ func _ready() -> void:
 		_ok(brain._flank_lost > grace, "na %.1f s zonder zicht begint het geduld opnieuw (lost %.1f s)" % [
 			grace, brain._flank_lost])
 	print("FLANK PATIENCE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

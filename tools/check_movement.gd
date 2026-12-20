@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #80/#81 headless: wallrun, wall jump, wall to wall, dive (slide jump + air), roll keeps speed,
 ## and the movement tricks in Style.detect. Builds a test box high above the map.
 ##   godot --headless res://tools/check_movement.tscn      → "MOVEMENT CHECK OK"
@@ -6,17 +6,10 @@ extends Node
 ##   wallruns there, it has no such walls (#B2); a refused claim puts the client back (#338)):
 ##     godot --headless -- --server --port 7799 --map quay --mode ffa --bots 0
 ##     godot --headless res://tools/check_movement.tscn -- --net
-var fails := 0
 var net := false
 var combo_label := ""
 var me: Player
 const BASE := Vector3(0, 300, 0)
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _box(pos: Vector3, size: Vector3) -> void:

@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #528 point 2: a local shot on a pawn throws crystal chips and an ice flash (gold and bigger on the
 ## head) instead of wall debris, and leaves no wall mark; a shot on a wall still gets its mark and
 ## debris (#528 point 3, ImpactMarks). The pool never grows past its size and a flash is gone within its life.
 ##   godot --headless --path . res://tools/check_hit_chips.tscn   → "HIT CHIPS CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(pos: Vector3, id: int) -> Player:
@@ -71,5 +64,5 @@ func _ready() -> void:
 		chips.add(target.global_position + Vector3(0, 1, 0), Vector3.BACK, target)
 	_ok(chips.get_child_count() == HitChips.BURSTS * 2, "the pool stays at %d bursts" % HitChips.BURSTS)
 	print("HIT CHIPS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 

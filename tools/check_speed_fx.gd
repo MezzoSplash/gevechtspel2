@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Speed FX headless: the pure FOV / speed-line / wind / landing-dip math, the sprint and ADS paths
 ## of Player._apply_carry_fov, and the settings round trip of Game.speed_fx (access/speed_fx).
 ##   godot --headless --path . res://tools/check_speed_fx.tscn   → "SPEED FX CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -156,4 +149,4 @@ func _finish(p: Player) -> void:
 	if p != null and is_instance_valid(p):
 		p.queue_free()
 	print("SPEED FX CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

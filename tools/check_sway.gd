@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #255. The viewmodel spring must not run away when a frame is long, and a 60 fps step
 ## must stay the old one-step spring (same constants, same result when nothing hits the new clamps).
 ##   ./run.sh --headless res://tools/check_sway.tscn   → "SWAY CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -24,7 +17,7 @@ func _ready() -> void:
 	_long_frames(p, w)
 	_matches_60(p, w)
 	print("SWAY CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## Twenty half-second frames, including one that starts from a blown-out spring. The gun stays put.

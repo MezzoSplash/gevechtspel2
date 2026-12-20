@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #431, client half of tools/net_spectate.sh: join a dedicated FFA server with four bots as a spectator
 ## (the Watch button) and check that this machine has no pawn, that no bot left for us, that the
 ## spectator camera follows a player and steps to the next one, and that the HUD is the spectator HUD.
@@ -6,20 +6,12 @@ extends Node
 const PORT := 7797
 const BOTS := 4
 
-var fails := 0
-
 
 func _port(default_port: int) -> int:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("port="):
 			return int(a.substr(5))
 	return default_port
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

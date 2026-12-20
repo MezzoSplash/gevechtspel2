@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #252 regression: the reload style a remote pawn plays is resolved from the index that travels with
 ## `sync_reload`, and that index has to be an ARMORY index.
 ##   godot --headless --path . res://tools/check_reload_style_sync.tscn   → "RELOAD STYLE SYNC CHECK OK"
@@ -7,13 +7,6 @@ extends Node
 ## their class's two guns) while the receiver read it as an index into `Weapon.LOADOUT` (the whole
 ## armory). A Breacher's shotgun is slot 0 but armory 2, so every other client played the rifle's `mag`
 ## reload on a shotgun. Nothing failed: it was a plausible index that pointed at a different gun.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(id: int) -> Player:
@@ -109,4 +102,4 @@ func _ready() -> void:
 	_ok(slot_sends == 0, "no sender passes its slot index to Game.notify_reload")
 
 	print("RELOAD STYLE SYNC CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

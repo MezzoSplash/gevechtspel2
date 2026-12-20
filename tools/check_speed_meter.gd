@@ -1,13 +1,6 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Speed meter (crystal restyle step 4): the pure helpers, the seam easing, and that the meter is
 ## a row of the HUD's bottom stack right above HP, hidden without a live local pawn.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

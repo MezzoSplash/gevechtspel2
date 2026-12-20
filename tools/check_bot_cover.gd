@@ -1,9 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #269. A Hard bot with an empty mag gets behind a crate before the reload finishes.
 ## Easy reloads in the open. Hard keeps the last round when the enemy is already within 6 m.
 ## A shank (no mag) never counts as empty.
 ##   ./run.sh --headless res://tools/check_bot_cover.tscn   → "BOT COVER CHECK OK"
-var fails := 0
 var bot: Player
 var enemy: Player
 var brain: BotBrain
@@ -13,12 +12,6 @@ var _phase := "boot"
 var _ticks := 0
 var _easy_hidden := false
 var _hold_z := 0.0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _body(size: Vector3, at: Vector3) -> StaticBody3D:
@@ -238,7 +231,7 @@ func _done() -> void:
 	set_physics_process(false)
 	_shank()
 	print("BOT COVER CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## The shank has no mag, so its ammo is always 0. A Hard bot holding it must not treat that as an

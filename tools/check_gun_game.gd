@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #148 headless: Gun Game mode. Parse + menu, start on the first gun, a gun kill promotes, a knife kill
 ## demotes the victim, a suicide costs a step, bots carry their step's gun, the HUD names the next gun,
 ## and a kill with the last gun wins the round.
 ##   godot --headless --path . res://tools/check_gun_game.tscn   → "GUN GAME CHECK OK"
-var fails := 0
 var ended: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _gun(peer: int) -> StringName:
@@ -74,4 +67,4 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_ok(ended.size() == 1 and int(ended[0][0]) == 1, "a kill with the last gun wins the round")
 	print("GUN GAME CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

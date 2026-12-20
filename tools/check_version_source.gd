@@ -1,13 +1,6 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #356: one source for the build version, and a protocol/build mismatch a player can read.
 ##   godot --headless --path . res://tools/check_version_source.tscn   → "VERSION SOURCE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 ## The version the export presets stamp into the binary's file properties.
@@ -63,4 +56,4 @@ func _ready() -> void:
 	_ok(d != null and d.dialog_text.contains(Game.NET_VERSION) and d.dialog_text.contains("0.5.19")
 		and d.dialog_text.contains(Game.build_version()), "the dialog shows ours, theirs and the build")
 	print("VERSION SOURCE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

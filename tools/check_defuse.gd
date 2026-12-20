@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #161 headless: Defuse on Quay with the bot brains switched off, so every rule is driven by hand.
 ## Menu gating, sides and spawns, the carrier, plant (only on a site, only while held and standing),
 ## the clock stopping at the plant, the defuse (reset by damage and by moving), the blast, wipe-outs
@@ -7,15 +7,8 @@ extends Node
 ## defuse that ends on the same tick, the wire round trip, the HUD, and first to ROUNDS_TO_WIN ends
 ## the match exactly once.
 ##   godot --headless --path . res://tools/check_defuse.tscn   → "DEFUSE CHECK OK"
-var fails := 0
 var ended: Array = []
 var events: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _frames(n: int) -> void:
@@ -99,7 +92,7 @@ func _ready() -> void:
 			p._bot_brain = null # every move in this check is made by hand
 	await _rounds()
 	print("DEFUSE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _rounds() -> void:

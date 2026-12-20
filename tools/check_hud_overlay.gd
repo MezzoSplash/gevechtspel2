@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## HudOverlay and HudVitals (scripts/hud/, split out of hud.gd in #315): the overlay draws under every
 ## other HUD node; a kill or headshot marker holds longer than a body hit; fire punch decays; damage
 ## wedges point the right way, stack up to DMG_MAX and fade; a drop in HP flashes the vignette and a
 ## heal does not; the HP fill goes ice -> amber -> red; the pickup toast fades; a respawn clears it all.
 ##   godot --headless res://tools/check_hud_overlay.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

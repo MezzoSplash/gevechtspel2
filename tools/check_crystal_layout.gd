@@ -1,13 +1,6 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## UI crystal step 5: the layout pieces (wordmark, button hints, red leave seams, staggered widths,
 ## pause score shards, settings page title + tab row, diamond grabber, kill feed shards).
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

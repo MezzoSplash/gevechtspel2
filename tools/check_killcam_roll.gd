@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #205: a landing roll was invisible to everyone but the rolling player. The killcam recorded yaw +
 ## head pitch only, and the body had no "flip" channel at all, so a player who rolled to their death
 ## stood upright in the replay.
 ##   godot --headless res://tools/check_killcam_roll.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

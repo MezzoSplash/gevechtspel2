@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## HudChat (scripts/hud/hud_chat.gd, split out of hud.gd): open/close drives Game.chat_open, player
 ## text cannot become BBCode, the log keeps the newest LOG_MAX lines at the bottom, the presence feed
 ## the newest PRESENCE_MAX rows on top, and a name takes the colour the HUD hands it.
 ##   godot --headless res://tools/check_hud_chat.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
