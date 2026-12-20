@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #529: one naming rule for everything the player reads as a name (docs: AGENTS.md > Language).
 ## - One source per name: streak names live in StreakDefs; the HUD, Game and the kill feed read them
 ##   there and never type them again.
@@ -6,17 +6,10 @@ extends Node
 ##   its own spelling. HUD titles are made with to_upper() from that one name.
 ## - The kill feed never shows one name for two different things, and a frag is a "Frag" everywhere.
 ##   godot --headless --path . res://tools/check_names.tscn   → "NAMES CHECK: OK"
-var fails := 0
 const SMALL_WORDS := ["the", "of", "for"]
 ## Files that may spell a streak name as text: the catalog itself, and the trick words (their own
 ## table of CAPS labels, Style.LABELS, which a const cannot build with to_upper()).
 const NAME_SOURCES := ["res://shared/streak_defs.gd", "res://shared/style.gd"]
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _title_case(n: String) -> bool:
@@ -88,4 +81,4 @@ func _ready() -> void:
 					_ok(false, "%s types the streak name %s; read StreakDefs.name_of()" % [f.get_file(), lit])
 
 	print("NAMES CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAIL", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

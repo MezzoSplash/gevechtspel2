@@ -1,16 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Een respawn die aankomt vóórdat de pawn bestaat, mag niet verloren gaan (#141). Dat was de idle-bug:
 ## de server had de pawn al verplaatst, de client kreeg de respawn te vroeg, gooide hem weg en bleef op
 ## de oude spawn staan — 65 m van de servercopy, en de eerstvolgende claim werd een "correctie".
 ##   godot --headless --path . res://tools/check_respawn_delivery.tscn   → "RESPAWN DELIVERY CHECK OK"
-
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

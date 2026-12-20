@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #207: hit confirm has to carry weight and climb with the combo. Body and headshot must be
 ## distinguishable blind, the ladder must follow the combo meter, and every layer must stay on the UI
 ## bus (no clipping into the world mix).
 ##   godot --headless res://tools/check_hit_sfx.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #528: a shot moves the gun node, not just the camera. Every gun (the shank has no shot) pushes back
 ## and its muzzle rises, heavier guns rise more (the rise follows the camera kick), aim-down-sights
 ## rises less, a held trigger stays capped, and the gun settles back to rest. The model is untouched:
 ## all of it is on the Weapon node.
 ##   godot --headless --path . res://tools/check_view_kick.tscn   → "VIEW KICK CHECK OK"
-var fails := 0
 const DT := 1.0 / 60.0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -50,7 +43,7 @@ func _ready() -> void:
 	_settle(w, 0.5)
 	_ok(absf(w.rotation.x) < deg_to_rad(0.2), "the gun settles back (%.3f deg)" % rad_to_deg(w.rotation.x))
 	print("VIEW KICK CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _settle(w: Weapon, secs: float) -> void:

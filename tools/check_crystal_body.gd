@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #164 B1 crystal body, headless: the pose driver (BodyPose via CrystalBody) on a live bot.
 ## Crouch lowers and leans the torso and spreads the feet, dive lays the body flat with the feet behind,
 ## a wall run tilts the top away from the wall and puts the wall-side hand near it, a jump tucks the
@@ -6,13 +6,6 @@ extends Node
 ## copy of the template body gets a crystal body, and a dedicated server builds nothing.
 ## Screenshots (needs a display): -- shots=/dir  → b1_{idle,crouch,wallrun,dive}_{blue,orange}.png
 ##   godot --headless --path . res://tools/check_crystal_body.tscn   → "CRYSTAL BODY CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -135,7 +128,7 @@ func _ready() -> void:
 		if a.begins_with("shots="):
 			await _shots(main, bots, a.substr(6))
 	print("CRYSTAL BODY CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _pose(c: CrystalBody, k: float, fx: int) -> Dictionary:

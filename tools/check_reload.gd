@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #B4 headless: the server counts the rounds. A networked client cannot keep shooting without
 ## reloading, and cannot skip the reload time by bumping its magazine counter.
 ##   godot --headless --path . res://tools/check_reload.tscn   → "RELOAD CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -57,4 +50,4 @@ func _ready() -> void:
 	_ok(lenient == def.mag_size * 2, "the local path still never refuses (%d of %d)" % [lenient, def.mag_size * 2])
 
 	print("RELOAD CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

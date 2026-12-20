@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #160 headless bot smoke: CTF on Quay with bots only fighting it out. Bots must head for the enemy
 ## flag (someone gets within 15 m of an enemy base, or takes a flag) within the time limit.
 ## CTF_TRACE=1 prints every bot's position and goal every 5 s.
@@ -9,14 +9,7 @@ extends Node
 ## soon as the bar is met so the suite stays fast (#280).
 const LIMIT_S := 90.0
 const CLOSE_ENOUGH := 15.0
-var fails := 0
 var events: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -61,4 +54,4 @@ func _ready() -> void:
 	print("  closest bot to an enemy flag base: %.1f m, events %s after %.0f s" % [closest, str(events), t])
 	_ok(closest < CLOSE_ENOUGH or not events.is_empty(), "bots go for the enemy flag (reach its roof)")
 	print("CTF BOTS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

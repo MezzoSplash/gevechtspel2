@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #25: a knife throw had no animation outside the thrower's own viewmodel. Every client now plays the
 ## body's wind-up and follow-through, triggered by the knife count that already syncs.
 ##   godot --headless res://tools/check_knife_throw_anim.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

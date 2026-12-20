@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #431: de kijkstand, zonder netwerk. De handshake-tekst, de plaatsen per soort en de launch-flags als
 ## losse functies; daarna de kijkstand zelf op de botmatch achter het menu (die heeft geen eigen pawn,
 ## net als een kijker): volgende/vorige speler, de drie camera's, de vrije camera vliegt, de combo van
@@ -6,14 +6,7 @@ extends Node
 ## De twee-processenkant (geen pawn op de server, geen bot minder, de plaatsen) is tools/net_spectate.sh.
 ## Op de oude code faalt dit: daar is geen Spectator.
 
-var fails := 0
 var _main: Node
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

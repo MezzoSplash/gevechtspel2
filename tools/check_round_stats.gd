@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #324 RoundStats and the round-end cards: moves count only when the combo gains points (the surf
 ## freeze toggles resend the same points), a land or bail starts a new combo, the longest one wins,
 ## top speed keeps the maximum, trick kills give the lobby awards with stable ties, and the HUD
 ## shows the own card and the awards at the round end, hides them with the other cards and starts
 ## clean when the next round's freeze begins. Driven through the real HUD feeds.
 ##   godot --headless res://tools/check_round_stats.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #160 headless: Capture the Flag on Quay. Menu gating (CTF only on maps with flag bases), pickup,
 ## no capture while your own flag is away, capture, drop on death, return by touch and by timer,
 ## first to CTF.CAPTURES_TO_WIN wins, and a short bot smoke run.
 ##   godot --headless --path . res://tools/check_ctf.tscn   → "CTF CHECK OK"
-var fails := 0
 var ended: Array = []
 var events: Array = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _frames(n: int) -> void:
@@ -102,4 +95,4 @@ func _ready() -> void:
 	await _frames(2)
 	_ok(ended.size() == 1 and int(ended[0][0]) == my_t, "first to %d captures wins (%s)" % [CTF.CAPTURES_TO_WIN, str(ended)])
 	print("CTF CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

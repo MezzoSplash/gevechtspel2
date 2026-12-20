@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #106-split: the style track is its own object now (`shared/style_track.gd`), and the pawn still
 ## answers through the old names.
 ##   godot --headless --path . res://tools/check_style_track.tscn   → "STYLE TRACK CHECK OK"
@@ -6,13 +6,6 @@ extends Node
 ## What this protects: the split moved every "did the server see this trick" rule at once. Two things
 ## have to hold. The pawn still reports the same things through `style_*()` and `air_time`, and a
 ## respawn starts with clean history (a fresh track cannot read the spawn as a fall or a spin).
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(id: int) -> Player:
@@ -66,4 +59,4 @@ func _ready() -> void:
 
 	p.queue_free()
 	print("STYLE TRACK CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

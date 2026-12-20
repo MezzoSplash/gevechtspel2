@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #271. A bot under a low ceiling does not throw: the arc would bounce the frag back.
 ## The same bot in the open does throw, and a blocked toss does not start the cooldown.
 ##   ./run.sh --headless res://tools/check_bot_grenade.tscn   → "BOT GRENADE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _body(size: Vector3, at: Vector3) -> StaticBody3D:
@@ -57,7 +50,7 @@ func _ready() -> void:
 	_ok(not get_tree().get_nodes_in_group("grenade").is_empty(), "a grenade exists after the open toss")
 	_ok(brain._nade_cd > 0.0, "a thrown frag starts the cooldown")
 	print("BOT GRENADE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## One call that gets past the chance roll. The seed makes that roll deterministic: since #404 the

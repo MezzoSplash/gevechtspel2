@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #319: de HP-gem. De verlichte lengte van de HP-seam volgt de HP, de armour-seam staat er los van,
 ## facetten springen af bij een hit en doven uit, herstel laat de seam teruggroeien, en onder 30% kleurt
 ## de seam rood. Geen match nodig: de gem houdt zijn eigen stand bij.
 ##   ./run.sh --headless res://tools/check_hp_gem.tscn   → "HP GEM CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #258 director: the killcam is cut around what the killer did, not around a fixed window.
 ##   godot --headless res://tools/check_killcam_director.tscn   → "KILLCAM DIRECTOR CHECK OK"
 ## Synthetic buffers in the recorder's own format (see KillcamRecorder.snapshot), so this runs without a match.
 ## A scene, not a `-s` SceneTree script: Killcam needs the Game autoload to compile.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 ## One snapshot: [t, {peer: [pos, yaw, pitch, crouch, weapon, alive, move_fx, flip, throw, reload]}, nades, knives]
@@ -177,4 +170,4 @@ func _ready() -> void:
 		kc._clock = 0.0
 
 	print("KILLCAM DIRECTOR CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

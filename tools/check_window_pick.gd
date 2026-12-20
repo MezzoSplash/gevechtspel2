@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## The saved resolution is the player's pick: with a 1080p primary and a 1440p second monitor, a
 ## 2560x1440 pick used to be clamped to the monitor the window started on and saved as 1920x1080
 ## on every launch. It is now only replaced when no monitor can show it; the window itself is
 ## still fitted to the monitor it is on.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## LOS scorestreak. Headless:
 ##   ./run.sh --headless res://tools/check_los.tscn   → "LOS CHECK OK"
 ## 5 kills bank the RC-XD and not LOS. 7 banks LOS. The body keeps its speed, one bash from the
 ## hands kills and the gun stays quiet, and a landed bash snaps the body to the hands and ends the
 ## streak (a whiff does not). Killing the body ends it. The trick needs the body's speed, not the
 ## hands being airborne. After 5 s the camera is back on the body.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _h(p: Player) -> float:
@@ -46,7 +39,7 @@ func _ready() -> void:
 	await _activate(p, bot)
 	await _los2(p, bot)
 	print("LOS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _charges() -> void:

@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #261. Every map has a kill_y. A pawn under it during the respawn grace is back on its spawn
 ## within one tick. After that grace the same fall is a death, even while spawn protection
 ## would still block a bullet, and the respawn puts the body back on that spawn.
 ##   ./run.sh --headless res://tools/check_void.tscn   → "VOID CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -23,7 +16,7 @@ func _ready() -> void:
 		map.free()
 	await _fall()
 	print("VOID CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _fall() -> void:

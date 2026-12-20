@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## UAV voice cooldown: the "radar online" lines play at most once per RADAR_VOICE_COOLDOWN per type,
 ## the popup text still comes every time.
 ##   godot --headless res://tools/check_uav_voice.tscn   → "UAV VOICE CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #528 point 5: the muzzle flash says what kind of gun fired. Heavy single shots (sniper, revolver, slug)
 ## flash brighter, longer and further than the rifle, the SMG flash is the shortest, and the muzzle light
 ## fades out over flash_time instead of switching off in one frame.
 ##   godot --headless --path . res://tools/check_muzzle_flash.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _def(id: StringName) -> WeaponDef:
@@ -66,4 +59,4 @@ func _ready() -> void:
 	_ok(not light.visible, "after flash_time the light is off")
 
 	print("MUZZLE FLASH CHECK %s" % ("OK" if fails == 0 else "FAILED (%d)" % fails))
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

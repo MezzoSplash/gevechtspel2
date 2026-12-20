@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #362: does the aim mode actually look right? For every weapon it puts the gun in its own ADS pose and
 ## measures two things in screen pixels: where the sight lines up (it has to sit on the centre of the
 ## screen) and how close the closest piece of the model comes to that centre (a gun that covers the middle
@@ -7,14 +7,6 @@ extends Node
 const SIGHT_DX_PX := 3.0 # the sight may sit this far beside the centre
 const SIGHT_DY_PX := 14.0 # and this far above or below it (it belongs just under the eye line)
 const CLEAR_PX := 5.0 # no part of the model may come closer than this to the centre
-
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -69,7 +61,7 @@ func _ready() -> void:
 	Input.action_release("zoom")
 	_ok(ads_count == 7, "%d wapens met ADS (sniper, smg, lmg, rifle, pistol, revolver, slug)" % ads_count)
 	print("ADS VIEW CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## The closest a vertex of the gun in hand comes to the centre of the screen, in pixels. Vertices only:

@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## WeaponBar and StreakColumn (scripts/hud/, split out of hud.gd in #315): the held slot shows its
 ## ammo and is pale, names are upper-cased and the index clamped, the grenade pill shows knives only
 ## when carried; streak selection wraps, a new charge plays its announcer line once, a held charge
 ## reads READY, the pips count the kills, and reset clears it all. Driven through the real HUD.
 ##   godot --headless res://tools/check_hud_bars.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

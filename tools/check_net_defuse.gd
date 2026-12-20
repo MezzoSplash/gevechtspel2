@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #161 client half of a networked Defuse test. Start a dedicated server first (tools/net_defuse.sh does
 ## both): godot --headless -- --server --port 7798 --map quay --mode defuse --bots 0
 ## The client mirrors the round (sync_defuse), is the carrier, flies to site A under the claim limits,
@@ -6,10 +6,8 @@ extends Node
 ## blast and the round going to the attackers, then the next round respawning it in the attackers' yard.
 const TRAVEL_H := 0.3 # m per frame, well under the server's claim budget
 const TRAVEL_V := 0.5
-var fails := 0
 var events: Array = []
 var me: Player
-
 
 
 ## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
@@ -19,11 +17,6 @@ func _port(default_port: int) -> int:
 		if a.begins_with("port="):
 			return int(a.substr(5))
 	return default_port
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _frames(n: int) -> void:
@@ -99,4 +92,4 @@ func _ready() -> void:
 
 func _done() -> void:
 	print("NET DEFUSE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

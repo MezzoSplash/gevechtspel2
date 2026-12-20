@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #528 point 3: a bullet impact looks and sounds like what it hit. SurfaceKind reads the map's own
 ## material ids (no map edits), ImpactMarks picks the mark, the debris and the sound per surface, a
 ## shotgun blast plays one sound, the pools never grow, and every impact sound has a credits line.
@@ -12,13 +12,6 @@ const EXPECT := {
 	"skyline": {"Mat_plank": SurfaceKind.WOOD, "Mat_steel": SurfaceKind.METAL, "Mat_brick": SurfaceKind.STONE},
 	"townhouses": {"Mat_wood": SurfaceKind.WOOD, "Mat_steel": SurfaceKind.METAL, "Mat_brick_w": SurfaceKind.STONE},
 }
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -27,7 +20,7 @@ func _ready() -> void:
 	await _check_marks()
 	_check_credits()
 	print("IMPACT SURFACE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 func _check_maps() -> void:

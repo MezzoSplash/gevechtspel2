@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #317 stap 2: the replay really builds and plays. `shot_killcam` needs a real kill inside the buffer
 ## window and often has none (it says "nothing to replay" on main too), so this check feeds the recorder's
 ## own frames in as a clip and drives the playback: ghosts, viewmodel, overlay, camera, and the teardown.
 ##   ./run.sh --headless res://tools/check_killcam_play.tscn   → "KILLCAM PLAY CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

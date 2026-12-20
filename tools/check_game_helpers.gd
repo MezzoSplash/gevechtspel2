@@ -1,17 +1,10 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## The Game entry points that #316 slice 1 moved into Lobby, GameSettings and BotProfiles still do what
 ## they did: the server list (recent + favourites), the menu's remembered match, the colourblind clamp,
 ## bot difficulty parsing and profiles, and the lobby/chat RPC bodies on an offline server (the sender
 ## of a local call is the server itself). settings.cfg is put back as it was.
 ##   godot --headless res://tools/check_game_helpers.tscn
-var fails := 0
 const CFG := "user://settings.cfg"
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

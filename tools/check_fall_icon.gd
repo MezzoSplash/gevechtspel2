@@ -1,13 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Solo match on Skyline: drops a bot under kill_y and checks the kill feed row uses icon_fall.svg.
 ## Under xvfb-run it also saves /tmp/fall_icon.png (the kill feed corner).
-var fails := 0
 
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 func _ready() -> void:
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()

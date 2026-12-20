@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #426, tweede client van tools/net_master.sh: de online ranglijst met een echte master.
 ## 1. Een andere speler ("Zed") zet via Game.master een tijd op Townhouses lijn 0.
 ## 2. Trials via Main op die lijn: de HUD toont het wereldrecord van Zed en de gouden ghost komt binnen.
@@ -6,14 +6,6 @@ extends Node
 ##    master, die hem goedkeurt, en de HUD zegt daarna "World #1 of 2".
 ## 0. Vooraf, op het home-scherm: "Daisy" zet een dagrun op de lijn van vandaag en de DAILY TRIAL-kaart
 ##    toont daarna haar tijd als wereldrecord van vandaag ("WorldBest").
-
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

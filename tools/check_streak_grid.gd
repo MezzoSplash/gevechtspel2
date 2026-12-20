@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #387 tile grid: drives the real screen the way a player does — arrow keys and Enter pushed through
 ## the viewport, a click through the tile's own input — and checks what the grid and the pick do.
 ##   godot --headless --path . res://tools/check_streak_grid.tscn
-var fails := 0
 var _ed: StreakEditor
 var _backed := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -113,7 +106,7 @@ func _ready() -> void:
 	_ok(_backed == 1, "Esc asks the menu to go back")
 
 	print("STREAK GRID CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## #387 review: focus and "picked" must be two different signals, and a tile that is both shows both.

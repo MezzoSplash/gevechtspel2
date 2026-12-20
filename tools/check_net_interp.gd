@@ -1,20 +1,13 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #361/#365: remote poses (humans and bots) carry their sender's clock, land in a buffer and are drawn
 ## `Game.net_delay_ms` behind the newest one. This drives a synthetic stream through the real buffer on a
 ## real bot pawn and checks what #365 asks for: no hovering after a jump, no jump bigger than the
 ## distance travelled, a burst of poses that arrive together does not make the pawn race and freeze, and
 ## the render time never shifts by more than a frame's worth.
 ##   godot --headless --path . res://tools/check_net_interp.tscn   → "NET INTERP CHECK OK"
-var fails := 0
 var _p: Player = null
 const FPS := 120.0
 const FRAME_MS := 1000.0 / FPS
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _setup() -> void:
@@ -298,4 +291,4 @@ func _ready() -> void:
 	Game._server_clock_offset = 0
 
 	print("NET INTERP CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #250 step 2, client half: join a server that has been playing for a while (bots, CTF on Quay) and
 ## check that this client sees the same game: every score row, the team kills, both flags and the
 ## captures, every pickup pad, and HP/armour of every pawn. The class of bug from #246 (a late joiner
@@ -6,9 +6,6 @@ extends Node
 ##   tools/net_late_join.sh
 const PORT := 7797
 const TRIES := 40 # snapshots are written every 0.25 s; scores move while bots fight
-
-var fails := 0
-
 
 
 ## #141: the shell script picks a free port for this run (`-- port=NNNN`), so two net checks can run at
@@ -18,11 +15,6 @@ func _port(default_port: int) -> int:
 		if a.begins_with("port="):
 			return int(a.substr(5))
 	return default_port
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

@@ -1,14 +1,7 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## The [cpu]/[gpu] hint in the perf overlay. Frame time alone cannot answer "which side is behind":
 ## with V-Sync on the frame time is the refresh interval, and calling that a GPU bottleneck is wrong.
 ##   godot --headless res://tools/check_perf_hint.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _hint(frame_ms: float, cpu_ms: float, gpu_ms: float, hz: float, vsync: bool) -> String:

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #150: a bot surfs like a player. Drop a bot on Townhouses' roof ride (the start check_townhouses
 ## gives its test surfer) and run its real brain: it has to stay on the ramp for the ride and cash the
 ## speed strips, the same bar the map check sets for a player. Before #150 a bot's move had no surf
@@ -9,13 +9,6 @@ const RIDE_VEL := Vector3(0, 0, -11.4)
 const MIN_RIDE := 2.5 # s on the ramp, as for the player
 const REACH_Z := -10.0 # and it has to get this far down the canal
 const STRIP_SPEED := 13.5
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(at: Vector3) -> Player:

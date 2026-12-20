@@ -1,16 +1,9 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## HUD layout: nothing in the top-centre column or the bottom stack may sit on top of another
 ## element, at every logical screen size the project can be stretched to.
 ## Regression guard: the streak column overlapped the minimap under 1080p, the standing line and the
 ## streak popup overlapped the match clock, the notice overlapped the RELOAD line, and the presence
 ## feed ran into the streak popup.
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

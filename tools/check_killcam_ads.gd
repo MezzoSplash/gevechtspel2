@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #381: the killcam replays what the killer's sights were doing. Synthetic frames in the recorder's own
 ## format (index 10 = the ADS blend), played through the real playback: the camera FOV, the viewmodel's
 ## ADS pose, and the sniper scope (model hidden, scope drawn). Old frames without the field are hip.
 ##   ./run.sh --headless res://tools/check_killcam_ads.tscn   → "KILLCAM ADS CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _frame(t: float, ads: float, wi: int, grappling := false) -> Array:

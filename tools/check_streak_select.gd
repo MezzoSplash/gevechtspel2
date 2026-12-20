@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## Killstreak pick (#387): the catalog is valid, the selection rules hold (known ids, at most three,
 ## no shared kill cost, default on anything invalid), the server banks the right streak on the right
 ## kill for a non-default pick, the choice RPC survives a wrong shape, and the HUD shows the pick.
 ##   godot --headless res://tools/check_streak_select.tscn
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:

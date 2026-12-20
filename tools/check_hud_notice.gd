@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## The notice line and the streak/flag popup, split out of hud.gd (#106). Headless, no match: the layer
 ## is a Control of its own, so its API can be driven directly.
 ##   godot --headless --path . res://tools/check_hud_notice.tscn   → "HUD NOTICE CHECK OK"
@@ -6,13 +6,6 @@ extends Node
 ## What this protects: the split must keep the behaviour the HUD promises. A notice says its text while
 ## it is up and nothing after; a popup shows its title at the layout's top edge, and both go away when
 ## the layer is reset (leave to menu).
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -52,4 +45,4 @@ func _ready() -> void:
 
 	layer.queue_free()
 	print("HUD NOTICE CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

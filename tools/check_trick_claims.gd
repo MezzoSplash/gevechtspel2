@@ -1,18 +1,11 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #B2 headless: a claimed movement trick only counts when the server can back it up. The client owns
 ## its pawn, so move_fx and walljumps arrive as claims — and in the style modes those claims are points,
 ## so a modified client used to farm WALLRUN / DIVE / ROLL / WALLJUMP by lying.
 ## This tests the gate itself (`Player._claim_backed`): it must say no to a lie and yes to a real move.
 ##   godot --headless --path . res://tools/check_trick_claims.tscn   → "TRICK CLAIMS CHECK OK"
 const BASE := Vector3(0, 200, 0)
-var fails := 0
 var p: Player
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _box(pos: Vector3, size: Vector3) -> void:
@@ -84,4 +77,4 @@ func _ready() -> void:
 	_ok(not p._claim_backed(Player.MOVE_NONE), "no claim on a plain move")
 
 	print("TRICK CLAIMS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

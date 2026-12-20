@@ -1,18 +1,11 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #106-split guard: renaming yourself still reaches the roster now that the logic lives in
 ## `Lobby.push_live_name`. Offline, so `Game` is its own authority and no RPC goes out.
 ##   godot --headless --path . res://tools/check_live_name.tscn   → "LIVE NAME CHECK OK"
 ##
 ## What this protects: the split out of game.gd (audio buses, match config, live name) must not change
 ## behaviour. A rename has to clean the string, persist it, update the scoreboard row and tell the menu.
-var fails := 0
 var _seen: Array[String] = []
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -51,4 +44,4 @@ func _ready() -> void:
 
 	Game.local_name_changed.disconnect(spy)
 	print("LIVE NAME CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()

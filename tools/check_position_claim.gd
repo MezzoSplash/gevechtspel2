@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #B1 headless: the server does not believe the position a client claims. A pawn may only be where it
 ## could have reached since the last accepted claim; anything further is refused (and the client gets
 ## one correction). Without this a modified client teleports and shoots from there.
 ##   godot --headless --path . res://tools/check_position_claim.tscn   → "POSITION CLAIM CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -86,4 +79,4 @@ func _ready() -> void:
 		"the server correction puts the pawn back on its copy")
 
 	print("POSITION CLAIM CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
