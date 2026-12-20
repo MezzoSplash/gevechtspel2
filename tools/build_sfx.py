@@ -168,9 +168,42 @@ def rc_sounds():
     rc_drive()
 
 
-# These two are synthesized here. A partial run must not load the Kenney tree or rewrite the radar lines.
-if ONLY and ONLY <= {"rcxd_boom.wav", "rcxd_drive.wav"}:
-    rc_sounds()
+def whizz():
+    # Own synthesis (CC0), #528 point 6: a bullet passing the head. Noise through a resonator whose pitch falls
+    # from high to low as the round goes by (Doppler), a faint whistle on the same curve and a soft snap at the
+    # pass. Numpy only. Levelled to -22 dB mean: the impact sounds' loudness, under the radar lines (-20.6 dB).
+    rng = np.random.default_rng(29)
+    n = int(0.30 * SR)
+    t = np.arange(n) / SR
+    t0 = 0.075  # the moment it passes
+    f = 1000 + 3600 / (1 + np.exp((t - t0) / 0.012))
+    noise = rng.standard_normal(n)
+    y = np.zeros(n)
+    y1 = y2 = 0.0
+    r = 0.985
+    for i in range(n):  # two-pole resonator, its centre follows f
+        c = 2 * r * np.cos(2 * np.pi * f[i] / SR)
+        y0 = noise[i] * (1 - r) + c * y1 - r * r * y2
+        y[i] = y0
+        y2, y1 = y1, y0
+    tone = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    env = np.where(t < t0, (t / t0) ** 2.2, np.exp(-(t - t0) / 0.05))
+    snap = np.zeros(n)
+    k = int(t0 * SR)
+    snap[k:k + 90] = rng.standard_normal(90) * np.exp(-np.arange(90) / 18)
+    y = norm((norm(y, 0) + 0.18 * tone) * env + 0.5 * snap, -1.0)
+    a = int(0.002 * SR)
+    y[:a] *= np.linspace(0, 1, a)
+    y[-a:] *= np.linspace(1, 0, a)
+    y *= 10 ** ((-22.0 - 20 * np.log10(np.sqrt(np.mean(y ** 2)))) / 20)
+    write("whizz.wav", y)
+
+
+# These are synthesized here. A partial run must not load the Kenney tree or rewrite the radar lines.
+if ONLY and ONLY <= {"rcxd_boom.wav", "rcxd_drive.wav", "whizz.wav"}:
+    if ONLY & {"rcxd_boom.wav", "rcxd_drive.wav"}:
+        rc_sounds()
+    whizz()
     raise SystemExit(0)
 
 
@@ -330,3 +363,4 @@ def knife_hit():
 knife_throw()
 knife_hit()
 rc_sounds()
+whizz()

@@ -157,6 +157,7 @@ static func spawn_tracer(w: Weapon, from: Vector3, to: Vector3) -> void:
 	var shooter := w.owner as Player
 	Game.killcam.note_tracer(shooter.peer_id if shooter else 0, from, to, def.id)
 	make_tracer(w.get_tree().root, from, to, def)
+	Game.near_miss.on_shot(from, to, shooter) # a bot's round past your head (#528 point 6)
 
 
 ## One tracer, the same for own shots, other players' shots and the killcam (#528 point 4): colour,
