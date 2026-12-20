@@ -310,28 +310,11 @@ static func killer_aim(k: Killcam, g: Dictionary, ads: float) -> void:
 
 
 
-static func tracer(k: Killcam, from: Vector3, to: Vector3, weapon_id: StringName, life: float) -> void:
-	var length := from.distance_to(to)
-	if length < 0.05:
-		return
+## `speed` is the replay speed: the gun's own tracer life, stretched by a slow-motion replay.
+static func tracer(k: Killcam, from: Vector3, to: Vector3, weapon_id: StringName, speed: float) -> void:
 	var def := Game.weapon_def(weapon_id)
-	var width := def.tracer_width if def else 0.02
-	var mesh_inst := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(width, width, length)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.65, 0.2) if weapon_id == &"shotgun" else Color(1.0, 0.82, 0.28)
-	mat.emission_enabled = true
-	mat.emission = mat.albedo_color
-	mat.emission_energy_multiplier = 3.0
-	mesh_inst.mesh = box
-	mesh_inst.material_override = mat
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	k.get_tree().current_scene.add_child(mesh_inst)
-	mesh_inst.global_position = (from + to) * 0.5
-	mesh_inst.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.FORWARD)
-	k.get_tree().create_timer(life).timeout.connect(mesh_inst.queue_free)
+	var life := (def.tracer_life if def else Killcam.TRACER_LIFE) / maxf(speed, 0.01)
+	WeaponFx.make_tracer(k.get_tree().current_scene, from, to, def, life)
 
 
 ## Live pawns, grenades, and the HUD go away for the replay; _end_playback brings them back.

@@ -66,6 +66,8 @@ enum AdsMode { NONE, SIGHTS, SCOPE }
 ## Tracer body colour and its glow.
 @export var tracer_color: Color = Color(1.0, 0.82, 0.28)
 @export var tracer_glow: Color = Color(1.0, 0.7, 0.15)
+## How long a tracer stays, in seconds; it thins out over that time (#528 point 4). Visual only.
+@export var tracer_life: float = 0.055
 
 ## Bots: extra spread on top of the movement spread, so a bot is not a laser.
 @export var bot_spread_mult: float = 2.4
