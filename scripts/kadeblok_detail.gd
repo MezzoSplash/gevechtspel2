@@ -197,7 +197,7 @@ func _build() -> void:
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.roughness = 0.92 # mat: anders leest het teamblauw als hemelsblauw
-		m.specular = 0.08
+		m.metallic_specular = 0.08
 		mmi.material_override = m
 		add_child(mmi)
 	if not _glass.is_empty():
