@@ -10,9 +10,9 @@ Usage: python3 tools/build_sfx.py <src_dir>
   tts/                           raw Piper TTS takes, voice en_US-ljspeech-high (LJ Speech, public domain):
                                    echo "Friendly radar online." | piper -m en_US-ljspeech-high.onnx -f tts/friendly_radar_online.wav
                                    echo "Enemy radar online." | piper -m en_US-ljspeech-high.onnx -f tts/enemy_radar_online.wav
-                                   echo "RC-XD ready for deployment." | piper -m en_US-ljspeech-high.onnx -f tts/rcxd_ready_for_deployment.wav
-                                   echo "Enemy RC-XD inbound." | piper -m en_US-ljspeech-high.onnx -f tts/enemy_rcxd_inbound.wav
-                                   echo "Friendly RC-XD deployed." | piper -m en_US-ljspeech-high.onnx -f tts/friendly_rcxd_deployed.wav
+                                   echo "RCXplodie ready for deployment." | piper -m en_US-ljspeech-high.onnx -f tts/rcxd_ready_for_deployment.wav
+                                   echo "Enemy RCXplodie inbound." | piper -m en_US-ljspeech-high.onnx -f tts/enemy_rcxd_inbound.wav
+                                   echo "Friendly RCXplodie deployed." | piper -m en_US-ljspeech-high.onnx -f tts/friendly_rcxd_deployed.wav
 Needs ffmpeg and numpy. Writes into assets/sounds/.
 """
 import os
@@ -242,7 +242,7 @@ hit[:min(n, len(clank))] += norm(clank, 0)[:n] * 0.35
 hit = np.tanh(2.0 * norm(hit, 0)) / np.tanh(2.0)
 write("melee_hit.wav", norm(shape(hit, 0.40, 0.4, pre=0.0), -1.0))
 
-def radio(src, name, peak_db=-1.5):
+def radio(src, name, peak_db=-1.5, mean_db=None):
     if ONLY and name not in ONLY:
         return
     # Radio announcer: band-limited voice, saturation, a squelch burst before and a short tail after.
@@ -262,16 +262,19 @@ def radio(src, name, peak_db=-1.5):
     env[total - post:total - post + sq] = 0.22 * np.linspace(1, 0.2, sq)
     env[total - post + sq:] = 0.0
     y += hiss * env
-    write(name, norm(shape(y, total / SR, 0.92, pre=0.002), peak_db))
+    y = norm(shape(y, total / SR, 0.92, pre=0.002), peak_db)
+    if mean_db is not None:
+        # Level by loudness (RMS, as ffmpeg volumedetect's mean_volume), not by peak: takes differ in shape.
+        y *= 10 ** ((mean_db - 20 * np.log10(np.sqrt(np.mean(y ** 2)))) / 20)
+    write(name, y)
 
 radio("friendly_radar_online.wav", "radar_friendly.wav")
 radio("enemy_radar_online.wav", "radar_enemy.wav")
-# -3.5 dB peak puts it at the same loudness as the shipped radar_friendly / radar_enemy clips (about -16.5 dB mean).
-radio("rcxd_ready_for_deployment.wav", "rcxd_ready.wav", peak_db=-3.5)
+# The RCXplodie lines sit at the loudness of the shipped radar_friendly / radar_enemy clips (-20.6 dB mean).
+radio("rcxd_ready_for_deployment.wav", "rcxd_ready.wav", mean_db=-20.6)
 if os.path.exists(K + "tts/enemy_rcxd_inbound.wav"):
-    # -5.5 dB peak: same loudness as the shipped radar lines (about -16 dB mean).
-    radio("enemy_rcxd_inbound.wav", "rcxd_enemy.wav", peak_db=-5.5)
-    radio("friendly_rcxd_deployed.wav", "rcxd_friendly.wav", peak_db=-5.5)
+    radio("enemy_rcxd_inbound.wav", "rcxd_enemy.wav", mean_db=-20.6)
+    radio("friendly_rcxd_deployed.wav", "rcxd_friendly.wav", mean_db=-20.6)
 
 def trickshot():
     # Trickshot sting: Kenney Interface rising sweep, then the two-tone chime plus an octave-up copy for sparkle.
