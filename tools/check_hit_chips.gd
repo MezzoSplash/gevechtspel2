@@ -1,7 +1,7 @@
 extends Node
 ## #528 point 2: a local shot on a pawn throws crystal chips and an ice flash (gold and bigger on the
-## head) instead of the orange wall spark, and leaves no wall mark; a shot on a wall still gets the
-## spark and the mark. The pool never grows past its size and a flash is gone within its life.
+## head) instead of wall debris, and leaves no wall mark; a shot on a wall still gets its mark and
+## debris (#528 point 3, ImpactMarks). The pool never grows past its size and a flash is gone within its life.
 ##   godot --headless --path . res://tools/check_hit_chips.tscn   → "HIT CHIPS CHECK OK"
 var fails := 0
 
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var w := shooter.weapon
 	var eye := Vector3(0, 1.3, 0)
 	var marks_before := Game.impacts._live
-	var sparks_before := _sparks()
+	Game.impacts.last_kind = -1
 	# Body: straight at the target's chest.
 	WeaponFx.simulate_pellets(w, eye, (target.global_position + Vector3(0, 1.1, 0) - eye), 0.0, 7)
 	var burst := chips._next - 1
@@ -51,7 +51,7 @@ func _ready() -> void:
 	_ok(burst >= 0 and chips._chips[burst].emitting, "a body hit throws crystal chips")
 	_ok(burst >= 0 and chips._flash_mats[burst].albedo_color.is_equal_approx(CrystalStyle.ICE), "a body flash is ice")
 	_ok(Game.impacts._live == marks_before, "a body hit leaves no wall mark")
-	_ok(_sparks() == sparks_before, "a body hit has no orange wall spark")
+	_ok(Game.impacts.last_kind == -1, "a body hit throws no wall debris")
 	# Head: gold and bigger.
 	var head := PawnVitals.point_hits_head(target, target.global_position + Vector3(0, target.HEAD_STAND_Y, 0))
 	chips.add(target.global_position + Vector3(0, target.HEAD_STAND_Y, 0), Vector3.BACK, target)
@@ -61,7 +61,7 @@ func _ready() -> void:
 	# Wall: the old spark and a mark.
 	WeaponFx.simulate_pellets(w, eye, (wall.global_position - eye), 0.0, 7)
 	_ok(Game.impacts._live == marks_before + 1, "a wall hit still leaves a mark")
-	_ok(_sparks() == sparks_before + 1, "a wall hit still shows the spark")
+	_ok(Game.impacts.last_kind == SurfaceKind.STONE, "a wall hit still throws debris")
 	# The flash goes out.
 	for i in 10:
 		chips._process(1.0 / 60.0)
@@ -73,11 +73,3 @@ func _ready() -> void:
 	print("HIT CHIPS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
-
-## The wall spark is an orange sphere straight under /root.
-func _sparks() -> int:
-	var n := 0
-	for c in get_tree().root.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).mesh is SphereMesh:
-			n += 1
-	return n

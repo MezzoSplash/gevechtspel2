@@ -39,6 +39,7 @@ They were trimmed, mixed to mono, faded and normalized with `tools/build_sfx.py`
 | `grenade_boom.wav` | Kenney *Sci-fi Sounds* `explosionCrunch_001.ogg` + `lowFrequency_explosion_000.ogg` | Kenney | CC0 |
 | `rcxd_boom.wav` | Synthesized in `tools/build_sfx.py` (falling boom, speaker overtones, crunch and a short crack) | this project | CC0 |
 | `rcxd_drive.wav` | Synthesized in `tools/build_sfx.py` (looping electric motor and two gear meshes) | this project | CC0 |
+| `impact_stone_0.wav` … `_2`, `impact_metal_0.wav` … `_2`, `impact_wood_0.wav` … `_2` | Kenney *Impact Sounds* `impactMining_001…003.ogg` (stone), `impactMetal_light_000…002.ogg` (metal), `impactPlank_medium_000…002.ogg` (wood); cut, high-passed and faded in `tools/build_impact_sfx.py` | Kenney | CC0 |
 | `melee_hit.wav` | Kenney *Impact Sounds* `impactPunch_heavy_001.ogg` + `impactPlate_light_002.ogg` | Kenney | CC0 |
 | `trickshot.wav` | Kenney *Interface Sounds* `maximize_005.ogg` (rising sweep) + `confirmation_002.ogg` (chime, plus an octave-up copy), mixed and saturated in `tools/build_sfx.py` | Kenney | CC0 |
 | `combo_ding.wav`, `combo_special.wav`, `combo_land.wav`, `combo_bail.wav` | Turntable scratches, drums and register clunk synthesised from scratch in `tools/gen_combo_sfx.py` (numpy, fixed seed; no samples) | MezzoSplash | CC0 |
