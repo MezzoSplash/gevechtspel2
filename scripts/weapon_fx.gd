@@ -156,20 +156,38 @@ static func spawn_tracer(w: Weapon, from: Vector3, to: Vector3) -> void:
 	var def := w.def
 	var shooter := w.owner as Player
 	Game.killcam.note_tracer(shooter.peer_id if shooter else 0, from, to, def.id)
+	make_tracer(w.get_tree().root, from, to, def)
+
+
+## One tracer, the same for own shots, other players' shots and the killcam (#528 point 4): colour,
+## glow, width and life come from the gun's WeaponDef, and it thins to TRACER_END of its width before
+## it goes. `life` > 0 overrides the gun's (the killcam plays at its own speed). No def: rifle look.
+const TRACER_END := 0.2
+
+static func make_tracer(parent: Node, from: Vector3, to: Vector3, def: WeaponDef, life := -1.0) -> MeshInstance3D:
+	var length := from.distance_to(to)
+	var width := def.tracer_width if def else 0.022
+	if length < 0.05 or width <= 0.0:
+		return null
 	var mesh_inst := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(def.tracer_width, def.tracer_width, length)
+	box.size = Vector3(width, width, length)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = def.tracer_color
-	mat.emission = def.tracer_glow
+	mat.albedo_color = def.tracer_color if def else Color(1.0, 0.82, 0.28)
+	mat.emission = def.tracer_glow if def else Color(1.0, 0.7, 0.15)
 	mat.emission_enabled = true
 	mat.emission_energy_multiplier = 3.0
 	mesh_inst.mesh = box
 	mesh_inst.material_override = mat
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	w.get_tree().root.add_child(mesh_inst)
+	parent.add_child(mesh_inst)
 	mesh_inst.global_position = (from + to) * 0.5
-	if from.distance_squared_to(to) > 0.0001:
-		mesh_inst.look_at(to, Vector3.UP)
-	w.get_tree().create_timer(0.055).timeout.connect(mesh_inst.queue_free)
+	mesh_inst.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.FORWARD)
+	if life <= 0.0:
+		life = def.tracer_life if def else 0.055
+	var tw := mesh_inst.create_tween()
+	tw.tween_property(mesh_inst, "scale", Vector3(TRACER_END, TRACER_END, 1.0), life).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(mesh_inst.queue_free)
+	return mesh_inst
+

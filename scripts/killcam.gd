@@ -517,7 +517,7 @@ func _run_events(to_t: float, speed: float) -> void:
 				var g: Variant = _ghosts.get(int(e[2]))
 				if int(e[2]) == killer and g != null:
 					from = (g.muzzle as Node3D).global_position # line up with the replayed viewmodel
-				KillcamPuppets.tracer(self, from, e[4], StringName(e[5]), TRACER_LIFE / speed)
+				KillcamPuppets.tracer(self, from, e[4], StringName(e[5]), speed)
 			"hurt":
 				if int(e[2]) == victim:
 					_mark(false, false)

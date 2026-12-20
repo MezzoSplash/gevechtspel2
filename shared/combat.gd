@@ -475,8 +475,8 @@ static func broadcast_shot_fx(game: GameState, from: Vector3, to: Vector3, shoot
 	if not game.is_networked() or not game.multiplayer.is_server():
 		return
 	if shooter_peer_id > 0 and shooter_peer_id != game.multiplayer.get_unique_id():
-		spawn_net_tracer(game, from, to)
 		var remote_shooter := game.player_for_peer(shooter_peer_id)
+		spawn_net_tracer(game, from, to, remote_shooter)
 		if remote_shooter and remote_shooter.weapon:
 			remote_shooter.weapon.play_fire_sfx()
 		note_net_shot(game, from, to, remote_shooter)
@@ -491,29 +491,13 @@ static func note_net_shot(game: GameState, from: Vector3, to: Vector3, shooter: 
 	game.killcam.note_tracer(shooter.peer_id, from, to, shooter.weapon.def.id)
 
 
-## Tracer for a shot fired on another machine.
-static func spawn_net_tracer(game: GameState, from: Vector3, to: Vector3) -> void:
-	var length := from.distance_to(to)
-	if length < 0.05:
+## Tracer for a shot fired on another machine, in the shooter's gun look (#528 point 4).
+static func spawn_net_tracer(game: GameState, from: Vector3, to: Vector3, shooter: Player = null) -> void:
+	if from.distance_to(to) < 0.05:
 		return
 	game.impacts.add_from_tracer(from, to)
-	var mesh_inst := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.02, 0.02, length)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.82, 0.28)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.7, 0.15)
-	mat.emission_energy_multiplier = 3.0
-	mesh_inst.mesh = box
-	mesh_inst.material_override = mat
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	game.get_tree().root.add_child(mesh_inst)
-	mesh_inst.global_position = (from + to) * 0.5
-	if from.distance_squared_to(to) > 0.0001:
-		mesh_inst.look_at(to, Vector3.UP)
-	game.get_tree().create_timer(0.055).timeout.connect(mesh_inst.queue_free)
+	var def: WeaponDef = shooter.weapon.def if shooter and shooter.weapon else null
+	WeaponFx.make_tracer(game.get_tree().root, from, to, def)
 
 
 ## Name for a kill source as players see it: a gun's display_name, else grenade/knife/RC-XD/streaks.
@@ -571,8 +555,8 @@ static func request_fire(game: GameState, origin: Vector3, look_dir: Vector3, we
 static func on_shot_fx(game: GameState, from: Vector3, to: Vector3, shooter_peer_id: int) -> void:
 	if shooter_peer_id != 0 and shooter_peer_id == game.multiplayer.get_unique_id():
 		return
-	spawn_net_tracer(game, from, to)
 	var shooter := game.player_for_peer(shooter_peer_id)
+	spawn_net_tracer(game, from, to, shooter)
 	if shooter and shooter.weapon:
 		shooter.weapon.play_fire_sfx()
 	note_net_shot(game, from, to, shooter)
