@@ -1,7 +1,8 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scripts/kadeblok_detail.gd" id="kade"]
 [ext_resource type="Script" path="res://scripts/map_detail.gd" id="det"]
+[ext_resource type="Script" path="res://scripts/townhouses_landmarks.gd" id="marks"]
 
 [ext_resource type="Shader" path="res://shaders/world_paint.gdshader" id="1_paint"]
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/brick.png" id="tex_brick"]
@@ -804,3 +805,6 @@ script = ExtResource("det")
 
 [node name="KadeblokFacades" type="Node3D" parent="Arena"]
 script = ExtResource("kade")
+
+[node name="Landmarks" type="Node3D" parent="."]
+script = ExtResource("marks")
