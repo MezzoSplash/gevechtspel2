@@ -2,6 +2,20 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.8.0** — Polish: het spel ziet er beter uit en elk schot voelt anders.
+
+**Maps.** Alle vijf maps delen nu één lichtlook: zachtere schaduwen waarin je een speler nog ziet, mist op afstand en wat meer kleur. Townhouses is de nieuwe maatstaf, met eigen kleuren en patronen op de muren en in elke zone een **herkenningspunt**: een hoge schoorsteen in elke steeg en een andere kraan aan de gevel van elke binnenplaats. Zo weet je sneller waar je bent. Het zijn alleen decorstukken: je kunt er niet achter schuilen en ze blokkeren geen zicht.
+
+**Wapens.** De kristalhanden zitten nu echt op de grip en de voorgreep. Elk schot geeft het wapen een **kick** omhoog, sterker bij een revolver dan bij een SMG. Elk wapen heeft een **eigen tracer** (een sniper laat een dik, blijvend spoor, een SMG een dun streepje) en een **eigen mondingsvlam**.
+
+**Treffers.** Raak je een speler, dan spatten er ijssplinters in zijn kleur. Een kogel in de muur geeft per oppervlak eigen stof, vonken of splinters, met een **eigen inslaggeluid** voor steen, metaal en hout. Vliegt een kogel vlak langs je hoofd, dan hoor je hem **fluiten**, uit de richting waar hij langskwam.
+
+**RCXplodie.** De stem zegt nu echt "RCXplodie" en niet meer "RC-XD". Streaknamen staan overal hetzelfde geschreven, en een granaatkill heet in de killfeed "Frag".
+
+Niets hiervan verandert schade, spreiding of hoe snel je iemand neerhaalt.
+
+**Geen verplichte update.** Het protocol blijft 0.5.27, dus een 0.7.0-client kan nog gewoon met een 0.8.0-server spelen. Hij ziet en hoort dan alleen de nieuwe effecten niet.
+
 **v0.7.0** — Online: een serverlijst, wereldranglijsten in Trials, kijken zonder te spelen, en het spel in het Nederlands.
 
 **Online serverlijst.** Het Join-scherm haalt de servers die online staan op bij de master server en toont ze als rijen met hun eigen status en ping. Een dedicated server meldt zich vanzelf aan (`--private` houdt hem eruit); een host die zelf een potje start, kiest op het Host-tabblad "List online". Lukt de master niet, dan zegt het scherm dat en werkt de rest zoals voorheen.
