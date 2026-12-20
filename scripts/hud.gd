@@ -375,10 +375,10 @@ func show_radar_event(by_name: String, team: int, friendly: bool) -> void:
 	if friendly:
 		streaks.radar_started()
 		_play_radar_voice("friendly")
-		show_popup("UAV", _POPUP_FRIENDLY, by_name, team)
+		show_popup(StreakDefs.name_of(&"uav").to_upper(), _POPUP_FRIENDLY, by_name, team)
 	else:
 		_play_radar_voice("enemy")
-		show_popup(tr("ENEMY UAV"), _POPUP_HOSTILE, by_name, team)
+		show_popup(tr("ENEMY ") + StreakDefs.name_of(&"uav").to_upper(), _POPUP_HOSTILE, by_name, team)
 
 
 ## RC-XD switched on. Own team (and you) get the plain title and "Friendly RC-XD deployed"; the other
@@ -386,10 +386,10 @@ func show_radar_event(by_name: String, team: int, friendly: bool) -> void:
 func show_rc_event(by_name: String, team: int, friendly: bool) -> void:
 	if friendly:
 		_play_radar_voice("rcxd_friendly")
-		show_popup(Game.RCXD_DISPLAY_NAME.to_upper(), _POPUP_FRIENDLY, by_name, team)
+		show_popup(StreakDefs.name_of(&"rcxd").to_upper(), _POPUP_FRIENDLY, by_name, team)
 	else:
 		_play_radar_voice("rcxd_enemy")
-		show_popup(tr("ENEMY ") + Game.RCXD_DISPLAY_NAME.to_upper(), _POPUP_HOSTILE, by_name, team)
+		show_popup(tr("ENEMY ") + StreakDefs.name_of(&"rcxd").to_upper(), _POPUP_HOSTILE, by_name, team)
 
 
 ## While the local camera is in the car. `on` false hides the line.
@@ -474,7 +474,7 @@ func show_overdrive(seconds: float) -> void:
 
 ## LOS came on. Gold, same family as a friendly radar. The box going gold is the unlock; no voice line.
 func show_los(line: String, team: int) -> void:
-	show_popup("LOS", _POPUP_FRIENDLY, line, team)
+	show_popup(StreakDefs.name_of(&"los").to_upper(), _POPUP_FRIENDLY, line, team)
 
 
 func show_popup(title: String, title_col: Color, by_name: String, team: int) -> void:

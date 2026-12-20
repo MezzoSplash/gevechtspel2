@@ -8,11 +8,13 @@ extends RefCounted
 ## exactly what it did before (#387: replay unchanged).
 
 const MAX_SLOTS := 3
+## #146 chose this spelling on purpose; Game.RCXD_DISPLAY_NAME and the kill feed read it from here (#529).
+const RCXD_NAME := "RCXplodie"
 
 const CATALOG: Array[Dictionary] = [
 	{"id": &"uav", "kills": 3, "style": 400, "name": "UAV",
 		"blurb": "25 s radar: your team sees the enemy on the minimap.", "bots": true},
-	{"id": &"rcxd", "kills": 5, "style": 1000, "name": "RCXplodie",
+	{"id": &"rcxd", "kills": 5, "style": 1000, "name": RCXD_NAME,
 		"blurb": "Drive a remote car and blow it up next to the enemy.", "bots": true},
 	{"id": &"los", "kills": 7, "style": 1600, "name": "LOS",
 		"blurb": "Your hands leave the body and fight on their own.", "bots": false},

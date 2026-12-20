@@ -326,9 +326,9 @@ static func uav_shot_down(g: GameState, d: UavDrone, shooter_peer: int, shooter_
 	var shooter := g._display_name_for(shooter_peer)
 	if g.scores.has(shooter_peer):
 		shooter = str(g.scores[shooter_peer].name)
-	g._emit_kill_feed(shooter, "UAV", weapon_id, shooter_team, d.team, "")
+	g._emit_kill_feed(shooter, StreakDefs.name_of(&"uav"), weapon_id, shooter_team, d.team, "")
 	if g.is_networked():
-		g.sync_kill_feed.rpc(shooter, "UAV", String(weapon_id), shooter_team, d.team, "")
+		g.sync_kill_feed.rpc(shooter, StreakDefs.name_of(&"uav"), String(weapon_id), shooter_team, d.team, "")
 		g.sync_uav_end.rpc(d.net_id, d.team, d.owner_peer, shooter_peer)
 	uav_end(g, d.net_id, d.team, d.owner_peer, shooter_peer)
 

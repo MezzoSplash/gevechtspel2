@@ -1062,9 +1062,6 @@ msgstr "Eigen radar online"
 msgid "Enemy radar online"
 msgstr "Vijandelijke radar online"
 
-msgid "ENEMY UAV"
-msgstr "VIJANDELIJKE UAV"
-
 msgid "ENEMY "
 msgstr "VIJANDELIJKE "
 
