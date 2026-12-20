@@ -498,6 +498,7 @@ static func spawn_net_tracer(game: GameState, from: Vector3, to: Vector3, shoote
 	game.impacts.add_from_tracer(from, to)
 	var def: WeaponDef = shooter.weapon.def if shooter and shooter.weapon else null
 	WeaponFx.make_tracer(game.get_tree().root, from, to, def)
+	game.near_miss.on_shot(from, to, shooter) # #528 point 6
 
 
 ## Name for a kill source as players see it: a gun's display_name, else grenade/knife/RC-XD/streaks.
