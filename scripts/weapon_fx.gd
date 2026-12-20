@@ -63,8 +63,7 @@ static func simulate_pellets(w: Weapon, origin: Vector3, look_dir: Vector3, spre
 			end = hit.position
 			if hit.collider is Player:
 				Game.hit_chips.add(hit.position, hit.normal, hit.collider as Player)
-			else:
-				spawn_spark(w, hit.position, hit.normal)
+			else: # mark, debris and sound per surface (#528 point 3)
 				Game.impacts.add(hit.position, hit.normal, hit.collider)
 		spawn_tracer(w, w.muzzle.global_position, end)
 		if i == 0:
@@ -174,19 +173,3 @@ static func spawn_tracer(w: Weapon, from: Vector3, to: Vector3) -> void:
 	if from.distance_squared_to(to) > 0.0001:
 		mesh_inst.look_at(to, Vector3.UP)
 	w.get_tree().create_timer(0.055).timeout.connect(mesh_inst.queue_free)
-
-
-static func spawn_spark(w: Weapon, pos: Vector3, normal: Vector3) -> void:
-	var spark := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.06
-	sphere.height = 0.12
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.75, 0.25)
-	spark.mesh = sphere
-	spark.material_override = mat
-	spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	w.get_tree().root.add_child(spark)
-	spark.global_position = pos + normal * 0.04
-	w.get_tree().create_timer(0.04).timeout.connect(spark.queue_free)
