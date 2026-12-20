@@ -72,6 +72,12 @@ var _reload_shell: MeshInstance3D
 var _reload_cover: MeshInstance3D
 var _flash_left := 0.0
 var _kick_offset := Vector3.ZERO
+## #528: muzzle rise of the gun node per shot (rad), on top of the push back. The model is untouched.
+var _kick_pitch := 0.0
+## Gun rise per degree of camera kick, so a revolver or slug climbs more than an SMG; a third in ADS.
+const VIEW_RISE := 3.0
+const VIEW_RISE_ADS := 0.35
+const VIEW_RISE_MAX := 0.157 # 9 degrees
 var _bob_t := 0.0
 var _rest_pos: Vector3
 var _view_rest: Vector3
@@ -211,6 +217,7 @@ func _process(delta: float) -> void:
 			WeaponView.refresh_hud(self)
 
 	_kick_offset = _kick_offset.lerp(Vector3.ZERO, 1.0 - exp(-14.0 * delta))
+	_kick_pitch = lerpf(_kick_pitch, 0.0, 1.0 - exp(-12.0 * delta))
 	_bob_t += delta * (8.0 + speed_factor * 6.0)
 	var bob := Vector3.ZERO
 	if speed_factor > 0.08:
@@ -220,7 +227,7 @@ func _process(delta: float) -> void:
 	var rest := _view_rest.lerp(WeaponView.ads_pose(self), smoothstep(0.0, 1.0, _ads_k))
 	var sway := _tick_sway(delta)
 	position = rest + _kick_offset + bob * (1.0 - _ads_k * 0.7) + sway + _reload_dip
-	rotation.x = _reload_rot.x
+	rotation.x = _reload_rot.x + _kick_pitch
 	rotation.y = _sway.rot.y + _reload_rot.y
 	rotation.z = _sway.rot.z + _reload_rot.z
 	WeaponMoves.tick_melee_pose(self, delta, _kick_offset + bob + sway)
@@ -525,6 +532,8 @@ func _fire() -> void:
 	var kick_z := def.view_kick_z
 	_kick_offset += Vector3(0.0, 0.0, kick_z)
 	_kick_offset.y += randf_range(-0.008, 0.004)
+	var rise := deg_to_rad(def.kick_pitch_deg * VIEW_RISE) * lerpf(1.0, VIEW_RISE_ADS, _ads_k)
+	_kick_pitch = minf(_kick_pitch + rise, VIEW_RISE_MAX)
 	_flash_left = def.flash_time
 	var model_flash := play_fire_sfx()
 	muzzle_flash.visible = not model_flash
