@@ -1,6 +1,7 @@
 extends Node
 ## Renders map views to /tmp/<map>_<view>.png (needs a display, e.g. xvfb-run).
 ## Map id comes from the user args: `-- --map rooftops`. Default: rooftops.
+## `--views a,b` renders only those views, `--out <dir>` writes there instead of /tmp (#525).
 
 const VIEWS := {
 	"rooftops": {
@@ -69,10 +70,20 @@ const VIEWS := {
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var map := &"rooftops"
+	var only: PackedStringArray = []
+	var out := "/tmp"
 	for i in args.size():
-		if args[i] == "--map" and i + 1 < args.size():
-			map = StringName(args[i + 1])
-	var views: Dictionary = VIEWS.get(String(map), {})
+		if i + 1 >= args.size():
+			break
+		match args[i]:
+			"--map": map = StringName(args[i + 1])
+			"--views": only = args[i + 1].split(",", false)
+			"--out": out = args[i + 1]
+	var views: Dictionary = VIEWS.get(String(map), {}).duplicate()
+	if not only.is_empty():
+		for k in views.keys():
+			if not only.has(k):
+				views.erase(k)
 	if views.is_empty():
 		print("SHOT: no views for map ", map)
 		get_tree().quit(1)
@@ -96,6 +107,6 @@ func _ready() -> void:
 		cam.look_at(v[1])
 		await get_tree().create_timer(0.4).timeout
 		await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_png("/tmp/%s_%s.png" % [map, k])
+		get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [out, map, k])
 		print("saved ", k)
 	get_tree().quit()
