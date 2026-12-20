@@ -34,8 +34,9 @@ ads_time = 0.09
 
 ## Per-gun feel numbers (moved out of weapon.gd and bot_brain.gd).
 view_kick_z = 0.055
-flash_time = 0.045
-flash_energy = 4.5
+flash_time = 0.03
+flash_energy = 3.5
+flash_range = 3.5
 crosshair_punch = 1.0
 tracer_color = Color(1.0, 0.82, 0.28, 1)
 tracer_glow = Color(1.0, 0.7, 0.15, 1)

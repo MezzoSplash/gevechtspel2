@@ -55,10 +55,12 @@ enum AdsMode { NONE, SIGHTS, SCOPE }
 
 ## Viewmodel kick back per shot, in metres.
 @export var view_kick_z: float = 0.055
-## Muzzle flash visibility time, in seconds.
+## Muzzle flash visibility time, in seconds. The muzzle light fades out over it (#528).
 @export var flash_time: float = 0.045
-## Muzzle light energy while the flash is up.
+## Muzzle light energy at the shot; heavy rounds light up the room more.
 @export var flash_energy: float = 4.5
+## Muzzle light reach, in metres.
+@export var flash_range: float = 4.0
 ## HUD crosshair punch per shot (the sprinting case is gun-independent and lives in Weapon).
 @export var crosshair_punch: float = 1.0
 ## Tracer body colour and its glow.

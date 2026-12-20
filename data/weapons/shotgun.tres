@@ -33,6 +33,7 @@ falloff_min_mult = 0.12
 view_kick_z = 0.09
 flash_time = 0.06
 flash_energy = 5.5
+flash_range = 5.0
 crosshair_punch = 2.2
 tracer_color = Color(1.0, 0.65, 0.2, 1)
 tracer_glow = Color(1.0, 0.5, 0.1, 1)
