@@ -136,7 +136,33 @@ const SKYLINE := {
 }
 
 # --- Townhouses (#552) ---
-const TOWNHOUSES := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+## A quiet canal neighbourhood: birds, soft wind and a far street as the bed, a radio behind a window in
+## each canal row, a dog in each back garden that barks now and then, and the two yard cranes creaking on
+## top of the outer walls (Blue's wooden beam in the south, Orange's steel jib in the north). A bike bell,
+## a door slam, a far mower and a wind chime come and go. Down in the canal the walls give a slapback;
+## under both roof decks it is a small covered alley.
+## Half-turn mirror: radio and dog have their twin at (-x, y, -z); the cranes are the landmarks of
+## TownhousesLandmarks, one per spawn yard on the axis.
+const TOWNHOUSES := {
+	"bed": DIR + "amb_townhouses_bed.wav", "bed_db": BED_DB,
+	"points": [
+		{"name": "RadioB", "sound": DIR + "amb_townhouses_radio.wav", "pos": Vector3(-11.5, 2.0, 5.2), "db": -22.5, "unit": 2.5, "max": 16.0},
+		{"name": "RadioO", "sound": DIR + "amb_townhouses_radio.wav", "pos": Vector3(11.5, 2.0, -5.2), "db": -22.5, "unit": 2.5, "max": 16.0},
+		{"name": "DogB", "sound": DIR + "amb_townhouses_dog.wav", "pos": Vector3(-28.0, 0.5, 2.0), "db": -22.5, "unit": 2.5, "max": 24.0, "every": Vector2(10, 24)},
+		{"name": "DogO", "sound": DIR + "amb_townhouses_dog.wav", "pos": Vector3(28.0, 0.5, -2.0), "db": -22.5, "unit": 2.5, "max": 24.0, "every": Vector2(10, 24)},
+		{"name": "CraneBlue", "sound": DIR + "amb_townhouses_crane.wav", "pos": Vector3(0.0, 17.5, 46.5), "db": -22.5, "unit": 2.5, "max": 24.0},
+		{"name": "CraneOrange", "sound": DIR + "amb_townhouses_crane.wav", "pos": Vector3(0.0, 18.0, -45.5), "db": -22.5, "unit": 2.5, "max": 24.0},
+	],
+	"oneshots": {
+		"sounds": [DIR + "amb_townhouses_bell.wav", DIR + "amb_townhouses_door.wav", DIR + "amb_townhouses_mower.wav", DIR + "amb_townhouses_chime.wav"],
+		"db": -28.0, "every": Vector2(9, 22), "dist": Vector2(12, 35), "height": Vector2(0, 6),
+	},
+	"zones": [
+		{"name": "Canal", "preset": "slap", "center": Vector3(0.0, -1.4, 0.0), "size": Vector3(10.0, 3.2, 76.0)},
+		{"name": "UnderDeckB", "preset": "small", "center": Vector3(-21.0, 4.3, 37.0), "size": Vector3(18.6, 8.6, 6.0)},
+		{"name": "UnderDeckO", "preset": "small", "center": Vector3(21.0, 4.3, -37.0), "size": Vector3(18.6, 8.6, 6.0)},
+	],
+}
 
 # --- end of the map blocks ---
 
