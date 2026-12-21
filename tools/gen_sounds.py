@@ -754,7 +754,149 @@ ROOFTOPS = {
 }
 
 # --- Skyline (#551) ---
-SKYLINE: dict = {}
+def amb_skyline_bed() -> list[float]:
+    """High-rise wind: hard, gusty and roaring, with a faint howl in the strong gusts, 40 s."""
+    secs = 40.0
+    rng = random.Random(551)
+    def make(total, n):
+        src = white(rng, total)
+        howl = bandpass(src, 520, 6.0)
+        a = b = 0.0
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            g = (0.55 + 0.3 * math.sin(2 * math.pi * 4 * t / secs) + 0.2 * math.sin(2 * math.pi * 9 * t / secs + 0.9)
+                 + 0.1 * math.sin(2 * math.pi * 17 * t / secs + 2.3))
+            g = max(g, 0.15)
+            w = src[i]
+            a += (w - a) * 0.03
+            b += (w - b) * (0.1 + 0.12 * g)
+            out.append((1.5 * a + 0.8 * b) * g + 1.2 * howl[i] * max(0.0, g - 0.8))
+        return out
+    return loop(secs, 2.0, make)
+
+
+def amb_skyline_antenna() -> list[float]:
+    """A transmitter mast: a thin electric hum with a high whine on top, 4 s."""
+    secs = 4.0
+    def make(total, n):
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            out.append(0.5 * math.sin(2 * math.pi * 150 * t) + 0.25 * math.sin(2 * math.pi * 300 * t + 0.4)
+                       + 0.06 * math.sin(2 * math.pi * 3000 * t) * (0.7 + 0.3 * math.sin(2 * math.pi * 2 * t / secs)))
+        return out
+    return loop(secs, 0.2, make)
+
+
+def amb_skyline_rattle() -> list[float]:
+    """A loose panel in a gust: a quick metallic rattle that dies down, 1.6 s (plays now and then)."""
+    rng = random.Random(5512)
+    n = int(1.6 * SR)
+    out = [0.0] * n
+    t = 0.02
+    while t < 1.2:
+        hit = strike(rng, 0.09, [(rng.uniform(600, 900), 0.02, 1.0), (rng.uniform(1700, 2300), 0.012, 0.6)], 0.5)
+        amp = (1.0 - t / 1.3) * rng.uniform(0.6, 1.0)
+        at = int(t * SR)
+        for k, v in enumerate(hit):
+            if at + k < n:
+                out[at + k] += v * amp
+        t += rng.uniform(0.03, 0.07)
+    return one_shot(out)
+
+
+def amb_skyline_whistle() -> list[float]:
+    """Wind singing in guy wires: two narrow whistles that drift in pitch and swell, 8 s."""
+    secs = 8.0
+    rng = random.Random(5513)
+    def make(total, n):
+        src = white(rng, total)
+        hi = bandpass(src, 1450, 30.0)
+        lo = bandpass(src, 980, 25.0)
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            s1 = 0.5 + 0.5 * math.sin(2 * math.pi * 2 * t / secs) ** 2
+            s2 = 0.5 + 0.5 * math.sin(2 * math.pi * 3 * t / secs + 1.0) ** 2
+            out.append(hi[i] * s1 + lo[i] * s2 + 0.05 * src[i])
+        return out
+    return loop(secs, 0.4, make)
+
+
+def amb_skyline_lift() -> list[float]:
+    """A lift motor room: motor whine, gear hum and a relay clack as the car starts, 8 s."""
+    secs = 8.0
+    rng = random.Random(5514)
+    clack = strike(rng, 0.2, [(900, 0.02, 1.0), (2200, 0.01, 0.5)], 0.8)
+    def make(total, n):
+        out = [0.0] * total
+        for i in range(total):
+            t = (i % n) / SR
+            run = 0.5 + 0.5 * math.sin(2 * math.pi * t / secs) ** 2
+            out[i] = (0.3 * math.sin(2 * math.pi * 100 * t) + 0.2 * math.sin(2 * math.pi * 400 * t * 1.0) * run
+                      + 0.1 * math.sin(2 * math.pi * 1200 * t) * run)
+        for at_s in (0.6, 4.6):
+            at = int(at_s * SR)
+            for k, v in enumerate(clack):
+                out[(at + k) % n] += 0.6 * v
+        return out
+    return loop(secs, 0.1, make)
+
+
+def amb_skyline_heli() -> list[float]:
+    """A helicopter crossing far off: blade thump with turbine whine, swelling and fading, 9 s."""
+    rng = random.Random(5515)
+    n = int(9.0 * SR)
+    src = white(rng, n)
+    thump_src = lowpass(src, 0.05)
+    out = []
+    for i in range(n):
+        t = i / SR
+        e = math.sin(math.pi * t / 9.0) ** 2
+        blade = max(0.0, math.sin(2 * math.pi * 11 * t)) ** 8
+        out.append(e * (4.0 * thump_src[i] * (0.2 + blade) + 0.04 * math.sin(2 * math.pi * 1800 * t)))
+    return one_shot(lowpass(out, 0.3))
+
+
+def amb_skyline_plane() -> list[float]:
+    """An airliner high overhead: a broad jet roar that rises and dies away, 10 s."""
+    rng = random.Random(5516)
+    n = int(10.0 * SR)
+    a = lowpass(white(rng, n), 0.04)
+    b = lowpass(white(rng, n), 0.15)
+    out = []
+    for i in range(n):
+        t = i / SR
+        e = math.sin(math.pi * min(t / 10.0, 1.0)) ** 2.5
+        out.append(e * (2.0 * a[i] + 0.4 * b[i] * e))
+    return one_shot(out)
+
+
+def amb_skyline_siren() -> list[float]:
+    """An ambulance far below: a fast yelp siren between the towers, 5 s."""
+    n = int(5.0 * SR)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = 900 + 500 * abs(((t * 3.2) % 2.0) - 1.0)
+        ph += 2 * math.pi * f / SR
+        e = math.sin(math.pi * t / 5.0) ** 1.5
+        out.append(e * (math.sin(ph) + 0.25 * math.sin(2 * ph)))
+    return one_shot(lowpass(out, 0.2))
+
+
+SKYLINE = {
+    "amb_skyline_bed": amb_skyline_bed,
+    "amb_skyline_antenna": amb_skyline_antenna,
+    "amb_skyline_rattle": amb_skyline_rattle,
+    "amb_skyline_whistle": amb_skyline_whistle,
+    "amb_skyline_lift": amb_skyline_lift,
+    "amb_skyline_heli": amb_skyline_heli,
+    "amb_skyline_plane": amb_skyline_plane,
+    "amb_skyline_siren": amb_skyline_siren,
+}
 
 # --- Townhouses (#552) ---
 TOWNHOUSES: dict = {}
