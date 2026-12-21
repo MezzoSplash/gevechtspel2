@@ -64,7 +64,11 @@ func _check_daily_card(main: Node) -> void:
 		return
 	var world := card.find_child("WorldBest", true, false) as Label
 	# Het menu vroeg bij het bouwen het standaardadres; --master-server geldt pas daarna. Terug naar home
-	# vraagt opnieuw, en een laat antwoord van dat eerste verzoek telt niet meer.
+	# vraagt opnieuw, en een laat antwoord van dat eerste verzoek telt niet meer. Kwam dat eerste antwoord
+	# al vóór de refresh (de echte master met een dagrecord van vandaag), dan stond die tekst er al en las
+	# _until meteen die oude regel: eerst leegmaken, dan telt alleen het antwoord van de lokale master.
+	world.visible = false
+	world.text = ""
 	MenuDailyCard.refresh(menu)
 	await _until(func() -> bool: return world.visible)
 	_ok(world.visible and world.text.contains("no times yet"), "an empty day board reads so: %s" % world.text)
