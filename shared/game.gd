@@ -1988,6 +1988,7 @@ const REBIND_ACTIONS := [
 	["melee", "Melee"], ["grenade", "Grenade"], ["throw_knife", "Throwing knife"],
 	["interact", "Plant / defuse"], ["use_streak", "Use streak"], ["chat", "Chat"],
 	["trials_restart", "Trials: restart"], ["trials_next_line", "Trials: next line"],
+	["style_restart", "Style Trial: restart (hold)"],
 	["save_clip", "Save killcam clip"],
 ]
 

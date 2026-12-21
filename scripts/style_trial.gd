@@ -12,6 +12,10 @@ signal finished(points: int, is_best: bool)
 signal run_started
 
 const START_Y := 8.0 # waar de vloerprobe begint, zoals in TrialsRun
+## #553: opnieuw beginnen is een eigen actie (style_restart: Backspace, pad D-pad ↓) die je even vasthoudt.
+## R is herladen en daarmee schiet je hier op doelen, en Back is het scorebord (dat hield je na een run
+## vast en dat begon hem opnieuw: trials_restart zat ook op Back). Een losse tik gooit nooit een run weg.
+const RESTART_HOLD := 0.6
 
 var map_id: StringName = &"townhouses"
 var player: Player
@@ -27,11 +31,13 @@ var best := 0
 var record := false # de laatste run was een nieuw record
 var fall_y := Trials.FALL_Y
 var falls := 0
+var restart_hold := 0.0 # hoe lang style_restart nu vastgehouden is (de HUD toont de voortgang)
 
 var _base := 0 # de style van de speler toen de klok startte
 var _start := Vector3.ZERO
 var _next_spot := 0
 var _dead := {} # doel-peer -> was dood bij de vorige tick
+var _hold_spent := false # deze druk heeft al herstart; eerst loslaten
 
 
 ## `m` is Main: de doelen komen via MainSpawn in players_root, zodat de sessie ze opruimt.
@@ -150,15 +156,33 @@ func restart() -> void:
 	_reset_run()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_echo():
+## Vasthouden, niet tikken: pas na RESTART_HOLD begint de run opnieuw, en daarna pas weer na loslaten.
+## Niet terwijl de chat open is (Backspace is dan gewoon wissen); de pauze zet de boom zelf stil.
+func _tick_restart(delta: float) -> void:
+	var held := Input.is_action_pressed("style_restart") and not Game.chat_open
+	if not held:
+		restart_hold = 0.0
+		_hold_spent = false
 		return
-	if event.is_action_pressed("trials_restart"):
+	if _hold_spent:
+		return
+	restart_hold += delta
+	if restart_hold >= RESTART_HOLD:
+		restart_hold = 0.0
+		_hold_spent = true
 		restart()
-		get_viewport().set_input_as_handled()
+
+
+## Wat de eindstand betekent, voor het eindscherm: &"record" (opgeslagen), &"below_best" (geen record,
+## alleen het beste wordt bewaard) of &"no_score" (geen combo geland, er valt niets op te slaan).
+func result_status() -> StringName:
+	if points <= 0:
+		return &"no_score"
+	return &"record" if record else &"below_best"
 
 
 func _physics_process(delta: float) -> void:
+	_tick_restart(delta)
 	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return
 	_tick_targets()
