@@ -150,11 +150,19 @@ static func _ask_world(menu: MainMenu, panel: Node, date: String, pick: Dictiona
 	panel.set_meta("world_gen", gen)
 	var req := {"op": "board", "map": String(pick["map"]), "line": int(pick["line"]), "daily": date,
 		"id": TrialsOnline.player_id()}
+	# #554: the reply can come after the menu is gone (a match started first). A lambda that captured the
+	# nodes themselves then logs "Lambda capture ... was freed"; ids are looked up only when it answers.
+	var label_id := label.get_instance_id()
+	var panel_id := panel.get_instance_id()
+	var menu_id := menu.get_instance_id()
 	Game.master.request(req, func(r: Dictionary) -> void:
-		if not is_instance_valid(label) or int(panel.get_meta("world_gen", 0)) != gen:
+		var l := instance_from_id(label_id) as Label
+		var p := instance_from_id(panel_id) as Node
+		var m := instance_from_id(menu_id) as Node
+		if l == null or p == null or m == null or int(p.get_meta("world_gen", 0)) != gen:
 			return
-		label.text = world_text(menu, r)
-		label.visible = label.text != "")
+		l.text = world_text(m, r)
+		l.visible = l.text != "")
 
 
 ## "World record 0:39.8 Zed", "World: no times yet", of leeg als de master niet antwoordde.

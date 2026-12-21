@@ -162,6 +162,18 @@ static func die(p: Player) -> void:
 
 
 static func apply_respawn_state(p: Player) -> void:
+	# #554: `head` and `weapon` are set in _ready. A respawn for a pawn that is still being built (a late
+	# respawn on a join, a second match start) waits for it instead of erroring half-way through.
+	# PawnSetup.ready resets `_spawn_xform` to where the pawn was built, so the respawn point waits in a meta;
+	# without it the late respawn put the pawn back at the spawn payload instead of where the server has it.
+	if not p.is_node_ready():
+		if not p.has_meta(&"late_respawn"):
+			p.ready.connect(p.apply_respawn_state, CONNECT_ONE_SHOT)
+		p.set_meta(&"late_respawn", p._spawn_xform)
+		return
+	if p.has_meta(&"late_respawn"):
+		p._spawn_xform = p.get_meta(&"late_respawn")
+		p.remove_meta(&"late_respawn")
 	p.hp = p.MAX_HP
 	# Armour does not survive a death (#144).
 	if p.armour != 0.0:
