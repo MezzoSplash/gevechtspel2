@@ -1,15 +1,8 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #528 point 6: a round that passes close by your own head plays a whizz in 3D where it went by; a hit,
 ## your own shot, a far miss or a round that stops before you does not. At most NearMiss.MAX_PER_SEC a
 ## second, so an LMG burst or a shotgun blast does not spam. The clip is no louder than the radar lines.
 ##   godot --headless --path . res://tools/check_near_miss.tscn   → "NEAR MISS CHECK OK"
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["PASS" if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _pawn(pos: Vector3, id: int, bot := false) -> Player:
@@ -107,4 +100,4 @@ func _ready() -> void:
 	var credits := FileAccess.get_file_as_string("res://CREDITS.md")
 	_ok(credits.contains("whizz.wav"), "CREDITS.md lists whizz.wav")
 	print("NEAR MISS CHECK OK" if fails == 0 else "NEAR MISS CHECK FAILED (%d)" % fails)
-	get_tree().quit(1 if fails else 0)
+	finish()

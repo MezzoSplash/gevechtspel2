@@ -157,6 +157,19 @@ static func ensure_buses() -> void:
 		limiter.ceiling_db = -0.5
 		AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), limiter)
 	ensure_enemies_bus()
+	ensure_ambience_bus()
+
+
+## Map ambiance (#546) on its own bus straight to Master: its own slider, and the SFX compressor does
+## not pump it with every shot. Effect 0 is the Amplify that MapAmbience ducks with.
+static func ensure_ambience_bus() -> void:
+	if AudioServer.get_bus_index(MapAmbience.BUS) != -1:
+		return
+	var b := AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(b, MapAmbience.BUS)
+	AudioServer.set_bus_send(b, "Master")
+	AudioServer.add_bus_effect(b, AudioEffectAmplify.new())
 
 
 ## Enemies on their own bus under SFX, so the enemy-volume slider has something to turn.

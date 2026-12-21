@@ -18,6 +18,7 @@ Status: **OK** = own work or CC0/MIT, fine for commercial use · **ATTR** = fine
 | Townhouses map textures (`assets/maps/townhouses/{brick,cobble,rooftile,quay}.png`) | 4 | Generated from scratch by `tools/gen_townhouses_textures.py` (deterministic, no samples or downloads) | own (CC0) | OK |
 | Townhouses facade detail: windows, doors, gables, roof trims, lamps, mooring posts, boats, bikes (`scripts/map_detail.gd`, stijl A) | 0 files | Built in code at map load (MultiMeshes, primitives only; no external mesh, texture or sound) | own (CC0) | OK |
 | Speed FX wind loop (`wind_loop.wav`, generated placeholder) | 1 | `tools/gen_sounds.py` (`wind_loop()`, deterministic, cross-faded so it loops) | own (CC0) | GENERATE |
+| Map ambience bed (`ambience/amb_air_bed.wav`, #546) | 1 | `tools/gen_sounds.py amb_air_bed` (deterministic, 40 s, equal-power cross-fade so it loops) | own (CC0) | OK |
 | Combo SFX (`combo_*.wav`, "THUG2-style") | 4 | Synthesized from scratch in `tools/gen_combo_sfx.py` (no samples) | own (CC0) | OK* |
 | Music (`music_round_start/round_final.wav`) | 2 | Synthesized in `tools/gen_music.py` | own (CC0) | OK |
 | Menu song (`songs/Reload.ogg`, "Reload") | 1 | Made by sqorchtech (Mystellic) with the project owner. Toestemming voor gebruik incl. commerciële release gegeven aan Gianni op 2026-12-12; bewijs (zijn bericht) ligt bij Gianni. Mystellic's eigen checks zijn gehaald. | toestemming gegeven | OK (schriftelijke toestemming) |

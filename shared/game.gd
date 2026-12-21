@@ -341,6 +341,7 @@ func set_show_net(on: bool) -> void:
 
 var music_vol := 1.0
 var ui_vol := 1.0
+var ambience_vol := 1.0 # #546: the "Ambience" bus (map beds, point sources, one-shots)
 var shadow_quality := 0 # SHADOWS_AUTO follows Graphics; then Off/Low/Medium/High
 var crosshair_color := 0 # index into CROSSHAIR_COLORS
 var crosshair_style := 0 # CROSSHAIR_STYLES
@@ -2074,6 +2075,7 @@ func apply_audio() -> void:
 	_set_bus_linear("Enemies", enemies_vol)
 	_set_bus_linear("Music", music_vol)
 	_set_bus_linear("UI", ui_vol)
+	_set_bus_linear("Ambience", ambience_vol)
 
 
 func set_music_vol(v: float) -> void:
@@ -2084,6 +2086,12 @@ func set_music_vol(v: float) -> void:
 
 func set_ui_vol(v: float) -> void:
 	ui_vol = clampf(v, 0.0, 1.0)
+	apply_audio()
+	save_settings()
+
+
+func set_ambience_vol(v: float) -> void:
+	ambience_vol = clampf(v, 0.0, 1.0)
 	apply_audio()
 	save_settings()
 

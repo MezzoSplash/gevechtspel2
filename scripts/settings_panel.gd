@@ -35,6 +35,8 @@ var _music: HSlider
 var _music_val: Label
 var _ui: HSlider
 var _ui_val: Label
+var _ambience: HSlider
+var _ambience_val: Label
 var _shadows: OptionButton
 var _renderer: OptionButton
 var _xh_color: OptionButton
@@ -129,6 +131,7 @@ func refresh() -> void:
 	W.select_quiet(_perf, Game.perf_overlay)
 	_music.set_value_no_signal(Game.music_vol * 100.0)
 	_ui.set_value_no_signal(Game.ui_vol * 100.0)
+	_ambience.set_value_no_signal(Game.ambience_vol * 100.0)
 	W.select_quiet(_shadows, Game.shadow_quality)
 	W.select_quiet(_renderer, Game.renderer_choice)
 	W.select_quiet(_xh_color, Game.crosshair_color)
@@ -311,7 +314,15 @@ func _build() -> void:
 			Game.set_ui_vol(v / 100.0)
 			_refresh_audio_labels()
 	)
-	W.hint(body, "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam.")
+	var amb_row := W.row(body, "Ambience")
+	_ambience = W.slider(amb_row, 0, 100, 1)
+	_ambience_val = W.value_label(amb_row)
+	_ambience.value_changed.connect(func(v: float) -> void:
+		if not _filling:
+			Game.set_ambience_vol(v / 100.0)
+			_refresh_audio_labels()
+	)
+	W.hint(body, "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam. Ambience: the sound of the map itself.")
 
 	body = _pages[4] # HUD
 	W.section(body, "CROSSHAIR")
@@ -584,6 +595,7 @@ func _refresh_audio_labels() -> void:
 	_enemies_val.text = "%d%%" % roundi(Game.enemies_vol * 100.0)
 	_music_val.text = "%d%%" % roundi(Game.music_vol * 100.0)
 	_ui_val.text = "%d%%" % roundi(Game.ui_vol * 100.0)
+	_ambience_val.text = "%d%%" % roundi(Game.ambience_vol * 100.0)
 
 
 func _fps_text(v: int) -> String:
