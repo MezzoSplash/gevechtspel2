@@ -2,7 +2,8 @@ extends Node
 ## #325 headless: de style-trial. Opslag (hoger is beter), plekken per map, en een run via Main op Quay:
 ## vier stilstaande doelen zonder brein, geen combo vóór de klok, een combo landen op een doel telt met
 ## de matchregels, een geraakt doel komt op een andere plek terug, vallen zet je terug en kost de combo,
-## bij nul telt een open combo niet, het record wordt opgeslagen, R begint opnieuw en het menu ruimt
+## bij nul telt een open combo niet, het record wordt opgeslagen, #553: herladen (R) of een tik herstart niet,
+## style_restart vasthouden wel, het eindscherm zegt wat er gebeurd is, de HUD ligt niet over de minimap, en het menu ruimt
 ## alles op (ook Game._round_active, zodat een gewone Trials-run daarna geen combo's bouwt).
 ##   godot --headless res://tools/check_style_trial.tscn   → "STYLE TRIAL CHECK: OK"
 ## De echte trials.cfg van deze machine wordt vooraf bewaard en achteraf teruggezet.
@@ -31,6 +32,18 @@ func _ready() -> void:
 	_restore()
 	print("STYLE TRIAL CHECK: %s (%d checks, %d failures)" % ["OK" if fails == 0 else "FAIL", checks, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+
+## Een echte toetsdruk en -loslating, met een paar physics-frames ertussen.
+func _key(code: Key) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.keycode = code
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
+		for i in 3:
+			await get_tree().physics_frame
 
 
 func _restore() -> void:
@@ -141,6 +154,32 @@ func _test_run() -> void:
 		"... op een andere plek (%s -> %s)" % [hit_pos, t0.global_position])
 	_ok(t0._bot_brain == null, "... nog steeds zonder brein")
 
+	# #553: herladen (R, de echte toets) tijdens een run herstart niets; een tik op style_restart ook niet.
+	var before_left: float = run.time_left
+	await _key(KEY_R)
+	_ok(run.running and int(run.points) == 210 and float(run.time_left) < before_left, "R (herladen) laat de run lopen (punten %d)" % int(run.points))
+	Input.action_press("style_restart")
+	for i in 12: # 0,2 s
+		await get_tree().physics_frame
+	_ok(float(run.restart_hold) > 0.0, "vasthouden telt op (%.2f)" % float(run.restart_hold))
+	Input.action_release("style_restart")
+	await get_tree().physics_frame
+	_ok(run.running and int(run.points) == 210 and float(run.restart_hold) == 0.0, "een korte tik op style_restart herstart niet")
+	# Backspace in de chat is wissen, geen herstart.
+	Game.chat_open = true
+	Input.action_press("style_restart")
+	for i in 50:
+		await get_tree().physics_frame
+	Input.action_release("style_restart")
+	Game.chat_open = false
+	_ok(run.running and int(run.points) == 210, "style_restart vasthouden met de chat open herstart niet")
+	# De HUD: midden-boven, niet over de minimap, en zonder killstreak-kolom.
+	await get_tree().process_frame
+	var panel := main.trials_hud.get_node("StylePanel") as Control
+	var mm := hud.get_node("Minimap") as Control
+	_ok(not panel.get_global_rect().intersects(mm.get_global_rect()), "style-paneel %s niet over de minimap %s" % [panel.get_global_rect(), mm.get_global_rect()])
+	_ok(not (hud.get_node("StreakSlots") as CanvasItem).visible, "geen killstreak-kolom in de style-trial")
+
 	# Vallen: terug naar de start, combo weg, klok loopt door.
 	Game.combo_move(my_id, Combo.SLIDE)
 	_ok(Combo.active(Game.combo_of(my_id)), "nieuwe combo open")
@@ -167,16 +206,38 @@ func _test_run() -> void:
 	_ok(Game.combo_of(my_id).is_empty(), "na de tijd geen combo meer")
 	await get_tree().process_frame
 	_ok(String(main.trials_hud._result.text).begins_with("NEW RECORD"), "HUD: NEW RECORD (%s)" % main.trials_hud._result.text)
+	_ok(run.result_status() == &"record", "status: record")
+	var end := main.trials_hud.get_node("EndPanel") as Control
+	_ok(end.visible, "eindscherm in beeld")
+	_ok(String(main.trials_hud._end_status.text) == "New record, saved", "eindscherm: %s" % main.trials_hud._end_status.text)
+	_ok(String(main.trials_hud._end_score.text) == "210 style", "eindscherm: score (%s)" % main.trials_hud._end_score.text)
 
-	# R: opnieuw.
-	run.restart()
-	_ok(not run.finished_run and not run.running and is_equal_approx(float(run.time_left), Trials.STYLE_TIME) and int(run.points) == 0, "R zet de run terug")
-	_ok(me.global_position.distance_to(run._start) < 0.5, "R zet je op de start")
+	# Na het einde: de klok staat stil en losse toetsen (R, Spatie, wegrennen) beginnen niets opnieuw.
+	await _key(KEY_R)
+	await _key(KEY_SPACE)
+	me.global_position = run._start + Vector3(4.0, 0.0, 4.0)
+	for i in 20:
+		await get_tree().physics_frame
+	_ok(run.finished_run and not run.running and float(run.time_left) == 0.0 and int(run.points) == 210, "na het einde: klok stil, geen herstart door een losse toets")
+	_ok(end.visible and String(main.trials_hud._clock.text) == "0.0s", "eindscherm blijft, klok op 0.0s")
+
+	# Opnieuw: style_restart vasthouden (RESTART_HOLD), één keer per druk.
+	Input.action_press("style_restart")
+	for i in int(ceil(run.RESTART_HOLD * 60.0)) + 6:
+		await get_tree().physics_frame
+	var after_hold: bool = not run.finished_run and not run.running and is_equal_approx(float(run.time_left), Trials.STYLE_TIME)
+	Input.action_release("style_restart")
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_ok(after_hold, "style_restart %.1f s vasthouden begint opnieuw" % run.RESTART_HOLD)
+	_ok(not end.visible, "eindscherm weg na herstart")
+	_ok(not run.finished_run and not run.running and is_equal_approx(float(run.time_left), Trials.STYLE_TIME) and int(run.points) == 0, "herstart zet de run terug")
+	_ok(me.global_position.distance_to(run._start) < 0.5, "herstart zet je op de start")
 	var alive := 0
 	for t in run.targets:
 		if not t.is_dead:
 			alive += 1
-			_ok(t.global_position.distance_to(me.global_position) >= Trials.STYLE_TARGET_GAP, "%s na R niet bij de speler" % t.display_name)
+			_ok(t.global_position.distance_to(me.global_position) >= Trials.STYLE_TARGET_GAP, "%s na herstart niet bij de speler" % t.display_name)
 	_ok(alive == Trials.STYLE_TARGETS, "alle doelen staan weer")
 
 	# Een tweede, slechtere run: geen record.
@@ -189,6 +250,12 @@ func _test_run() -> void:
 	await get_tree().physics_frame
 	_ok(results.size() == 2 and int(results[1][0]) == 0 and not bool(results[1][1]), "0 punten: geen record")
 	_ok(Trials.style_best(&"quay") == 210, "het record blijft 210")
+	await get_tree().process_frame
+	_ok(run.result_status() == &"no_score", "status: geen score")
+	_ok(String(main.trials_hud._end_status.text) == "No score: no combo landed on a target", "eindscherm zegt het bij 0 (%s)" % main.trials_hud._end_status.text)
+	run.points = 120 # onder het record
+	_ok(run.result_status() == &"below_best", "status: onder het record")
+	run.points = 0
 
 	# Terug naar het menu: alles weg.
 	main._leave_to_menu()
@@ -201,6 +268,7 @@ func _test_run() -> void:
 		if c is Player and (c as Player).is_bot and not c.is_queued_for_deletion():
 			bots += 1
 	_ok(bots == 0, "geen doelen meer (nu %d)" % bots)
+	_ok((hud.get_node("StreakSlots") as CanvasItem).visible, "killstreak-kolom terug na de trial")
 
 	# Een gewone Trials-run daarna bouwt geen combo's.
 	main._play_trials(0, &"townhouses")

@@ -26,6 +26,7 @@ const DEFAULTS := {
 	"save_clip": "jb:3", "sprint": "jb:7", "melee": "jb:8", "grapple": "jb:9", "grenade": "jb:10",
 	"zoom": "ja:4:+", "fire": "ja:5:+", "throw_knife": "jb:13", "use_streak": "jb:14",
 	"trials_restart": "jb:4", "trials_next_line": "jb:14", "scoreboard": "jb:4", "toggle_mouse": "jb:6",
+	"style_restart": "jb:12", # #553: D-pad ↓, held 0.6 s; Back is the board (held after a run, too)
 	"ui_accept": "jb:0", "ui_cancel": "jb:1",
 }
 const BUTTON_NAMES := {
