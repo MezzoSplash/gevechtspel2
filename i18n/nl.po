@@ -651,6 +651,9 @@ msgstr "Chat"
 msgid "Trials: restart"
 msgstr "Trials: opnieuw"
 
+msgid "Style Trial: restart (hold)"
+msgstr "Style Trial: opnieuw (vasthouden)"
+
 msgid "Trials: next line"
 msgstr "Trials: volgende lijn"
 
@@ -1239,8 +1242,23 @@ msgstr "BESTE COMBO  ·  %d STYLE"
 msgid "%s restart  ·  %s next line  ·  Esc menu"
 msgstr "%s opnieuw  ·  %s volgende lijn  ·  Esc menu"
 
-msgid "%s restart  ·  Esc menu"
-msgstr "%s opnieuw  ·  Esc menu"
+msgid "Hold %s to restart"
+msgstr "Houd %s vast: opnieuw"
+
+msgid "Esc menu"
+msgstr "Esc menu"
+
+msgid "Open combo +%s: counts once it lands on a target"
+msgstr "Open combo +%s: telt pas als hij op een doel landt"
+
+msgid "New record, saved"
+msgstr "Nieuw record, opgeslagen"
+
+msgid "No record: only your best is kept"
+msgstr "Geen record: alleen je beste wordt bewaard"
+
+msgid "No score: no combo landed on a target"
+msgstr "Geen score: geen combo geland op een doel"
 
 msgid "NEW RECORD  "
 msgstr "NIEUW RECORD  "
