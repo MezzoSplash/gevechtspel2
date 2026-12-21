@@ -524,6 +524,8 @@ func _run_events(to_t: float, speed: float) -> void:
 					_sfx_hit.play()
 			"death":
 				_break_ghost(int(e[2]), killer, int(e[2]) == victim and bool(info.get("hs", false)))
+				if int(e[2]) == victim and float(e[0]) >= _t_kill - 0.001 and _ghosts.has(victim):
+					_ghosts[victim]["final"] = true # #566: the kill's own break never comes back
 				if int(e[2]) == victim:
 					var hs := bool(info.get("hs", false))
 					_mark(true, hs)
@@ -536,7 +538,8 @@ func _run_events(to_t: float, speed: float) -> void:
 
 
 ## #321: a death in the replay breaks that ghost's crystal body like the live game did, away from the
-## killer's ghost, so the MVP kill ends on the break. The ghost stays hidden from then on.
+## killer's ghost, so the MVP kill ends on the break. The ghost stays hidden until the snapshots show it
+## dead and then alive again (#566: a respawn inside the replay); the victim's break at the kill is final.
 func _break_ghost(peer_id: int, killer: int, headshot: bool) -> void:
 	var g: Variant = _ghosts.get(peer_id)
 	if g == null or g.get("broken", false):

@@ -182,6 +182,7 @@ static func apply_frames(k: Killcam, t: float) -> void:
 		var sb: Variant = pb.get(id)
 		if sa == null and sb == null:
 			(k._ghosts[id].root as Node3D).visible = false
+			k._ghosts[id]["gone"] = true # #566: out of the snapshots counts as dead for a respawn
 			continue
 		pose_ghost(k, k._ghosts[id], sa, sb, w, id == int(k._clip.info.get("k", 0)))
 	var nades: PackedVector3Array = a[2] if w < 0.5 else b[2]
@@ -237,6 +238,12 @@ static func pose_ghost(k: Killcam, g: Dictionary, sa: Variant, sb: Variant, w: f
 	var root: Node3D = g.root
 	# The killer's camera stays where they were if they die first (a grenade still in the air).
 	# #321: a ghost that broke stays broken, also for the frame or two before the snapshots say dead.
+	# #566: but not for good. Once the snapshots have read it dead (or it left them) and then alive
+	# again, that is a respawn inside the replay: the ghost comes back. Its body was never touched (the
+	# shards are copies), so it is whole. The victim's break at the kill is final.
+	if alive and g.get("broken", false) and g.get("gone", false) and not g.get("final", false):
+		g["broken"] = false
+	g["gone"] = not alive
 	root.visible = alive and not g.get("broken", false)
 	if not root.visible:
 		return
