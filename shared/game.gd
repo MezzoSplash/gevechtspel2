@@ -653,8 +653,11 @@ func _show_death_report(a: Array) -> void:
 		hud.show_death_report(str(a[0]), int(a[1]), int(a[2]), int(a[3]), int(a[4]), int(a[5]), str(a[6]).left(32))
 
 
+## #572: every HP change on the authority comes through here, so a regen value that still waits for its batch
+## is dropped here too. Sent later it would overwrite the hit, heal or respawn on every client.
 func set_hp(p: Player, value: float) -> void:
 	p.hp = value
+	_regen_dirty.erase(p.peer_id)
 	if is_networked() and p.peer_id != 0:
 		net_hp[p.peer_id] = value
 
@@ -935,7 +938,8 @@ func broadcast_hurt(peer_id: int, new_hp: float, killed: bool, from_pos: Vector3
 
 
 ## A pickup changed the victim's vitals without damage (#144): heal, armour. No hurt feedback.
-@rpc("authority", "call_local", "reliable", 0)
+## #572: on the channel of broadcast_hurt and sync_regen, so the newest value also arrives last.
+@rpc("authority", "call_local", "reliable", 1)
 func sync_vitals(peer_id: int, hp_now: float, armour_now: float) -> void:
 	var p := player_for_peer(peer_id)
 	if p:
