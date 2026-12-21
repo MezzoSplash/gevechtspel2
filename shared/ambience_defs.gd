@@ -33,7 +33,31 @@ const QUAY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "
 const ROOFTOPS := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
 
 # --- Skyline (#551) ---
-const SKYLINE := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+## High-rise roofs: hard gusty wind as the bed, the antennas on both tall roofs humming, the lift motor in
+## each tower room, a loose panel on the mid kiosk rattling now and then and the wind whistling in the
+## cable strung between the two tower signs. A helicopter, a plane and a far siren pass by. Reverb in both
+## tower rooms and the kiosk (small); the open roofs stay dry.
+## Half-turn mirror: every B source has its O twin at (-x, y, -z); kiosk and cable sit on the axis.
+const SKYLINE := {
+	"bed": DIR + "amb_skyline_bed.wav", "bed_db": BED_DB,
+	"points": [
+		{"name": "AntennaB", "sound": DIR + "amb_skyline_antenna.wav", "pos": Vector3(32.2, 17.0, 34.8), "db": -22.5, "unit": 2.5, "max": 20.0},
+		{"name": "AntennaO", "sound": DIR + "amb_skyline_antenna.wav", "pos": Vector3(-32.2, 17.0, -34.8), "db": -22.5, "unit": 2.5, "max": 20.0},
+		{"name": "LiftB", "sound": DIR + "amb_skyline_lift.wav", "pos": Vector3(0.0, 10.5, 28.5), "db": -22.5, "unit": 2.5, "max": 16.0},
+		{"name": "LiftO", "sound": DIR + "amb_skyline_lift.wav", "pos": Vector3(0.0, 10.5, -28.5), "db": -22.5, "unit": 2.5, "max": 16.0},
+		{"name": "KioskPanel", "sound": DIR + "amb_skyline_rattle.wav", "pos": Vector3(0.0, 7.5, 0.0), "db": -20.0, "unit": 2.5, "max": 20.0, "every": Vector2(5, 12)},
+		{"name": "SignCable", "sound": DIR + "amb_skyline_whistle.wav", "pos": Vector3(0.0, 13.3, 0.0), "db": -22.5, "unit": 2.5, "max": 24.0},
+	],
+	"oneshots": {
+		"sounds": [DIR + "amb_skyline_heli.wav", DIR + "amb_skyline_plane.wav", DIR + "amb_skyline_siren.wav"],
+		"db": -28.0, "every": Vector2(10, 24), "dist": Vector2(16, 40), "height": Vector2(-6, 20),
+	},
+	"zones": [
+		{"name": "TowerRoomB", "preset": "small", "center": Vector3(0.0, 8.5, 25.0), "size": Vector3(12.0, 5.0, 8.0)},
+		{"name": "TowerRoomO", "preset": "small", "center": Vector3(0.0, 8.5, -25.0), "size": Vector3(12.0, 5.0, 8.0)},
+		{"name": "Kiosk", "preset": "small", "center": Vector3(0.0, 7.3, 0.0), "size": Vector3(4.0, 2.6, 4.0)},
+	],
+}
 
 # --- Townhouses (#552) ---
 const TOWNHOUSES := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
