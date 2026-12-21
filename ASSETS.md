@@ -19,6 +19,7 @@ Status: **OK** = own work or CC0/MIT, fine for commercial use · **ATTR** = fine
 | Townhouses facade detail: windows, doors, gables, roof trims, lamps, mooring posts, boats, bikes (`scripts/map_detail.gd`, stijl A) | 0 files | Built in code at map load (MultiMeshes, primitives only; no external mesh, texture or sound) | own (CC0) | OK |
 | Speed FX wind loop (`wind_loop.wav`, generated placeholder) | 1 | `tools/gen_sounds.py` (`wind_loop()`, deterministic, cross-faded so it loops) | own (CC0) | GENERATE |
 | Map ambience bed (`ambience/amb_air_bed.wav`, #546) | 1 | `tools/gen_sounds.py amb_air_bed` (deterministic, 40 s, equal-power cross-fade so it loops) | own (CC0) | OK |
+| Foundry ambience (`amb_foundry_bed.wav`, `amb_foundry_press.wav`, `amb_foundry_steam.wav`, `amb_foundry_fan.wav`, `amb_foundry_lamp.wav`, `amb_foundry_creak.wav`, `amb_foundry_chain.wav`, `amb_foundry_clang.wav`, #548) | 8 | `tools/gen_sounds.py amb_foundry_*` (deterministic, seamless loops + one-shots) | own (CC0) | OK |
 | Combo SFX (`combo_*.wav`, "THUG2-style") | 4 | Synthesized from scratch in `tools/gen_combo_sfx.py` (no samples) | own (CC0) | OK* |
 | Music (`music_round_start/round_final.wav`) | 2 | Synthesized in `tools/gen_music.py` | own (CC0) | OK |
 | Menu song (`songs/Reload.ogg`, "Reload") | 1 | Made by sqorchtech (Mystellic) with the project owner. Toestemming voor gebruik incl. commerciële release gegeven aan Gianni op 2026-12-12; bewijs (zijn bericht) ligt bij Gianni. Mystellic's eigen checks zijn gehaald. | toestemming gegeven | OK (schriftelijke toestemming) |
