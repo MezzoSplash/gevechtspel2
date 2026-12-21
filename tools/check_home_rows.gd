@@ -106,17 +106,21 @@ func _measure(h: int) -> void:
 	var day_start := MenuDailyCard.start_button(menu)
 	var style_start := MenuDailyCard.style_button(menu)
 	var clips_open := MenuDailyCard.career_button(menu)
+	# De zichtbare kaart is de Skin: die groeit mee als de regel "World record" erbij komt (de echte master
+	# heeft een dagrecord), de buitenste Control houdt zijn vaste 294 px. Meet dus wat de speler ziet.
+	var skin := day.get_node_or_null("Skin") as Control if day != null else null
+	var card_r := _rect(skin) if skin != null else Rect2()
 	_ok(day != null and day.is_visible_in_tree() and day_start != null, "de DAILY TRIAL-kaart staat op home")
 	_ok(style_start != null and style_start.is_visible_in_tree(), "de STYLE TRIAL-regel staat op de kaart")
 	if style_start != null and day_start != null:
 		_ok(_rect(style_start).position.y >= _rect(day_start).end.y, "STYLE-START staat onder de dag-START")
-		_ok(_rect(day).encloses(_rect(style_start)), "STYLE-START binnen de kaart (%s)" % _rect(style_start))
+		_ok(card_r.encloses(_rect(style_start)), "STYLE-START binnen de kaart (%s)" % _rect(style_start))
 	_ok(clips_open != null and clips_open.is_visible_in_tree(), "de CAREER-regel staat op de kaart")
 	if clips_open != null and style_start != null:
 		_ok(_rect(clips_open).position.y >= _rect(style_start).end.y, "OPEN staat onder STYLE-START")
-		_ok(_rect(day).encloses(_rect(clips_open)), "OPEN binnen de kaart (%s in %s)" % [_rect(clips_open), _rect(day)])
+		_ok(card_r.encloses(_rect(clips_open)), "OPEN binnen de kaart (%s in %s)" % [_rect(clips_open), card_r])
 	if day != null:
-		var r := _rect(day)
+		var r := card_r
 		# Headless kan het venster een andere maat hebben dan CHECK_SIZE; de kaart hangt aan het menu.
 		var screen := _rect(menu)
 		_ok(screen.encloses(r), "de dagkaart binnen het scherm (%s in %s)" % [r, screen])
