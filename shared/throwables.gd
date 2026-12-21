@@ -4,6 +4,22 @@ extends RefCounted
 ## Static helpers on the Game autoload `game`; Game keeps the state and every @rpc (request_*, sync_*).
 
 
+const WALL_GAP := 0.06 # m a throw starts in front of a wall; the same gap a frag keeps when it bounces
+
+
+## Where a throw leaves the hand: `origin`, or just in front of the wall between it and the eye (#571).
+## The body is 0.4 m wide and the hand reaches further, so up against a wall `origin` lies inside or behind
+## it, and a ray that starts inside a solid does not hit it. The thrower's machine and the server both use
+## this; once a point is clear it stays as it is, so the two agree.
+static func release_point(thrower: Player, eye: Vector3, origin: Vector3) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(eye, origin)
+	query.collision_mask = 1 # world only: bodies stay the flight's business
+	var hit := thrower.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return origin
+	return (hit.position as Vector3).move_toward(eye, WALL_GAP)
+
+
 ## Next network id for a grenade (authority).
 static func next_grenade_id(game: GameState) -> int:
 	game._grenade_seq += 1
@@ -20,7 +36,7 @@ static func throw_grenade(game: GameState, thrower: Player, origin: Vector3, dir
 	thrower._notify_grenades()
 	if game.is_networked():
 		game.sync_grenade_count.rpc(thrower.peer_id, thrower.grenades)
-	Grenade.launch(thrower, origin, dir, client_seq)
+	Grenade.launch(thrower, release_point(thrower, thrower.head.global_position, origin), dir, client_seq)
 
 
 ## Client prediction: the thrower sees their grenade leave the hand at once instead of a ping later.
@@ -58,7 +74,7 @@ static func throw_knife(game: GameState, thrower: Player, origin: Vector3, dir: 
 	thrower._notify_grenades()
 	if game.is_networked():
 		game.sync_knife_count.rpc(thrower.peer_id, thrower.knives)
-	ThrowingKnife.launch(thrower, origin, dir)
+	ThrowingKnife.launch(thrower, release_point(thrower, thrower.head.global_position, origin), dir)
 
 
 ## Server knife hit a body: one-hit kill, the throw is the "shot" for tricks (YEET).
