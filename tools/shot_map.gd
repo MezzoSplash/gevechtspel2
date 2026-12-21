@@ -25,6 +25,14 @@ const VIEWS := {
 		"roof": [Vector3(14, 9.5, 18), Vector3(-4, 6, -6)],
 		"yard": [Vector3(20, 3, 28), Vector3(-10, 2, 0)],
 		"spawn": [Vector3(0, 2.0, 42), Vector3(0, 2, 10)],
+		# #568: pipes with their valves and riser, the supports, the hall floor and rails.
+		"pipes": [Vector3(-22, 2.2, -36), Vector3(-32, 4.6, -27)],
+		"pipes_corner": [Vector3(-20, 2.6, 41), Vector3(-32, 4.6, 45)],
+		"support_bunker": [Vector3(-12, 1.8, 36), Vector3(-20.5, 6.5, 26)],
+		"support_roof": [Vector3(18, 1.8, 19), Vector3(12.6, 5.6, 12)],
+		"ramp_under": [Vector3(19, 1.7, 24), Vector3(13, 3.0, 19)],
+		"surf_mark": [Vector3(-20, 3.0, 7), Vector3(-30, 6.5, 0)],
+		"pour_line": [Vector3(3.5, 3.4, 5.6), Vector3(7, 0.4, 1.4)],
 	},
 	"skyline": {
 		"overview": [Vector3(60, 46, 70), Vector3(0, 6, 0)],
