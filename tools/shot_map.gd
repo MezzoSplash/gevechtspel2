@@ -5,6 +5,8 @@ extends Node
 
 const VIEWS := {
 	"rooftops": {
+		"skylights": [Vector3(3.0, 11.5, 29.0), Vector3(9.0, 6.0, 18.0)],
+		"tank": [Vector3(-8.0, 8.5, 18.0), Vector3(-19.0, 8.0, 24.0)],
 		"overview": [Vector3(34, 36, 48), Vector3(0, 3, 0)],
 		"top": [Vector3(0.1, 95, 0.1), Vector3(0, 0, 0)],
 		"court_wide": [Vector3(22, 13, 22), Vector3(-2, 2, -2)],
@@ -74,6 +76,8 @@ const VIEWS := {
 		"kade_n": [Vector3(1.5, 1.8, 24.0), Vector3(11.0, 3.2, 24.0)],
 		"kade_s": [Vector3(-1.5, 1.8, -24.0), Vector3(-11.0, 3.2, -24.0)],
 		"kade_close": [Vector3(5.4, 1.7, 20.0), Vector3(11.0, 3.2, 21.5)],
+		"bike": [Vector3(8.0, 1.5, -9.8), Vector3(10.6, 0.7, -12.0)],
+		"boat": [Vector3(4.2, 1.2, 26.5), Vector3(0.0, -2.6, 33.0)],
 		"spawn": [Vector3(0, 2.0, 46), Vector3(0, 2, 20)],
 	},
 }

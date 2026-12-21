@@ -101,23 +101,29 @@ func _pand(face_x: float, cz: float, w: float, h: float, facing: float, colour: 
 	# Twee verdiepingen ramen met wit kozijn; de begane grond krijgt de deur.
 	var cols := clampi(int(round((w - 0.6) / 2.0)), 2, 3)
 	var step := (w - 0.9) / float(cols)
+	# De voordeur neemt op de begane grond de plek van het buitenste raam in, recht onder het raam erboven.
+	var side := 1.0 if idx % 2 == 0 else -1.0
+	var outer := step * float(cols - 1) * 0.5
+	var door_col := cols - 1 if side > 0.0 else 0
 	for f in 2:
 		var y := 1.75 + float(f) * 2.55
 		for c in cols:
+			if f == 0 and c == door_col:
+				continue
 			var wz := cz - (w - 0.9) * 0.5 + step * (float(c) + 0.5)
 			_window(Vector3(face_x, y, wz), facing, idx * 4 + f * 2 + c)
 	# Deur met stoepje, en op de begane grond een kelderluik aan de kade.
-	var dz := cz + (w * 0.5 - 1.7) * (1.0 if idx % 2 == 0 else -1.0)
+	var dz := cz + outer * side
 	_trim.append(Transform3D(Basis.from_scale(Vector3(0.03, 2.1, 1.05)), Vector3(face_x + facing * 0.075, 1.05, dz)))
 	_trim_colors.append(accent)
 	_trim.append(Transform3D(Basis.from_scale(Vector3(0.3, 0.14, 1.3)), Vector3(face_x + facing * 0.16, 0.07, dz)))
 	_trim_colors.append(STONE)
 	if idx % 2 == 1:
-		_trim.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.1, 0.9)), Vector3(face_x + facing * 0.13, 0.05, dz - 1.5)))
+		_trim.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.1, 0.9)), Vector3(face_x + facing * 0.13, 0.05, dz + 1.5)))
 		_trim_colors.append(STONE)
-	# Luiken naast het eerste raam op de begane grond, in de teamkleur van die kant.
-	var shutter_z := cz - (w - 0.9) * 0.5 + 0.5
-	_trim.append(Transform3D(Basis.from_scale(Vector3(0.02, 1.28, 0.34)), Vector3(face_x + facing * 0.075, 1.75, shutter_z - 0.66)))
+	# Luik tegen het kozijn van het raam aan de andere kant van de gevel, in de teamkleur van die kant.
+	var shutter_z := cz - (outer + 0.69) * side
+	_trim.append(Transform3D(Basis.from_scale(Vector3(0.02, 1.28, 0.34)), Vector3(face_x + facing * 0.075, 1.75, shutter_z)))
 	_trim_colors.append(accent)
 
 
@@ -140,18 +146,19 @@ func _rear_face(face_x: float, facing: float, z_from: float, z_to: float, h: flo
 		# Drie rijen kleine ramen, achtergevel-stijl.
 		var cols := clampi(int(round((w - 0.4) / 2.2)), 2, 3)
 		var step := (w - 0.8) / float(cols)
+		# Eén dichte achterdeur per twee panden, op de plek van het laatste raam op de begane grond.
+		var has_door := i % 2 == 0
 		for f in 3:
 			var y := 2.0 + float(f) * 2.6
 			if y + 0.7 > h - 0.6:
 				break
 			for c in cols:
-				if (f + c + i) % 4 == 3:
+				if (f + c + i) % 4 == 3 or (has_door and f == 0 and c == cols - 1):
 					continue
 				var wz := cz - (w - 0.8) * 0.5 + step * (float(c) + 0.5)
 				_window(Vector3(face_x, y, wz), facing, i * 5 + f * 3 + c, 0.62, 1.15)
-		# Eén dichte achterdeur per twee panden.
-		if i % 2 == 0:
-			_trim.append(Transform3D(Basis.from_scale(Vector3(0.03, 2.0, 0.95)), Vector3(face_x + facing * 0.075, 1.0, cz + w * 0.25)))
+		if has_door:
+			_trim.append(Transform3D(Basis.from_scale(Vector3(0.03, 2.0, 0.95)), Vector3(face_x + facing * 0.075, 1.0, cz + step * float(cols - 1) * 0.5)))
 			_trim_colors.append(WOOD)
 		# Regenpijp op de naad tussen twee panden, net binnen het relief.
 		_trim.append(Transform3D(Basis.from_scale(Vector3(0.05, h - 0.6, 0.08)), Vector3(face_x + facing * 0.075, (h - 0.6) * 0.5, cz - w * 0.5 + 0.12)))
