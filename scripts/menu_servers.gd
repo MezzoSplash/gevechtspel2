@@ -281,9 +281,11 @@ func ask_online() -> void:
 	var gen := _online_gen
 	note.visible = true
 	note.text = "Online list: asking…"
+	var note_id := note.get_instance_id() # #554: no captured node, the menu may be gone by the reply
 	Game.master.request({"op": "list"}, func(reply: Dictionary) -> void:
-		if gen == _online_gen and is_instance_valid(note):
-			on_online_list(reply, note)
+		var n := instance_from_id(note_id) as Label
+		if gen == _online_gen and n != null:
+			on_online_list(reply, n)
 	)
 
 
