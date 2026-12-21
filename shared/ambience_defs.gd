@@ -6,6 +6,7 @@ extends RefCounted
 ##             then instead of looping (a dog, a horn), `every` = Vector2(min_s, max_s)
 ##   oneshots  {sounds: [paths], db, every: Vector2(min_s, max_s), dist: Vector2(min_m, max_m),
 ##             height: Vector2(min_m, max_m)}: one random sound from a random direction around the listener
+##   zones     #547 reverb boxes {name, preset: small|large|slap, center, size} (ReverbZones)
 ## Every ambience file is written at the same mean level (gen_sounds.py AMB_MEAN_DB, -18 dBFS), so the
 ## volume here is the only knob. check_ambience holds every entry under the footstep budget below.
 
@@ -20,15 +21,34 @@ const BED_REF_M := 8.0
 
 const AIR_BED := DIR + "amb_air_bed.wav"
 
+## One block per map, each its own const, so the map issues (#548-#552) never touch the same lines.
+
+# --- Foundry (#548) ---
+const FOUNDRY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+
+# --- Quay (#549) ---
+const QUAY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+
+# --- Rooftops (#550) ---
+const ROOFTOPS := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+
+# --- Skyline (#551) ---
+const SKYLINE := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+
+# --- Townhouses (#552) ---
+const TOWNHOUSES := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+
+# --- end of the map blocks ---
+
 const MAPS := {
-	&"foundry": {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}},
-	&"quay": {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}},
-	&"rooftops": {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}},
-	&"skyline": {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}},
-	&"townhouses": {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}},
+	&"foundry": FOUNDRY,
+	&"quay": QUAY,
+	&"rooftops": ROOFTOPS,
+	&"skyline": SKYLINE,
+	&"townhouses": TOWNHOUSES,
 }
 
 
 ## The config of `map_id`, or an empty one (silence) for a map without an entry.
 static func config(map_id: StringName) -> Dictionary:
-	return MAPS.get(map_id, {"bed": "", "bed_db": BED_DB, "points": [], "oneshots": {}})
+	return MAPS.get(map_id, {"bed": "", "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []})
