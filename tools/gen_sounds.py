@@ -297,7 +297,150 @@ def one_shot(samples: list[float]) -> list[float]:
 # One section per map (#548-#552), each with its own dict, so the map issues never touch the same lines.
 
 # --- Foundry (#548) ---
-FOUNDRY: dict = {}
+def amb_foundry_bed() -> list[float]:
+    """A factory hall at rest: mains hum (50 Hz and its harmonics, slowly beating), a low rumble and far
+    machinery. Every slow swell runs whole cycles over the 40 s loop."""
+    secs = 40.0
+    rng = random.Random(548)
+    def make(total, n):
+        a = b = 0.0
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            sw = 1.0 + 0.15 * math.sin(2 * math.pi * 2 * t / secs) + 0.08 * math.sin(2 * math.pi * 5 * t / secs + 0.7)
+            hum = (math.sin(2 * math.pi * 50 * t) + 0.55 * math.sin(2 * math.pi * 100 * t + 0.4)
+                   + 0.3 * math.sin(2 * math.pi * 150 * t + 1.1) * (0.7 + 0.3 * math.sin(2 * math.pi * 3 * t / secs))
+                   + 0.12 * math.sin(2 * math.pi * 200 * t + 2.0))
+            w = rng.uniform(-1, 1)
+            a += (w - a) * 0.02   # rumble
+            b += (w - b) * 0.12   # far machinery
+            out.append(0.16 * hum * sw + 2.2 * a + 0.25 * b * sw)
+        return out
+    return loop(secs, 2.0, make)
+
+def amb_foundry_steam() -> list[float]:
+    """A leaking steam valve: a bright hiss that flutters and sputters, 6 s."""
+    secs = 6.0
+    rng = random.Random(5481)
+    def make(total, n):
+        x = white(rng, total)
+        hi = [x[i] - lp for i, lp in enumerate(lowpass(x, 0.25))]
+        body = bandpass(x, 3200, 1.2)
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            fl = 0.75 + 0.15 * math.sin(2 * math.pi * 3 * t / secs) + 0.1 * math.sin(2 * math.pi * 17 * t / secs + 1.0)
+            out.append((0.6 * hi[i] + 1.4 * body[i]) * fl)
+        return out
+    return loop(secs, 0.5, make)
+
+def amb_foundry_press() -> list[float]:
+    """A drop press: thud, clank and a hiss of air every 1.5 s; four strokes in the 6 s loop."""
+    secs, beat = 6.0, 1.5
+    rng = random.Random(5482)
+    clank = strike(rng, 0.5, [(410, 0.08, 1.0), (980, 0.05, 0.6), (1730, 0.03, 0.4)], 0.6)
+    def make(total, n):
+        hiss_src = white(rng, total)
+        hiss = [hiss_src[i] - v for i, v in enumerate(lowpass(hiss_src, 0.3))]
+        out = [0.0] * total
+        for i in range(total):
+            t = (i % n) / SR
+            k = (t + 1.2) % beat  # the loop seam falls in the quiet tail of a stroke
+            thud = math.sin(2 * math.pi * 55 * k) * math.exp(-k / 0.07) * (1 if k < 0.5 else 0)
+            air = hiss[i] * (math.exp(-(k - 0.55) / 0.12) if k >= 0.55 else 0) * 0.5
+            c = clank[int(k * SR)] * 0.5 if int(k * SR) < len(clank) else 0.0
+            pump = 0.06 * math.sin(2 * math.pi * 120 * t) + 0.03 * math.sin(2 * math.pi * 240 * t + 0.5)
+            out[i] = thud + c + air + pump
+        return out
+    return loop(secs, 0.05, make)
+
+def amb_foundry_fan() -> list[float]:
+    """A big exhaust fan: low air whoosh pulsed by the blades (12 Hz) over a 95 Hz motor hum, 6 s."""
+    secs = 6.0
+    rng = random.Random(5483)
+    def make(total, n):
+        air = lowpass(lowpass(white(rng, total), 0.06), 0.3)
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            blade = 0.7 + 0.3 * math.sin(2 * math.pi * 12 * t)
+            out.append(3.0 * air[i] * blade + 0.1 * math.sin(2 * math.pi * 95 * t) + 0.04 * math.sin(2 * math.pi * 190 * t))
+        return out
+    return loop(secs, 0.3, make)
+
+def amb_foundry_lamp() -> list[float]:
+    """Sodium lamps buzzing: a clipped 100 Hz hum with a faint crackle, 4 s."""
+    secs = 4.0
+    rng = random.Random(5484)
+    def make(total, n):
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            s = math.sin(2 * math.pi * 100 * t)
+            buzz = max(-0.6, min(0.6, 1.8 * s)) + 0.25 * math.sin(2 * math.pi * 300 * t)
+            crackle = rng.uniform(-1, 1) * 0.6 if rng.random() < 0.0008 else 0.0
+            out.append(buzz * (0.85 + 0.15 * math.sin(2 * math.pi * 3 * t / secs)) + crackle)
+        return out
+    return loop(secs, 0.2, make)
+
+def amb_foundry_creak() -> list[float]:
+    """Metal ticking as it cools, then a slow groan of a girder: 2.5 s."""
+    rng = random.Random(5485)
+    n = int(2.5 * SR)
+    out = [0.0] * n
+    for k in range(5):
+        at = int((0.05 + 0.18 * k + rng.uniform(0, 0.06)) * SR)
+        tk = strike(rng, 0.08, [(2400 + rng.uniform(-300, 300), 0.012, 1.0), (5100, 0.006, 0.4)], 0.2)
+        for i, v in enumerate(tk):
+            if at + i < n:
+                out[at + i] += v * 0.4
+    src = white(rng, n)
+    for i in range(int(1.0 * SR), n):
+        t = (i - SR) / SR
+        f = 140 + 60 * t
+        e = math.sin(math.pi * min(t / 1.4, 1.0)) ** 2
+        out[i] += 0.5 * e * math.sin(2 * math.pi * f * t + 3 * math.sin(2 * math.pi * 7 * t)) * (0.8 + 0.2 * src[i])
+    fade = int(0.05 * SR)
+    for i in range(fade):
+        out[n - 1 - i] *= i / fade
+    return one_shot(out)
+
+def amb_foundry_chain() -> list[float]:
+    """A hanging chain swinging: a run of small metal clinks that slows down, 1.8 s."""
+    rng = random.Random(5486)
+    n = int(1.8 * SR)
+    out = [0.0] * n
+    t = 0.02
+    gap = 0.045
+    while t < 1.5:
+        at = int(t * SR)
+        f = rng.uniform(1800, 3400)
+        ck = strike(rng, 0.12, [(f, 0.02, 1.0), (f * 2.76, 0.01, 0.5), (f * 0.53, 0.03, 0.3)], 0.3)
+        amp = rng.uniform(0.3, 0.8) * (1 - t / 1.7)
+        for i, v in enumerate(ck):
+            if at + i < n:
+                out[at + i] += v * amp
+        t += gap * rng.uniform(0.6, 1.6)
+        gap *= 1.08
+    return one_shot(out)
+
+def amb_foundry_clang() -> list[float]:
+    """Far off, something heavy and metal is dropped: inharmonic ring, dulled by distance, 3 s."""
+    rng = random.Random(5487)
+    s = strike(rng, 3.0, [(118, 1.1, 1.0), (302, 0.8, 0.7), (517, 0.6, 0.5), (781, 0.4, 0.35), (1210, 0.25, 0.2)], 0.4)
+    return one_shot(lowpass(lowpass(s, 0.3), 0.5))
+
+
+FOUNDRY = {
+    "amb_foundry_bed": amb_foundry_bed,
+    "amb_foundry_steam": amb_foundry_steam,
+    "amb_foundry_press": amb_foundry_press,
+    "amb_foundry_fan": amb_foundry_fan,
+    "amb_foundry_lamp": amb_foundry_lamp,
+    "amb_foundry_creak": amb_foundry_creak,
+    "amb_foundry_chain": amb_foundry_chain,
+    "amb_foundry_clang": amb_foundry_clang,
+}
 
 # --- Quay (#549) ---
 QUAY: dict = {}
