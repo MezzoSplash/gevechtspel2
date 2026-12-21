@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/_check_base.gd"
 ## #527: Townhouses is the reference map for the art guide (docs/art/index.html). This holds the parts
 ## a script can see: the big surfaces wear their guide swatch and a world_paint pattern (Low turns it
 ## flat), no world material takes a colour that belongs to the player, the middle keeps its landmark
@@ -37,14 +37,6 @@ const PROP_HEIGHTS := {
 }
 const HEIGHT_TOL := 0.01
 const LANDMARK_OVER_WALL := 4.0 # metres a zone landmark shows above the 15 m wall, to read from 40 m
-
-var fails := 0
-
-
-func _ok(c: bool, msg: String) -> void:
-	print("  %s %s" % ["ok  " if c else "FAIL", msg])
-	if not c:
-		fails += 1
 
 
 func _ready() -> void:
@@ -92,7 +84,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_landmarks(map)
 	print("check_townhouses_art: %s" % ("OK" if fails == 0 else "%d FAIL" % fails))
-	get_tree().quit(1 if fails > 0 else 0)
+	finish()
 
 
 ## #527: one landmark per zone, decoration only (no collision, so navmesh, spawns, surfs, cover and

@@ -675,11 +675,14 @@ msgstr "Vijanden"
 msgid "Music"
 msgstr "Muziek"
 
+msgid "Ambience"
+msgstr "Omgeving"
+
 msgid "UI"
 msgstr "UI"
 
-msgid "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam."
-msgstr "Effecten: wapens, stappen, explosies. Vijanden: schoten, stappen en herladen van vijanden bovenop Effecten (100% = even hard als die van jou). Muziek: rondestart. UI: hitmarkers, omroeper, killcam."
+msgid "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam. Ambience: the sound of the map itself."
+msgstr "Effecten: wapens, stappen, explosies. Vijanden: schoten, stappen en herladen van vijanden bovenop Effecten (100% = even hard als die van jou). Muziek: rondestart. UI: hitmarkers, omroeper, killcam. Omgeving: het geluid van de map zelf."
 
 msgid "CROSSHAIR"
 msgstr "VIZIER"

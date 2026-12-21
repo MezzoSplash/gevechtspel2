@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate placeholder gun / hit WAVs. Deterministic, no extra deps."""
+"""Generate placeholder gun / hit WAVs and the ambience loops. Deterministic, no extra deps.
+
+Usage: python3 tools/gen_sounds.py [name ...]
+With names (file names without .wav, e.g. `amb_air_bed`) only those are written, so making a new
+ambience loop never rewrites the older sounds."""
 
 from __future__ import annotations
 
@@ -7,6 +11,7 @@ import math
 import os
 import random
 import struct
+import sys
 import wave
 
 SR = 44100
@@ -173,7 +178,63 @@ def wind_loop() -> list[float]:
     return [s / peak * 0.8 for s in out]
 
 
+# --- Ambience (#546): seamless beds for MapAmbience, written into assets/sounds/ambience/ ---
+AMB_OUT = os.path.join(OUT, "ambience")
+AMB_MEAN_DB = -18.0 # every ambience file sits at this mean; the in-game level is the player's volume_db
+
+
+def level_to(samples: list[float], mean_db: float) -> list[float]:
+    """Scales to a mean (RMS) level in dBFS, the number the AmbienceDefs budget counts with."""
+    rms = math.sqrt(sum(s * s for s in samples) / max(len(samples), 1)) or 1.0
+    k = 10.0 ** (mean_db / 20.0) / rms
+    return [s * k for s in samples]
+
+
+def seamless(raw: list[float], n: int, fade: int) -> list[float]:
+    """`raw` holds n + fade samples: the tail is cross-faded (equal power) over the head, so sample
+    n - 1 runs on into sample 0 when the loop wraps."""
+    out = raw[:n]
+    for i in range(fade):
+        k = i / fade
+        out[i] = raw[i] * math.sin(0.5 * math.pi * k) + raw[n + i] * math.cos(0.5 * math.pi * k)
+    return out
+
+
+def amb_air_bed() -> list[float]:
+    """Open air: soft low wind with slow gusts. The default bed of every map until it gets its own."""
+    secs = 40.0
+    n = int(secs * SR)
+    fade = int(2.0 * SR)
+    rng = random.Random(546)
+    a = b = c = 0.0
+    raw = []
+    for i in range(n + fade):
+        t = (i % n) / SR
+        # Gusts: whole cycles over the loop (3, 5 and 7 in 40 s), so the swell wraps with the noise.
+        g = 0.62 + 0.22 * math.sin(2 * math.pi * 3 * t / secs) + 0.12 * math.sin(2 * math.pi * 5 * t / secs + 1.3) \
+            + 0.06 * math.sin(2 * math.pi * 7 * t / secs + 0.4)
+        w = rng.uniform(-1.0, 1.0)
+        a += (w - a) * 0.035 # rumble
+        b += (w - b) * (0.08 + 0.05 * g) # the wind body; opens up a little in a gust
+        c += (b - c) * 0.5
+        raw.append((1.6 * a + 0.9 * c) * g)
+    return level_to(seamless(raw, n, fade), AMB_MEAN_DB)
+
+
+AMBIENCE = {
+    "amb_air_bed": amb_air_bed,
+}
+
+
 def main() -> None:
+    only = set(sys.argv[1:])
+    if only:
+        for name in sorted(only):
+            if name not in AMBIENCE:
+                sys.exit("unknown sound: %s (known: %s)" % (name, ", ".join(sorted(AMBIENCE))))
+            write_wav(os.path.join(AMB_OUT, name + ".wav"), AMBIENCE[name]())
+        print("wrote", ", ".join(sorted(only)))
+        return
     os.makedirs(OUT, exist_ok=True)
     write_wav(os.path.join(OUT, "rifle_fire.wav"), rifle_fire(random.Random(7)))
     write_wav(os.path.join(OUT, "pistol_fire.wav"), pistol_fire(random.Random(13)))
@@ -185,6 +246,8 @@ def main() -> None:
     write_wav(os.path.join(OUT, "hurt.wav"), hurt_self())
     write_wav(os.path.join(OUT, "whoosh.wav"), whoosh())
     write_wav(os.path.join(OUT, "wind_loop.wav"), wind_loop())
+    for name, make in AMBIENCE.items():
+        write_wav(os.path.join(AMB_OUT, name + ".wav"), make())
     print("wrote sounds to", os.path.abspath(OUT))
 
 
