@@ -443,7 +443,161 @@ FOUNDRY = {
 }
 
 # --- Quay (#549) ---
-QUAY: dict = {}
+def amb_quay_bed() -> list[float]:
+    """Harbour water and sea wind: slow wave surges (six in the 40 s loop) under a gusty wind."""
+    secs = 40.0
+    rng = random.Random(549)
+    def make(total, n):
+        a = b = c = 0.0
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            surge = 0.55 + 0.45 * math.sin(2 * math.pi * 6 * t / secs) ** 2
+            surge *= 0.85 + 0.15 * math.sin(2 * math.pi * 11 * t / secs + 0.8)
+            gust = 0.6 + 0.25 * math.sin(2 * math.pi * 3 * t / secs + 0.3) + 0.15 * math.sin(2 * math.pi * 7 * t / secs + 2.1)
+            w = rng.uniform(-1, 1)
+            a += (w - a) * (0.03 + 0.04 * surge)  # the wash: opens up as a wave breaks
+            b += (w - b) * 0.15
+            c += (b - c) * 0.35                    # the wind
+            out.append(1.5 * a * surge + 0.6 * c * gust)
+        return out
+    return loop(secs, 2.0, make)
+
+
+def amb_quay_rope() -> list[float]:
+    """A mooring line taking strain: a dry stick-slip creak, two pulls, 2.4 s (plays now and then)."""
+    rng = random.Random(5491)
+    n = int(2.4 * SR)
+    out = [0.0] * n
+    for start, dur, f0 in ((0.1, 0.8, 38.0), (1.15, 1.0, 30.0)):
+        t = 0.0
+        while t < dur:
+            at = int((start + t) * SR)
+            e = math.sin(math.pi * t / dur)
+            for k in range(int(0.012 * SR)):
+                if at + k < n:
+                    out[at + k] += e * math.exp(-k / (0.002 * SR)) * rng.uniform(-1, 1)
+            t += 1.0 / (f0 * (0.8 + 0.4 * rng.random()))
+    body = bandpass(out, 420, 3.0)
+    body2 = bandpass(out, 960, 4.0)
+    out = [2.5 * x + 1.5 * y for x, y in zip(body, body2)]
+    return one_shot(out)
+
+
+def amb_quay_crane() -> list[float]:
+    """The gantry overhead: an electric hum and a slow groan of steel as it sways, 8 s."""
+    secs = 8.0
+    rng = random.Random(5492)
+    def make(total, n):
+        src = white(rng, total)
+        groan = bandpass(src, 180, 8.0)
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            sway = max(0.0, math.sin(2 * math.pi * 2 * t / secs)) ** 3
+            hum = 0.25 * math.sin(2 * math.pi * 60 * t) + 0.12 * math.sin(2 * math.pi * 120 * t + 0.6)
+            out.append(hum + 6.0 * groan[i] * sway)
+        return out
+    return loop(secs, 0.3, make)
+
+
+def amb_quay_lap() -> list[float]:
+    """Water slapping against the piles under a jetty: small sloshes, about two a second, 6 s."""
+    secs = 6.0
+    rng = random.Random(5493)
+    def make(total, n):
+        hits = []
+        t = 0.05
+        while t < secs:
+            hits.append((t, rng.uniform(0.4, 1.0), rng.uniform(250, 600)))
+            t += rng.uniform(0.25, 0.7)
+        out = [0.0] * total
+        src = white(rng, int(0.4 * SR))
+        for at_s, amp, f in hits:
+            burst = bandpass([src[k] * math.exp(-k / (0.06 * SR)) for k in range(len(src))], f, 2.0)
+            at = int(at_s * SR)
+            for k, v in enumerate(burst):
+                out[(at + k) % n] += v * amp * 3.0
+        wash = lowpass(white(rng, total), 0.02)
+        return [out[i % n] + 1.2 * wash[i] for i in range(total)]
+    return loop(secs, 0.2, make)
+
+
+def amb_quay_flag() -> list[float]:
+    """A pennant snapping in the wind: cloth flutter that rises and falls with the gusts, 5 s."""
+    secs = 5.0
+    rng = random.Random(5494)
+    def make(total, n):
+        src = white(rng, total)
+        cloth = [src[i] - v for i, v in enumerate(lowpass(src, 0.4))]
+        out = []
+        ph = 0.0
+        for i in range(total):
+            t = (i % n) / SR
+            gust = 0.55 + 0.45 * math.sin(2 * math.pi * 2 * t / secs) ** 2
+            ph += 2 * math.pi * (7 + 6 * gust) / SR
+            flap = max(0.0, math.sin(ph)) ** 6
+            out.append(cloth[i] * (0.15 + flap) * gust)
+        return out
+    return loop(secs, 0.3, make)
+
+
+def amb_quay_gull() -> list[float]:
+    """A herring gull: three falling 'kee-ow' calls, 2.2 s."""
+    rng = random.Random(5495)
+    n = int(2.2 * SR)
+    out = [0.0] * n
+    for start, dur in ((0.05, 0.42), (0.62, 0.38), (1.15, 0.55)):
+        ph = 0.0
+        for k in range(int(dur * SR)):
+            t = k / SR
+            x = t / dur
+            f = 1900 - 700 * x + 250 * math.sin(math.pi * x)
+            ph += 2 * math.pi * f / SR
+            e = math.sin(math.pi * min(x * 1.4, 1.0)) ** 1.5
+            s = math.sin(ph) + 0.4 * math.sin(2 * ph) + 0.15 * math.sin(3 * ph)
+            out[int(start * SR) + k] += e * s * (0.9 + 0.1 * rng.uniform(-1, 1))
+    return one_shot(lowpass(out, 0.6))
+
+
+def amb_quay_foghorn() -> list[float]:
+    """A ship's foghorn across the water: a deep reedy blast, softened by distance, 4 s."""
+    n = int(4.0 * SR)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        e = min(t / 0.25, 1.0) * (1.0 if t < 2.6 else math.exp(-(t - 2.6) / 0.35))
+        ph += 2 * math.pi * (98 + 0.6 * math.sin(2 * math.pi * 4.5 * t)) / SR
+        s = sum(math.sin(k * ph) / k ** 0.8 for k in range(1, 9))
+        out.append(e * s)
+    return one_shot(lowpass(lowpass(out, 0.15), 0.4))
+
+
+def amb_quay_ship() -> list[float]:
+    """A distant ship's diesel passing: a low thrum that swells and fades, 7 s."""
+    rng = random.Random(5497)
+    n = int(7.0 * SR)
+    rum = lowpass(white(rng, n), 0.01)
+    out = []
+    for i in range(n):
+        t = i / SR
+        e = math.sin(math.pi * t / 7.0) ** 2
+        thrum = (0.6 + 0.4 * math.sin(2 * math.pi * 7.5 * t)) * (math.sin(2 * math.pi * 45 * t) + 0.5 * math.sin(2 * math.pi * 90 * t + 0.3))
+        out.append(e * (0.5 * thrum + 3.0 * rum[i]))
+    return one_shot(out)
+
+
+QUAY = {
+    "amb_quay_bed": amb_quay_bed,
+    "amb_quay_rope": amb_quay_rope,
+    "amb_quay_crane": amb_quay_crane,
+    "amb_quay_lap": amb_quay_lap,
+    "amb_quay_flag": amb_quay_flag,
+    "amb_quay_gull": amb_quay_gull,
+    "amb_quay_foghorn": amb_quay_foghorn,
+    "amb_quay_ship": amb_quay_ship,
+}
 
 # --- Rooftops (#550) ---
 ROOFTOPS: dict = {}
