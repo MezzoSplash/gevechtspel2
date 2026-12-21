@@ -221,8 +221,105 @@ def amb_air_bed() -> list[float]:
     return level_to(seamless(raw, n, fade), AMB_MEAN_DB)
 
 
+# A small toolkit for the map sections below: filters, a seamless loop maker and a struck-metal voice.
+
+
+def lowpass(x: list[float], a: float) -> list[float]:
+    """One-pole low-pass, a in (0, 1]: smaller is darker."""
+    out = []
+    y = 0.0
+    for s in x:
+        y += (s - y) * a
+        out.append(y)
+    return out
+
+
+def bandpass(x: list[float], freq: float, q: float) -> list[float]:
+    """RBJ band-pass (0 dB at the centre): a resonance, a whistle or a body."""
+    w = 2 * math.pi * freq / SR
+    alpha = math.sin(w) / (2 * q)
+    a0 = 1 + alpha
+    b0, b2 = alpha / a0, -alpha / a0
+    a1, a2 = -2 * math.cos(w) / a0, (1 - alpha) / a0
+    out = []
+    x1 = x2 = y1 = y2 = 0.0
+    for s in x:
+        y = b0 * s + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1 = x1, s
+        y2, y1 = y1, y
+        out.append(y)
+    return out
+
+
+def white(rng: random.Random, n: int) -> list[float]:
+    return [rng.uniform(-1.0, 1.0) for _ in range(n)]
+
+
+def loop(secs: float, fade_s: float, make) -> list[float]:
+    """A seamless loop at AMB_MEAN_DB: make(n_total, n) returns n + fade samples, of which sample n
+    lines up with sample 0 (periodic parts should run whole cycles over n)."""
+    n = int(secs * SR)
+    fade = int(fade_s * SR)
+    return capped(level_to(seamless(make(n + fade, n), n, fade), AMB_MEAN_DB))
+
+
+def capped(samples: list[float], peak_db: float = -1.0) -> list[float]:
+    """A punchy sound (a press, a chain) peaks far over its mean: rather a little under AMB_MEAN_DB than
+    clipped. Scales down only when the peak would pass peak_db."""
+    peak = max(abs(s) for s in samples) or 1.0
+    k = min(1.0, 10.0 ** (peak_db / 20.0) / peak)
+    return [s * k for s in samples]
+
+
+def strike(rng: random.Random, secs: float, partials: list[tuple[float, float, float]], click: float = 0.3) -> list[float]:
+    """Struck metal: (freq, decay_s, amp) partials plus a short noise click, peak 0.9."""
+    n = int(secs * SR)
+    out = [0.0] * n
+    for f, decay, amp in partials:
+        ph = rng.uniform(0, 2 * math.pi)
+        for i in range(n):
+            t = i / SR
+            out[i] += amp * math.sin(2 * math.pi * f * t + ph) * math.exp(-t / decay)
+    for i in range(min(n, int(0.01 * SR))):
+        out[i] += click * rng.uniform(-1, 1) * (1 - i / (0.01 * SR))
+    peak = max(abs(s) for s in out) or 1.0
+    fade = int(0.05 * SR)
+    for i in range(fade):
+        out[n - 1 - i] *= i / fade
+    return [s / peak * 0.9 for s in out]
+
+
+def one_shot(samples: list[float]) -> list[float]:
+    """A one-shot at AMB_MEAN_DB (or just under it when its peak would clip), like the loops."""
+    return capped(level_to(samples, AMB_MEAN_DB))
+
+
+# One section per map (#548-#552), each with its own dict, so the map issues never touch the same lines.
+
+# --- Foundry (#548) ---
+FOUNDRY: dict = {}
+
+# --- Quay (#549) ---
+QUAY: dict = {}
+
+# --- Rooftops (#550) ---
+ROOFTOPS: dict = {}
+
+# --- Skyline (#551) ---
+SKYLINE: dict = {}
+
+# --- Townhouses (#552) ---
+TOWNHOUSES: dict = {}
+
+# --- end of the map sections ---
+
 AMBIENCE = {
     "amb_air_bed": amb_air_bed,
+    **FOUNDRY,
+    **QUAY,
+    **ROOFTOPS,
+    **SKYLINE,
+    **TOWNHOUSES,
 }
 
 

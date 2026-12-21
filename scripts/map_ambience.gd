@@ -25,6 +25,8 @@ var _rng := RandomNumberGenerator.new()
 var _next_oneshot := -1.0
 var _clock := 0.0
 var _duck := 0.0
+## #547: the reverb of the room the listener is in (null for a map without zones).
+var reverb: ReverbZones
 
 
 ## Ambience is for a screen with speakers: never on a dedicated server or a headless run.
@@ -118,6 +120,12 @@ func setup(id: StringName, rng_seed: int, cfg: Dictionary = {}) -> void:
 			add_child(v)
 			_voices.append(v)
 		_next_oneshot = _wait(shots.get("every", Vector2(8, 25)))
+	var zones: Array = config.get("zones", [])
+	if not zones.is_empty():
+		reverb = ReverbZones.new()
+		reverb.name = "ReverbZones"
+		reverb.setup(zones)
+		add_child(reverb)
 
 
 func _ready() -> void:
