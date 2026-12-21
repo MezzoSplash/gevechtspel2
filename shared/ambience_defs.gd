@@ -30,7 +30,31 @@ const FOUNDRY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}
 const QUAY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
 
 # --- Rooftops (#550) ---
-const ROOFTOPS := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+## City roofs: a far city murmur as the bed, the AC units humming on both roofs, a drainpipe dripping by
+## each deck post, and on the courtyard's cross a buzzing sign with a flagpole above it. Sirens, car horns
+## and pigeons come from the streets around. Reverb inside both buildings and under the decks (small).
+## Half-turn mirror: every south (B) source has its north (O) twin at (-x, y, -z); sign and flag sit on the axis.
+const ROOFTOPS := {
+	"bed": DIR + "amb_rooftops_bed.wav", "bed_db": BED_DB,
+	"points": [
+		{"name": "ACSouth", "sound": DIR + "amb_rooftops_ac.wav", "pos": Vector3(-2.8, 6.8, 18.9), "db": -22.5, "unit": 2.5, "max": 20.0},
+		{"name": "ACNorth", "sound": DIR + "amb_rooftops_ac.wav", "pos": Vector3(2.8, 6.8, -18.9), "db": -22.5, "unit": 2.5, "max": 20.0},
+		{"name": "DripWest", "sound": DIR + "amb_rooftops_drip.wav", "pos": Vector3(-22.1, 1.9, 23.1), "db": -20.0, "unit": 2.5, "max": 16.0},
+		{"name": "DripEast", "sound": DIR + "amb_rooftops_drip.wav", "pos": Vector3(22.1, 1.9, -23.1), "db": -20.0, "unit": 2.5, "max": 16.0},
+		{"name": "Sign", "sound": DIR + "amb_rooftops_sign.wav", "pos": Vector3(0.0, 5.4, 0.0), "db": -22.5, "unit": 2.5, "max": 18.0},
+		{"name": "Flagpole", "sound": DIR + "amb_rooftops_flag.wav", "pos": Vector3(0.0, 8.5, 0.0), "db": -20.0, "unit": 2.5, "max": 20.0},
+	],
+	"oneshots": {
+		"sounds": [DIR + "amb_rooftops_siren.wav", DIR + "amb_rooftops_horn.wav", DIR + "amb_rooftops_pigeons.wav"],
+		"db": -28.0, "every": Vector2(9, 22), "dist": Vector2(14, 38), "height": Vector2(-2, 10),
+	},
+	"zones": [
+		{"name": "SouthInside", "preset": "small", "center": Vector3(0.0, 1.6, 20.6), "size": Vector3(27.2, 3.2, 12.0)},
+		{"name": "NorthInside", "preset": "small", "center": Vector3(0.0, 1.6, -20.6), "size": Vector3(27.2, 3.2, 12.0)},
+		{"name": "UnderDeckWest", "preset": "small", "center": Vector3(-21.4, 1.9, 24.1), "size": Vector3(10.4, 3.8, 5.8)},
+		{"name": "UnderDeckEast", "preset": "small", "center": Vector3(21.4, 1.9, -24.1), "size": Vector3(10.4, 3.8, 5.8)},
+	],
+}
 
 # --- Skyline (#551) ---
 const SKYLINE := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}

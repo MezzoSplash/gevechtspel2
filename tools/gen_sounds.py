@@ -303,7 +303,158 @@ FOUNDRY: dict = {}
 QUAY: dict = {}
 
 # --- Rooftops (#550) ---
-ROOFTOPS: dict = {}
+def amb_rooftops_bed() -> list[float]:
+    """The city six floors down: a dull traffic murmur with slow swells of passing cars, 40 s."""
+    secs = 40.0
+    rng = random.Random(550)
+    def make(total, n):
+        a = b = 0.0
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            cars = (0.6 + 0.2 * math.sin(2 * math.pi * 4 * t / secs) + 0.12 * math.sin(2 * math.pi * 9 * t / secs + 1.7)
+                    + 0.08 * math.sin(2 * math.pi * 13 * t / secs + 0.2))
+            w = rng.uniform(-1, 1)
+            a += (w - a) * 0.025   # the low roar of the street
+            b += (w - b) * 0.09    # tyres and engines, a little brighter
+            out.append(1.8 * a * cars + 0.35 * b * cars ** 2)
+        return out
+    return loop(secs, 2.0, make)
+
+
+def amb_rooftops_ac() -> list[float]:
+    """A rooftop AC unit: fan whir with a blade beat over a compressor hum, 4 s."""
+    secs = 4.0
+    rng = random.Random(5501)
+    def make(total, n):
+        air = lowpass(lowpass(white(rng, total), 0.12), 0.4)
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            blade = 0.8 + 0.2 * math.sin(2 * math.pi * 23 * t)
+            comp = 0.18 * math.sin(2 * math.pi * 50 * t) + 0.1 * math.sin(2 * math.pi * 100 * t + 0.2) + 0.05 * math.sin(2 * math.pi * 250 * t)
+            out.append(2.0 * air[i] * blade + comp)
+        return out
+    return loop(secs, 0.25, make)
+
+
+def amb_rooftops_flag() -> list[float]:
+    """A flagpole: cloth flapping and the halyard clip tapping the hollow pole now and then, 6 s."""
+    secs = 6.0
+    rng = random.Random(5502)
+    tink = strike(rng, 0.4, [(1320, 0.08, 1.0), (3150, 0.04, 0.5), (720, 0.12, 0.4)], 0.2)
+    def make(total, n):
+        src = white(rng, total)
+        cloth = [src[i] - v for i, v in enumerate(lowpass(src, 0.35))]
+        out = [0.0] * total
+        ph = 0.0
+        for i in range(total):
+            t = (i % n) / SR
+            gust = 0.5 + 0.5 * math.sin(2 * math.pi * 2 * t / secs + 0.5) ** 2
+            ph += 2 * math.pi * (6 + 5 * gust) / SR
+            out[i] = cloth[i] * (0.12 + max(0.0, math.sin(ph)) ** 6) * gust * 0.8
+        for at_s in (0.4, 1.1, 3.3, 3.8, 4.9):
+            at = int(at_s * SR)
+            for k, v in enumerate(tink):
+                out[(at + k) % n] += 0.35 * v
+        return out
+    return loop(secs, 0.2, make)
+
+
+def amb_rooftops_sign() -> list[float]:
+    """A neon sign's transformer: a steady 100 Hz buzz with an uneven crackle, 4 s."""
+    secs = 4.0
+    rng = random.Random(5503)
+    def make(total, n):
+        out = []
+        for i in range(total):
+            t = (i % n) / SR
+            s = math.sin(2 * math.pi * 100 * t)
+            buzz = 0.6 * math.tanh(3 * s) + 0.2 * math.sin(2 * math.pi * 200 * t) + 0.12 * math.sin(2 * math.pi * 500 * t + 0.3)
+            crackle = rng.uniform(-1, 1) if rng.random() < 0.002 else 0.0
+            out.append(buzz * (0.9 + 0.1 * math.sin(2 * math.pi * t / secs)) + crackle * 0.7)
+        return out
+    return loop(secs, 0.2, make)
+
+
+def amb_rooftops_drip() -> list[float]:
+    """A drainpipe dripping into a puddle: uneven plinks with a small hollow ring, 7 s."""
+    secs = 7.0
+    rng = random.Random(5504)
+    def make(total, n):
+        out = [0.0] * total
+        t = 0.1
+        while t < secs:
+            f = rng.uniform(900, 1500)
+            at = int(t * SR)
+            amp = rng.uniform(0.6, 1.0)
+            for k in range(int(0.15 * SR)):
+                x = k / SR
+                out[(at + k) % n] += amp * math.sin(2 * math.pi * (f + 900 * x / 0.15) * x) * math.exp(-x / 0.025)
+            t += rng.uniform(0.45, 1.3)
+        hiss = lowpass(white(rng, total), 0.08)
+        return [out[i % n] + 0.25 * hiss[i] for i in range(total)]
+    return loop(secs, 0.1, make)
+
+
+def amb_rooftops_siren() -> list[float]:
+    """A police siren a few blocks away: a slow two-tone wail, dulled by the buildings, 6 s."""
+    n = int(6.0 * SR)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = 700 + 450 * (0.5 + 0.5 * math.sin(2 * math.pi * 0.45 * t - math.pi / 2))
+        ph += 2 * math.pi * f / SR
+        e = math.sin(math.pi * t / 6.0) ** 1.5
+        out.append(e * (math.sin(ph) + 0.3 * math.sin(2 * ph) + 0.1 * math.sin(3 * ph)))
+    return one_shot(lowpass(out, 0.25))
+
+
+def amb_rooftops_horn() -> list[float]:
+    """A car horn down in the street: two short honks, 1.3 s."""
+    n = int(1.3 * SR)
+    out = [0.0] * n
+    for start, dur in ((0.05, 0.22), (0.4, 0.55)):
+        for k in range(int(dur * SR)):
+            t = k / SR
+            e = min(t / 0.01, 1.0) * min((dur - t) / 0.02, 1.0)
+            s = math.tanh(2.5 * (math.sin(2 * math.pi * 420 * t) + math.sin(2 * math.pi * 500 * t)))
+            out[int(start * SR) + k] += e * s
+    return one_shot(lowpass(out, 0.3))
+
+
+def amb_rooftops_pigeons() -> list[float]:
+    """Pigeons on a ledge: a few soft coos and a burst of wing claps, 2.5 s."""
+    rng = random.Random(5507)
+    n = int(2.5 * SR)
+    out = [0.0] * n
+    for start in (0.05, 0.6):
+        for k in range(int(0.45 * SR)):
+            t = k / SR
+            x = t / 0.45
+            f = 330 + 90 * math.sin(math.pi * x) - 60 * x
+            e = math.sin(math.pi * x) ** 2 * (0.7 + 0.3 * math.sin(2 * math.pi * 22 * t))
+            out[int(start * SR) + k] += e * math.sin(2 * math.pi * f * t) * 0.8
+    src = white(rng, n)
+    for c in range(9):
+        at = int((1.3 + c * 0.085 + rng.uniform(0, 0.02)) * SR)
+        for k in range(int(0.04 * SR)):
+            if at + k < n:
+                out[at + k] += src[at + k] * math.exp(-k / (0.008 * SR)) * 0.9
+    return one_shot(out)
+
+
+ROOFTOPS = {
+    "amb_rooftops_bed": amb_rooftops_bed,
+    "amb_rooftops_ac": amb_rooftops_ac,
+    "amb_rooftops_flag": amb_rooftops_flag,
+    "amb_rooftops_sign": amb_rooftops_sign,
+    "amb_rooftops_drip": amb_rooftops_drip,
+    "amb_rooftops_siren": amb_rooftops_siren,
+    "amb_rooftops_horn": amb_rooftops_horn,
+    "amb_rooftops_pigeons": amb_rooftops_pigeons,
+}
 
 # --- Skyline (#551) ---
 SKYLINE: dict = {}
