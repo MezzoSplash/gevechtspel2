@@ -78,6 +78,8 @@ func tick(speed: float, at: Vector3, delta: float, body: CrystalBody = null) -> 
 		var dir: Vector3 = (s["pos"] as Vector3) - prev
 		var basis := Basis()
 		if dir.length() > 0.01:
-			basis = Basis.looking_at(dir.normalized(), Vector3.UP)
+			# #554: straight up or down (a drop, a dive) is colinear with UP; looking_at then warns every frame.
+			var n := dir.normalized()
+			basis = Basis.looking_at(n, Vector3.BACK if absf(n.y) > 0.99 else Vector3.UP)
 		mm.set_instance_transform(i, Transform3D(basis, s["pos"]))
 		mm.set_instance_color(i, Color(0.45, 0.8, 1.0, fade * _level * 0.3))

@@ -4,6 +4,53 @@ extends RefCounted
 ## autoload `g`; Game keeps the wrappers under the old names.
 
 
+## #553: which actions are live in which mode. Two live actions in one mode may not share a default key or
+## pad button, unless the pair is in SHARED_OK with a reason (tools/check_keybind_modes). Keys: "a+b", sorted.
+const COMMON := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "grapple",
+	"fire", "zoom", "reload", "switch_weapon", "weapon_1", "weapon_2", "weapon_3", "weapon_4", "melee", "grenade",
+	"throw_knife", "chat", "scoreboard", "toggle_mouse"]
+const MODE_ACTIONS := {
+	"match": COMMON + ["interact", "use_streak", "save_clip"],
+	"trials": COMMON + ["trials_restart", "trials_next_line"], # no kills, so no streaks or killcam
+	"style": COMMON + ["use_streak", "save_clip", "style_restart"], # no plant / defuse
+}
+const SHARED_OK := {
+	"interact+reload": "pad X: tap reloads, hold plants / defuses",
+	"save_clip+switch_weapon": "pad Y: save_clip only while dead (killcam), when there is no weapon to switch",
+	"reload+trials_restart": "Trials: no targets, reload does nothing useful on a run",
+	"scoreboard+trials_restart": "Trials: solo, the board shows nothing useful on a run",
+}
+
+
+## Pairs of live actions in `mode` that share a binding and are not in SHARED_OK, as "a+b (code)".
+## `pad` picks the pad buttons, else the keys and mouse buttons.
+static func clashes(g: GameState, mode: String, pad: bool) -> PackedStringArray:
+	var by_code := {}
+	for a in MODE_ACTIONS.get(mode, []):
+		if not InputMap.has_action(a):
+			continue
+		for ev in InputMap.action_get_events(a):
+			if PadInput.is_pad(ev) != pad:
+				continue
+			var code := PadInput.event_code(ev) if pad else event_code(g, ev)
+			if code == "":
+				continue
+			if not by_code.has(code):
+				by_code[code] = []
+			if not (a in by_code[code]):
+				by_code[code].append(a)
+	var out: PackedStringArray = []
+	for code in by_code:
+		var acts: Array = by_code[code]
+		acts.sort()
+		for i in acts.size():
+			for j in range(i + 1, acts.size()):
+				var pair := "%s+%s" % [acts[i], acts[j]]
+				if not SHARED_OK.has(pair):
+					out.append("%s (%s)" % [pair, code])
+	return out
+
+
 ## Default bindings for every action, then the saved overrides on top.
 static func bind_inputs(g: GameState) -> void:
 	key(g, "move_forward", KEY_W)
@@ -24,6 +71,7 @@ static func bind_inputs(g: GameState) -> void:
 	key(g, "toggle_mouse", KEY_ESCAPE)
 	key(g, "chat", KEY_T)
 	key(g, "trials_restart", KEY_R) # Trials only; reload does nothing useful on a run
+	key(g, "style_restart", KEY_BACKSPACE) # #553: the Style Trial shoots, so R stays reload there (hold)
 	key(g, "trials_next_line", KEY_N) # was a hard-coded T, which is chat (playtest)
 	key(g, "save_clip", KEY_K) # #427: keep the final killcam (during it and for a while after)
 	key(g, "grenade", KEY_G)

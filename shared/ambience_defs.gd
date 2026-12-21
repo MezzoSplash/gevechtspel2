@@ -24,10 +24,62 @@ const AIR_BED := DIR + "amb_air_bed.wav"
 ## One block per map, each its own const, so the map issues (#548-#552) never touch the same lines.
 
 # --- Foundry (#548) ---
-const FOUNDRY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+## A working foundry at rest: mains hum in the hall, two drop presses, leaking steam at the yard tanks, the
+## draught fan on the furnace stack just over the roof and buzzing lamps under the skylight (both on the axis). The map is a half-turn mirror,
+## so every source has its twin at (-x, y, -z) or sits on the centre line.
+const FOUNDRY := {
+	"bed": DIR + "amb_foundry_bed.wav", "bed_db": BED_DB,
+	"points": [
+		{"name": "PressB", "sound": DIR + "amb_foundry_press.wav", "pos": Vector3(2.2, 2.8, 8.8), "db": -22.5, "unit": 3.0, "max": 30.0},
+		{"name": "PressO", "sound": DIR + "amb_foundry_press.wav", "pos": Vector3(-2.2, 2.8, -8.8), "db": -22.5, "unit": 3.0, "max": 30.0},
+		{"name": "SteamB", "sound": DIR + "amb_foundry_steam.wav", "pos": Vector3(-18.0, 5.2, -12.0), "db": -22.5, "unit": 2.5, "max": 22.0},
+		{"name": "SteamO", "sound": DIR + "amb_foundry_steam.wav", "pos": Vector3(18.0, 5.2, 12.0), "db": -22.5, "unit": 2.5, "max": 22.0},
+		{"name": "StackFan", "sound": DIR + "amb_foundry_fan.wav", "pos": Vector3(0.0, 9.5, 0.0), "db": -25.5, "unit": 3.0, "max": 30.0},
+		{"name": "HallLamps", "sound": DIR + "amb_foundry_lamp.wav", "pos": Vector3(0.0, 6.6, 0.0), "db": -22.5, "unit": 2.5, "max": 16.0},
+	],
+	"oneshots": {
+		"sounds": [DIR + "amb_foundry_creak.wav", DIR + "amb_foundry_chain.wav", DIR + "amb_foundry_clang.wav"],
+		"db": -28.0, "every": Vector2(9, 22), "dist": Vector2(12, 35), "height": Vector2(2, 12),
+	},
+	"zones": [
+		{"name": "Hall", "preset": &"large", "center": Vector3(0.0, 3.5, 0.0), "size": Vector3(23.2, 6.9, 27.2)},
+		{"name": "UnderMezzB", "preset": &"small", "center": Vector3(-9.6, 1.3, 5.8), "size": Vector3(4.0, 2.6, 15.6)},
+		{"name": "UnderMezzO", "preset": &"small", "center": Vector3(9.6, 1.3, -5.8), "size": Vector3(4.0, 2.6, 15.6)},
+		{"name": "ShedB", "preset": &"small", "center": Vector3(-24.0, 1.5, -29.5), "size": Vector3(7.4, 3.1, 6.4)},
+		{"name": "ShedO", "preset": &"small", "center": Vector3(24.0, 1.5, 29.5), "size": Vector3(7.4, 3.1, 6.4)},
+	],
+}
 
 # --- Quay (#549) ---
-const QUAY := {"bed": AIR_BED, "bed_db": BED_DB, "points": [], "oneshots": {}, "zones": []}
+## Harbour: waves and sea wind as the bed, water slapping under both jetties, a mooring line creaking now
+## and then at the kade edge, the gantry's hum and groan and its pennant overhead. Gulls, a foghorn and a
+## passing ship come from far off. Reverb in the four sheds (large) and both office floors (small).
+## Half-turn mirror: every B source has its O twin at (-x, y, -z); the gantry sits on the axis.
+const QUAY := {
+	"bed": DIR + "amb_quay_bed.wav", "bed_db": BED_DB,
+	"points": [
+		{"name": "LapB", "sound": DIR + "amb_quay_lap.wav", "pos": Vector3(-16.4, 0.3, -1.6), "db": -21.0, "unit": 2.5, "max": 20.0},
+		{"name": "LapO", "sound": DIR + "amb_quay_lap.wav", "pos": Vector3(16.4, 0.3, 1.6), "db": -21.0, "unit": 2.5, "max": 20.0},
+		{"name": "RopeB", "sound": DIR + "amb_quay_rope.wav", "pos": Vector3(-18.6, 0.5, 20.0), "db": -14.0, "unit": 2.5, "max": 20.0, "every": Vector2(6, 14)},
+		{"name": "RopeO", "sound": DIR + "amb_quay_rope.wav", "pos": Vector3(18.6, 0.5, -20.0), "db": -14.0, "unit": 2.5, "max": 20.0, "every": Vector2(6, 14)},
+		{"name": "Crane", "sound": DIR + "amb_quay_crane.wav", "pos": Vector3(0.0, 9.9, 0.0), "db": -25.5, "unit": 3.0, "max": 30.0},
+		{"name": "Pennant", "sound": DIR + "amb_quay_flag.wav", "pos": Vector3(0.0, 14.2, 0.0), "db": -21.0, "unit": 2.5, "max": 20.0},
+	],
+	"oneshots": {
+		"sounds": [DIR + "amb_quay_gull.wav", DIR + "amb_quay_foghorn.wav", DIR + "amb_quay_ship.wav"],
+		"db": -28.0, "every": Vector2(9, 22), "dist": Vector2(14, 38), "height": Vector2(3, 16),
+	},
+	"zones": [
+		{"name": "WestShedB", "preset": "large", "center": Vector3(-24.0, 1.6, 39.0), "size": Vector3(17.2, 3.2, 19.2)},
+		{"name": "EastShedB", "preset": "large", "center": Vector3(24.0, 1.6, 39.0), "size": Vector3(17.2, 3.2, 19.2)},
+		{"name": "WestShedO", "preset": "large", "center": Vector3(24.0, 1.6, -39.0), "size": Vector3(17.2, 3.2, 19.2)},
+		{"name": "EastShedO", "preset": "large", "center": Vector3(-24.0, 1.6, -39.0), "size": Vector3(17.2, 3.2, 19.2)},
+		{"name": "OfficeLowB", "preset": "small", "center": Vector3(-25.5, 5.7, 0.0), "size": Vector3(10.0, 3.4, 9.0)},
+		{"name": "OfficeLowO", "preset": "small", "center": Vector3(25.5, 5.7, 0.0), "size": Vector3(10.0, 3.4, 9.0)},
+		{"name": "OfficeHighB", "preset": "small", "center": Vector3(-25.5, 9.6, 0.0), "size": Vector3(10.0, 3.6, 9.0)},
+		{"name": "OfficeHighO", "preset": "small", "center": Vector3(25.5, 9.6, 0.0), "size": Vector3(10.0, 3.6, 9.0)},
+	],
+}
 
 # --- Rooftops (#550) ---
 ## City roofs: a far city murmur as the bed, the AC units humming on both roofs, a drainpipe dripping by

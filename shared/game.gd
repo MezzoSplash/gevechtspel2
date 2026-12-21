@@ -987,10 +987,8 @@ func take_pending_respawn(peer_id: int, p: Player) -> bool:
 	var xf: Transform3D = _pending_respawn[peer_id]
 	_pending_respawn.erase(peer_id)
 	p._spawn_xform = xf
-	if p.is_inside_tree():
-		p.apply_respawn_state()
-	else: # nog niet in de boom (een joiner bouwt hem net): `head` bestaat pas na _ready
-		p.ready.connect(p.apply_respawn_state, CONNECT_ONE_SHOT)
+	# Nog niet klaar (een joiner bouwt hem net): PawnVitals wacht zelf op _ready, want `head` bestaat pas dan (#554).
+	p.apply_respawn_state()
 	print("[net] respawn peer=%d at %s applied late" % [peer_id, xf.origin])
 	return true
 
@@ -1989,6 +1987,7 @@ const REBIND_ACTIONS := [
 	["melee", "Melee"], ["grenade", "Grenade"], ["throw_knife", "Throwing knife"],
 	["interact", "Plant / defuse"], ["use_streak", "Use streak"], ["chat", "Chat"],
 	["trials_restart", "Trials: restart"], ["trials_next_line", "Trials: next line"],
+	["style_restart", "Style Trial: restart (hold)"],
 	["save_clip", "Save killcam clip"],
 ]
 
