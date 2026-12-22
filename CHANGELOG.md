@@ -2,6 +2,28 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
+
+**Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.
+
+**Slide.** Glijden vanuit een sprint geeft een **zetje** en brengt je veel verder: ongeveer 9 meter in plaats van 2,6. Je kunt onderweg licht bijsturen. Bergaf ga je steeds harder, bergop rem je af. Druk je net voor je landing op hurken, dan glijd je meteen door.
+
+**Springen en klimmen.** Mis je een rand op een haar na, dan **trek je jezelf op** en houd je je vaart. En een sprong die net te laat komt, vlak nadat je van een rand loopt, **telt nu nog mee**.
+
+**Gevoel.** Springen, duiken, wallrun, muursprong en slide hebben elk hun **eigen geluid**, ook bij andere spelers. Tijdens een slide helt je beeld licht mee. Speel je met een controller, dan trilt die bij een landing, muursprong en grapple. Uitzetten kan onder Instellingen > Besturing > Trilling.
+
+**Eindscherm.** Na een potje zie je wie er won, de eindstand en je beste trick. Het scorebord springt **niet meer vanzelf open**: houd TAB ingedrukt (controller: Back) wanneer jij het wilt zien.
+
+**Tekst in beeld.** Er staat veel **minder tekst** op je scherm, en wat er staat is korter. Dat geldt tijdens het potje, als je dood bent, meekijkt of pauzeert, in Trials, en in het menu en de instellingen. Nederlandse teksten die werden afgekapt, passen nu.
+
+**FPS-teller.** Die staat voortaan standaard uit. Zie je hem nog, dan staat hij bij jou opgeslagen: zet hem één keer uit onder Instellingen > HUD > Prestatie-overlay.
+
+**LOS.** Raak je iemand met de vliegende handen, dan **komt je lichaam nu echt mee** naar die plek. Eerst bleef het meestal staan. Je landt ook niet meer aan de andere kant van een dunne muur.
+
+**Ook opgelost.** Het achtergrondgeluid van de maps speelt nu helemaal af. Eerst sprong het halverwege terug naar het begin.
+
+**Updaten is aan te raden, maar niet verplicht.** Spelers met 0.9.0 en 0.10.0 kunnen gewoon samen spelen, ook op een server met de andere versie. De nieuwe slide en het optrekken krijg je pas als je zelf 0.10.0 hebt. De verbeterde LOS werkt voor iedereen zodra de server op 0.10.0 draait.
+
 **v0.9.0** — De maps klinken: elke plek heeft nu zijn eigen geluid, en veel fouten zijn eruit.
 
 **Ambiance.** Elke map heeft een eigen **achtergrondgeluid**: gebrom van de fabriek op Foundry, golven en wind op Quay, stadsgeruis op Rooftops, harde wind op Skyline en een rustige straat op Townhouses. Daarbovenop hoor je losse geluiden uit de plek waar ze vandaan komen, zoals een pers, een krakende tros, een airco, een liftmotor of een radio achter een raam. Binnen en in stegen **galmen** schoten en voetstappen. In de eindfase wordt de omgeving zachter. Onder Instellingen > Audio staat een eigen schuif, **Omgeving**.
