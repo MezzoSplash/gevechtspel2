@@ -34,6 +34,19 @@ func _label(text: String, size_px: int) -> Label:
 	return l
 
 
+## The keys at the bottom. They hang over the map, and the glowing ring at your feet is almost white: an outline.
+func _key_line(bottom: float) -> Label:
+	var l := _label("", 16)
+	l.name = "Hint"
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # it holds key names
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	l.offset_top = -bottom
+	add_child(l)
+	return l
+
+
 ## The match HUD is a sibling of this layer under main's CanvasLayer; a check may run without it.
 func _match_hud() -> Hud:
 	return get_parent().get_node_or_null("Hud") as Hud if get_parent() != null else null

@@ -31,12 +31,7 @@ func _ready() -> void:
 	_result = _label("", 28)
 	_result.name = "Result"
 	box.add_child(_result) # under the other lines, however many there are
-	_hint = _label("", 16)
-	_hint.name = "Hint"
-	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_top = -46.0
-	add_child(_hint)
+	_hint = _key_line(46.0)
 	_hide_streaks()
 
 
@@ -78,6 +73,7 @@ func refresh(run: Node) -> void:
 	_best.visible = _best.text != "" and not (bool(run.finished_run) and best == int(run.run_ms) and not daily)
 	var online: Node = run.get("online")
 	_world.text = online.summary() if online != null and is_instance_valid(online) else ""
+	_world.visible = _world.text != ""
 	var d: String = run.delta_vs_best()
 	_progress.text = tr("Checkpoint %s%s%s") % [run.progress_text(), "   " if d != "" else "", d]
 	# Split vs best: green ahead, red behind (only while a split is shown).
