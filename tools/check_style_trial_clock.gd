@@ -140,16 +140,12 @@ func _run() -> void:
 	Game.combo_move(me.peer_id, Combo.WALLRUN)
 	Game.combo_move(me.peer_id, Combo.WALLJUMP)
 	await get_tree().process_frame
-	await get_tree().process_frame
-	_ok(String(main.trials_hud._pending.text).begins_with("Open combo +"), "HUD: open combo telt nog niet (%s)" % main.trials_hud._pending.text)
+	_ok(not main.trials_hud._hint.visible, "HUD: geen toetsen in beeld zolang de klok loopt")
 	t0.apply_hit(t0.global_position + Vector3.UP, Vector3.UP, 999.0, false, me.peer_id, &"rifle")
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var pts: int = run.points
 	_ok(pts > 0, "run 1: combo geland (%d)" % pts)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_ok(String(main.trials_hud._pending.text) == "", "HUD: na het landen geen open combo meer")
 	await _run_out("run 1")
 	_ok(results.size() == 1 and int(results[0][0]) == pts and bool(results[0][1]), "run 1: finished(%d, record) (%s)" % [pts, results])
 	_ok(_saved() == pts and int(run.best) == pts, "run 1: opgeslagen in trials.cfg (%d)" % _saved())
@@ -170,7 +166,7 @@ func _run() -> void:
 	_ok(_saved() == pts, "run 2: het record van run 1 blijft (%d)" % _saved())
 	await get_tree().process_frame
 	_ok(run.result_status() == &"no_score", "run 2: status geen score")
-	_ok(String(main.trials_hud._end_status.text) == "No score: no combo landed on a target", "run 2: eindscherm zegt waarom (%s)" % main.trials_hud._end_status.text)
+	_ok(String(main.trials_hud._end_best.text) == "No combo landed on a target", "run 2: eindscherm zegt waarom (%s)" % main.trials_hud._end_best.text)
 	await _observe("run 2", 0, pts)
 
 	main._leave_to_menu()

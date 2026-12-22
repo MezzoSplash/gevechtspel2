@@ -209,7 +209,17 @@ func _test_run() -> void:
 	_ok(run.result_status() == &"record", "status: record")
 	var end := main.trials_hud.get_node("EndPanel") as Control
 	_ok(end.visible, "eindscherm in beeld")
-	_ok(String(main.trials_hud._end_status.text) == "New record, saved", "eindscherm: %s" % main.trials_hud._end_status.text)
+	# #596: de score staat er één keer; klok, trucwoord en combo-meter (BAILED) wijken voor de kaart.
+	_ok(not main.trials_hud._end_best.visible, "eindscherm: geen tweede score bij een record (%s)" % main.trials_hud._end_best.text)
+	_ok(not panel.visible, "eindscherm: het paneel met klok en score is weg")
+	await get_tree().process_frame
+	_ok(hud.combo_meter != null and hud.combo_meter.visibility_layer == 0 and hud.trick.visibility_layer == 0, "eindscherm: geen combo-meter of trucwoord eromheen")
+	_ok(String(main.trials_hud._end_hint.text).contains("BACKSPACE"), "eindscherm: de echte toets (%s)" % main.trials_hud._end_hint.text)
+	PadInput.active = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(not String(main.trials_hud._end_hint.text).contains("BACKSPACE"), "... en met een controller die van de controller (%s)" % main.trials_hud._end_hint.text)
+	PadInput.active = false
 	_ok(String(main.trials_hud._end_score.text) == "210 style", "eindscherm: score (%s)" % main.trials_hud._end_score.text)
 
 	# Na het einde: de klok staat stil en losse toetsen (R, Spatie, wegrennen) beginnen niets opnieuw.
@@ -230,7 +240,9 @@ func _test_run() -> void:
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	_ok(after_hold, "style_restart %.1f s vasthouden begint opnieuw" % run.RESTART_HOLD)
-	_ok(not end.visible, "eindscherm weg na herstart")
+	_ok(not end.visible and panel.visible and main.trials_hud._hint.visible, "eindscherm weg na herstart, klok en toetsen terug")
+	await get_tree().process_frame
+	_ok(hud.combo_meter.visibility_layer == 1, "... en de combo-meter mag weer")
 	_ok(not run.finished_run and not run.running and is_equal_approx(float(run.time_left), Trials.STYLE_TIME) and int(run.points) == 0, "herstart zet de run terug")
 	_ok(me.global_position.distance_to(run._start) < 0.5, "herstart zet je op de start")
 	var alive := 0
@@ -252,7 +264,7 @@ func _test_run() -> void:
 	_ok(Trials.style_best(&"quay") == 210, "het record blijft 210")
 	await get_tree().process_frame
 	_ok(run.result_status() == &"no_score", "status: geen score")
-	_ok(String(main.trials_hud._end_status.text) == "No score: no combo landed on a target", "eindscherm zegt het bij 0 (%s)" % main.trials_hud._end_status.text)
+	_ok(String(main.trials_hud._end_best.text) == "No combo landed on a target", "eindscherm zegt het bij 0 (%s)" % main.trials_hud._end_best.text)
 	run.points = 120 # onder het record
 	_ok(run.result_status() == &"below_best", "status: onder het record")
 	run.points = 0
@@ -277,10 +289,35 @@ func _test_run() -> void:
 	var me2: Player = Game.player_for_peer(main.multiplayer.get_unique_id())
 	_ok(main.trials != null and main.trials.get_script() == load("res://scripts/trials_run.gd"), "daarna een gewone Trials-run")
 	_ok(not Game._round_active, "Trials: ronde niet live")
+	await _test_trials_hud(main, hud)
 	if me2 != null:
 		Game.combo_move(me2.peer_id, Combo.WALLRUN)
 		_ok(Game.combo_of(me2.peer_id).is_empty(), "Trials: geen combo")
 	main._leave_to_menu()
 	await get_tree().process_frame
+	main._play_tutorial()
+	for i in 30:
+		await get_tree().physics_frame
+	_ok(main.tutorial_hud != null and not (hud.get_node("StreakSlots") as CanvasItem).visible, "geen killstreak-kolom in de tutorial")
+	main._leave_to_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok((hud.get_node("StreakSlots") as CanvasItem).visible, "... en terug in het menu staat hij weer aan")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## #596: the Trials panel lay on top of the minimap, with a killstreak column nobody can use beside it.
+func _test_trials_hud(main: Node, hud: Node) -> void:
+	var run: Node = main.trials
+	run.best = 41230
+	main.trials_hud._on_finished(40110, true) # the tallest it gets: every line plus the result
+	for i in 3:
+		await get_tree().process_frame
+	var panel := (main.trials_hud.get_node("TrialsPanel") as Control).get_global_rect()
+	var mm := (hud.get_node("Minimap") as Control).get_global_rect()
+	_ok(not panel.intersects(mm), "Trials-paneel %s niet over de minimap %s" % [panel, mm])
+	_ok(panel.end.y < get_viewport().get_visible_rect().size.y * 0.5, "Trials-paneel blijft boven het richtkruis (%s)" % panel)
+	_ok(not (hud.get_node("StreakSlots") as CanvasItem).visible, "geen killstreak-kolom in Trials")
+	_ok(String(main.trials_hud._result.text) == "NEW RECORD", "Trials: de tijd staat er een keer, op de klok (%s)" % main.trials_hud._result.text)
+	main.trials_hud._on_line_switched(0)

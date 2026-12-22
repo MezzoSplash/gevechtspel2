@@ -719,7 +719,7 @@ func _process(delta: float) -> void:
 	_tick_combo_ui(delta)
 	_tick_speed_meter(delta)
 	_tick_defuse(delta)
-	overlay.dead = death_layer.visible
+	overlay.dead = death_layer.visible or quiet.card
 	overlay.tick(delta)
 	vitals.tick(delta)
 	if hp_gem:

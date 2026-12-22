@@ -118,25 +118,21 @@ func _on_submitted(gen: int, reply: Dictionary) -> void:
 		refresh()
 
 
-## De regel(s) voor de HUD. Leeg als online uit staat.
+## De regel(s) voor de HUD. Leeg als online uit staat, en #596: ook zolang er nog geen tijd is om te noemen.
 func summary() -> String:
 	match state:
-		"off":
+		"off", "asking":
 			return ""
-		"asking":
-			return tr("World: asking…")
 		"offline":
 			return tr("Online board unreachable.")
-	var out := _line(line_board, tr("World"))
-	if not day_board.is_empty():
-		out += "\n" + _line(day_board, tr("Today"))
-	return out
+	var lines := [_line(line_board, tr("World")), _line(day_board, tr("Today"))]
+	return "\n".join(lines.filter(func(l: String) -> bool: return l != ""))
 
 
 func _line(b: Dictionary, label: String) -> String:
 	var top: Array = b.get("top", [])
 	if top.is_empty():
-		return tr("%s: no times yet") % label
+		return ""
 	var rec := "%s %s" % [Trials.format_ms(int(top[0].ms)), MasterLink.clean_label(top[0].n, "Player")]
 	var you: Dictionary = b.get("you", {})
 	if you.is_empty():

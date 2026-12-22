@@ -290,7 +290,7 @@ func _test_hint() -> void:
 	var restart := String(Game.binding_text("trials_restart"))
 	var next := String(Game.binding_text("trials_next_line"))
 	_ok(restart != "" and hint.contains(restart), "de hint toont de echte restart-toets (%s)" % restart)
-	_ok(next != "" and hint.contains(next), "de hint toont de echte next-line-toets (%s)" % next)
+	_ok(next != "" and not hint.contains(next + " "), "geen toets voor een volgende lijn: er is er maar een (%s)" % hint)
 	var ev := InputEventKey.new()
 	ev.keycode = KEY_F5
 	Game.rebind("trials_restart", ev)

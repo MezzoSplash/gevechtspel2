@@ -1218,26 +1218,17 @@ msgstr "CLIP BEWAARD"
 msgid "BEST COMBO  ·  %d STYLE"
 msgstr "BESTE COMBO  ·  %d STYLE"
 
-msgid "%s restart  ·  %s next line  ·  Esc menu"
-msgstr "%s opnieuw  ·  %s volgende lijn  ·  Esc menu"
+msgid "%s restart  ·  %s next line  ·  %s menu"
+msgstr "%s opnieuw  ·  %s volgende lijn  ·  %s menu"
 
-msgid "Hold %s to restart"
-msgstr "Houd %s vast: opnieuw"
+msgid "%s restart  ·  %s menu"
+msgstr "%s opnieuw  ·  %s menu"
 
-msgid "Esc menu"
-msgstr "Esc menu"
+msgid "Hold %s to restart  ·  %s menu"
+msgstr "Houd %s vast: opnieuw  ·  %s menu"
 
-msgid "Open combo +%s: counts once it lands on a target"
-msgstr "Open combo +%s: telt pas als hij op een doel landt"
-
-msgid "New record, saved"
-msgstr "Nieuw record, opgeslagen"
-
-msgid "No record: only your best is kept"
-msgstr "Geen record: alleen je beste wordt bewaard"
-
-msgid "No score: no combo landed on a target"
-msgstr "Geen score: geen combo geland op een doel"
+msgid "No combo landed on a target"
+msgstr "Geen combo geland op een doel"
 
 msgid "NEW RECORD  "
 msgstr "NIEUW RECORD  "
@@ -1251,14 +1242,8 @@ msgstr "FINISH  "
 msgid "Best %s"
 msgstr "Beste %s"
 
-msgid "No time yet"
-msgstr "Nog geen tijd"
-
 msgid "Today %s"
 msgstr "Vandaag %s"
-
-msgid "No time today"
-msgstr "Geen tijd vandaag"
 
 msgid "Checkpoint %s%s%s"
 msgstr "Checkpoint %s%s%s"
@@ -1283,9 +1268,6 @@ msgstr "VRIJ RONDLOPEN"
 
 msgid "Try anything  ·  %s back to the lesson"
 msgstr "Probeer alles  ·  %s terug naar de les"
-
-msgid "%s  restart   ·   %s  next line   ·   Esc  menu"
-msgstr "%s  opnieuw   ·   %s  volgende lijn   ·   Esc  menu"
 
 msgid "FINISHED"
 msgstr "FINISH"
@@ -1382,9 +1364,6 @@ msgstr "Online ranglijsten"
 
 msgid "Send your Trials times, ghost and name to the online leaderboards, and race the world record's ghost."
 msgstr "Stuur je Trials-tijden, ghost en naam naar de online ranglijsten en race tegen de ghost van het wereldrecord."
-
-msgid "World: asking…"
-msgstr "Wereld: bezig met vragen…"
 
 msgid "Online board unreachable."
 msgstr "Online ranglijst niet bereikbaar."
