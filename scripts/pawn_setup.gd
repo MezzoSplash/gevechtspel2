@@ -96,6 +96,10 @@ static func init_loadout(p: Player) -> void:
 	p.apply_loadout()
 
 
+## The local pawn places the camera (PawnView, #591) before any other node's _process reads it.
+const VIEW_PRIORITY := -10
+
+
 ## Local: hide body, capture mouse. Remote/bot: show mesh, nametag, world gun.
 static func configure_control(p: Player) -> void:
 	p._apply_team_visual()
@@ -112,6 +116,8 @@ static func configure_control(p: Player) -> void:
 		if Game.player_name != "" and not Game.is_networked():
 			p.set_display_name(Game.player_name)
 		p.make_active_camera()
+		p.process_priority = VIEW_PRIORITY
+		Engine.physics_jitter_fix = 0.0 # #591: the default shifts ticks against the clock, which shows as uneven steps
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		Game.local_player_ready.emit(p)
 		p.health_changed.emit(p.hp, p.MAX_HP)
