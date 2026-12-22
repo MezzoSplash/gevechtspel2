@@ -321,7 +321,7 @@ const RENDERER_NAMES := ["Auto (build default)", "Forward+", "Mobile", "Compatib
 const RENDERER_IDS := ["", "forward_plus", "mobile", "gl_compatibility"]
 const RENDERER_MARKER := "--renderer-set" # travels in the user args of the relaunched process
 var renderer_choice := 0
-var perf_overlay := 3
+var perf_overlay := 0 # off until the player asks for it, also before there is a settings file (#596)
 
 var show_fps: bool:
 	get:
