@@ -50,6 +50,16 @@ func _check_size(sz: Vector2) -> void:
 		var fr := (hud.get_node("Fps") as Control).get_global_rect()
 		_ok(sz.x >= fr.end.x and sz.y >= fr.end.y, "perf overlay mode %d inside the screen (%s)" % [mode, fr])
 		_ok(not fr.intersects((hud.get_node("WeaponCorner/Weapons") as Control).get_global_rect()), "perf overlay mode %d clear of the weapon boxes" % mode)
+		# #596: with real text, the first line is on screen and the kill feed starts under the last.
+		for net: bool in [false, true]:
+			Game.show_net = net
+			hud.fps_label.text = hud._perf_text()
+			PerfOverlay.make_room(hud.fps_label, hud.kill_feed)
+			await get_tree().process_frame
+			fr = hud.fps_label.get_global_rect()
+			_ok(fr.position.y >= 0.0 and fr.position.x >= 0.0, "perf overlay mode %d, net %s: starts on screen (%s)" % [mode, net, fr])
+			_ok(hud.kill_feed.get_global_rect().position.y >= fr.end.y, "perf overlay mode %d, net %s: kill feed under it" % [mode, net])
+		Game.show_net = false
 	Game.perf_overlay = 3
 	hud._apply_hud_settings()
 	await get_tree().process_frame

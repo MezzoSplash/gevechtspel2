@@ -734,7 +734,7 @@ func _process(delta: float) -> void:
 	fps_label.visible = Game.perf_label_visible()
 	if Game.perf_label_visible():
 		fps_label.text = _perf_text()
-	
+	PerfOverlay.make_room(fps_label, kill_feed)
 	var time_left: float = Game.get_round_time_left()
 	var mins: int = int(time_left / 60)
 	var secs: int = int(time_left) % 60

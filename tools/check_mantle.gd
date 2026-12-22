@@ -46,8 +46,9 @@ func _release() -> void:
 		Input.action_release(a)
 
 
-## Stands `back` m before the wall at z = 0 of lane `x`, looking at it (+Z), turned by `turn` degrees.
-func _place(x: float, back: float, speed: float, turn: float = 0.0) -> void:
+## Stands `back` m before the wall at z = 0 of lane `x`, looking at it (+Z), turned by `turn` degrees, on
+## a floor `up` m high.
+func _place(x: float, back: float, speed: float, turn: float = 0.0, up: float = 0.0) -> void:
 	_release()
 	await _ticks(2)
 	me._reset_style_track()
@@ -55,7 +56,7 @@ func _place(x: float, back: float, speed: float, turn: float = 0.0) -> void:
 	me.crouch = 0.0
 	me._yaw = PI + deg_to_rad(turn)
 	me.rotation.y = me._yaw
-	me.global_position = O + Vector3(x, 0.02, -back)
+	me.global_position = O + Vector3(x, up + 0.02, -back)
 	me.velocity = -me.global_transform.basis.z * speed
 	if speed > 8.0:
 		Input.action_press("sprint")
@@ -193,6 +194,47 @@ func _takeover() -> void:
 	_ok(me._mantle.left <= 0.0 and me.velocity.z < -3.0, "a blast throws the pawn off the wall (%.1f m/s)" % me.velocity.z)
 
 
+## A slide off a 1 m floor, over a gap, against a wall whose top is a little higher than that floor.
+func _off_a_slide() -> void:
+	_box(O + Vector3(75, 1.0, -11.2), Vector3(5, 1.0, 20)) # ends 1.2 m before the wall
+	_box(O + Vector3(75, 1.3, 6), Vector3(5, 1.3, 12))
+	await _place(75, 5.0, 0.0, 0.0, 1.0)
+	await _ticks(60) # the blast of the case before is over
+	for late_jump: bool in [false, true]:
+		await _place(75, 5.0, Player.SPRINT_SPEED, 0.0, 1.0)
+		Input.action_press("crouch")
+		await _ticks(2)
+		_ok(me.is_sliding(), "sliding toward the gap")
+		var prev := me.global_position
+		var dived := false
+		var climbed_in_dive := false
+		var fell := 0.0 # m/s down on the first tick off the edge
+		biggest = 0.0
+		for i in 90:
+			await ticked
+			biggest = maxf(biggest, me.global_position.distance_to(prev))
+			prev = me.global_position
+			dived = dived or me.is_diving()
+			climbed_in_dive = climbed_in_dive or (me.is_diving() and me._mantle.left > 0.0)
+			if fell == 0.0 and not me.is_on_floor():
+				fell = -me.velocity.y
+			if late_jump and not me.is_on_floor():
+				Input.action_press("jump")
+			if me.global_position.z > O.z + 1.0 and me.is_on_floor():
+				break
+		var at := me.global_position - O
+		_ok(absf(at.y - 1.3) < 0.1 and at.z > 0.5, "a slide off an edge%s ends on the next one (%.2f)" % [" and a late jump" if late_jump else "", at.y])
+		_ok(biggest < STEP_MAX, "without a snap: at most %.2f m in a tick" % biggest)
+		if late_jump:
+			_ok(dived and me._mantle.count == 0 and not climbed_in_dive, "the late jump is the dive, not a pull-up")
+		else:
+			_ok(fell < 1.0, "leaves the flat edge level, not pushed down (%.1f m/s)" % fell)
+			_ok(not dived and me._mantle.count == 1, "no jump: one pull-up (%d), no dive" % me._mantle.count)
+		_release()
+		await _ticks(30)
+		_ok(me.crouch < 0.1 and not me.is_sliding(), "and stands up again when crouch is let go")
+
+
 func _ready() -> void:
 	process_physics_priority = 1000
 	_box(O, Vector3(300, 1, 60))
@@ -210,5 +252,6 @@ func _ready() -> void:
 	await _wallrun()
 	await _slopes_and_falls()
 	await _takeover()
+	await _off_a_slide()
 	_release()
 	finish()
