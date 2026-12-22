@@ -585,12 +585,12 @@ func _on_class_picked(index: int, queued: bool) -> void:
 	elif hud.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if queued:
-		hud.show_notice("Class changes at next spawn: %s" % Game.loadouts.class_name_at(index), 3.5)
+		hud.show_notice(tr("Class changes at next spawn: %s") % Game.loadouts.class_name_at(index), 3.5)
 
 
 func _on_loadout_applied(loadout: Dictionary, now: bool) -> void:
 	if not now and hud.visible:
-		hud.show_notice("Class: %s" % PlayerClasses.summary(loadout), 2.5)
+		hud.show_notice(tr("Class: %s") % PlayerClasses.summary(loadout), 2.5)
 
 
 func _resume_game() -> void:

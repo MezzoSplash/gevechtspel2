@@ -341,4 +341,4 @@ static func uav_end(g: GameState, id: int, team: int, owner_peer: int, shooter_p
 	uav_down(g, team, owner_peer)
 	var hud := g.get_tree().get_first_node_in_group("hud") as Hud
 	if hud and shooter_peer == g.multiplayer.get_unique_id():
-		hud.show_notice("UAV neergeschoten", 2.5)
+		hud.show_notice(Language.t("UAV shot down"), 2.5)

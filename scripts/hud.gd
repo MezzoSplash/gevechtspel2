@@ -474,7 +474,9 @@ func show_overdrive(seconds: float) -> void:
 
 ## LOS came on. Gold, same family as a friendly radar. The box going gold is the unlock; no voice line.
 func show_los(line: String, team: int) -> void:
-	show_popup(StreakDefs.name_of(&"los").to_upper(), _POPUP_FRIENDLY, line, team)
+	if _notice_layer: # `line` says what happened, it is no name: no "by" in front of it (#576)
+		_notice_layer.show_popup(StreakDefs.name_of(&"los").to_upper(), _POPUP_FRIENDLY,
+			"[center][color=#%s]%s[/color][/center]" % [_name_color(line, team).to_html(false), _bb_escape(line)], _popup_top())
 
 
 func show_popup(title: String, title_col: Color, by_name: String, team: int) -> void:

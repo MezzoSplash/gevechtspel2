@@ -417,6 +417,7 @@ func play_locked() -> bool:
 ## (chat and name changes are relayed to all, streak and team input trigger state). One dictionary,
 ## RpcGuard does the counting.
 var rpc_budget: Dictionary = {} # peer -> { budget name: [tokens, last time] }
+var switch_late: Dictionary = {} # #576: peer -> true while a switch over budget waits to be told (Combat)
 
 
 func rpc_allowed(name: StringName, per_sec: float, burst: float) -> bool:
@@ -1210,7 +1211,7 @@ func request_streak(slot: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func request_streak_choice(ids: Array) -> void:
 	# #457 step 3: a huge list would be walked by StreakDefs.sanitize before it could be refused.
-	if not RpcGuard.sane_list(ids):
+	if not RpcGuard.sane_list(ids) or not rpc_allowed(&"pick", RpcGuard.PICK_PER_SEC, RpcGuard.PICK_BURST):
 		return
 	if multiplayer.is_server():
 		StreakSelect.server_submit(self, Lobby.sender(self), ids)
@@ -1902,6 +1903,8 @@ func request_reload(wire_index: int, reload_time: float) -> void:
 	# outside the armory only needs a fallback, not a walk through the weapon table.
 	if not RpcGuard.finite(reload_time) or wire_index < -1 or wire_index >= Weapon.LOADOUT.size():
 		return
+	if not rpc_allowed(&"reload", RpcGuard.RELOAD_PER_SEC, RpcGuard.RELOAD_BURST):
+		return # everyone gets a sync_reload; losing one is only an animation
 	Combat.request_reload(self, wire_index, reload_time)
 
 

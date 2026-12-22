@@ -119,4 +119,4 @@ func _changed() -> void:
 		challenge_done.emit(c)
 		var hud := get_tree().get_first_node_in_group("hud")
 		if hud and hud.has_method("show_notice"):
-			hud.show_notice("CHALLENGE DONE  ·  %s" % str(c.text), 3.5)
+			hud.show_notice(tr("CHALLENGE DONE  ·  %s") % tr(str(c.text)), 3.5)

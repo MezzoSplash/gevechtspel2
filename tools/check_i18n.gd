@@ -19,8 +19,8 @@ const KEEP := [
 ]
 ## Toetsen en padknoppen: "Ctrl", "Mouse 4", "LS ↑", "D-pad →", "L3", "Kp Enter", "W".
 const KEY_RE := "^(Ctrl|Shift|Alt|Space|Enter|Kp Enter|Tab|Back|Start|Esc|Escape|Backspace|Mouse [A-Za-z0-9 ]+|Wheel \\w+|[LR]S [↑↓←→]|D-pad [↑↓←→]|[LR][123TB]|[A-Z0-9]|F\\d+)$"
-## Geen tekst: adressen, versies, fps, "kan niet joinen …" (die melding is al Nederlands).
-const SKIP_RE := "^(\\d+\\.\\d+\\.\\d+\\.\\d+(:\\d+)?|v?\\d+\\.\\d+\\.\\d+|\\d+(st|nd|rd|th|de)|\\d+ fps|build .*|kan niet joinen.*|.*protocol v.*)$"
+## Geen tekst: adressen, versies, fps.
+const SKIP_RE := "^(\\d+\\.\\d+\\.\\d+\\.\\d+(:\\d+)?|v?\\d+\\.\\d+\\.\\d+|\\d+(st|nd|rd|th|de)|\\d+ fps|build .*)$"
 
 var fail := 0
 var _ids := {} ## msgid → msgstr
@@ -89,6 +89,7 @@ func _ready() -> void:
 	if OS.get_environment("I18N_DUMP") != "":
 		for t in nl:
 			print("NL  ", t.c_escape())
+	_check_code_texts()
 	Game.set_language(0)
 	TranslationServer.set_locale("en")
 	print("I18N CHECK: %s (%d fail, %d msgids, %d en texts, %d nl texts)" % [
@@ -165,6 +166,41 @@ func _check_po() -> void:
 			_ok(_ids.has(str(st.tip)), "tutorial tip not in nl.po: %s" % st.tip)
 		if st is Dictionary and not _ids.has(str(st.get("title", ""))):
 			_keep[str(st.get("title", "")).to_lower()] = true # techniek: blijft Engels
+
+
+## #576: texts that no screen in the walk shows. Each reads differently in the two languages, and the English
+## one holds no Dutch. Plus: a literal handed straight to a HUD message or the status line is a msgid, and one
+## with placeholders goes through tr() first (the label cannot translate it any more after the %).
+func _check_code_texts() -> void:
+	var texts := func() -> Dictionary:
+		var out := {
+			"version dialog": VersionNotice.message("0.5.2", "0.5.3"),
+			"version dialog, old server": VersionNotice.message("0.5.3", "0.5.2"),
+			"version row": VersionNotice.row_text("0.5.2", "0.5.3"),
+		}
+		Game.flags = [Objective.make(Vector3.ZERO), Objective.make(Vector3.ZERO)]
+		out["flag home"] = CTF.status_text(Game, 0)
+		Objective.drop(Game.flags[0], Vector3.ZERO, 5.0)
+		out["flag dropped"] = CTF.status_text(Game, 0)
+		Objective.pick_up(Game.flags[0], 1)
+		out["flag taken"] = CTF.status_text(Game, 0)
+		Game.flags = []
+		return out
+	TranslationServer.set_locale("nl")
+	var nl: Dictionary = texts.call()
+	TranslationServer.set_locale("en")
+	var en: Dictionary = texts.call()
+	var dutch := RegEx.create_from_string("(?i)\\b(de|het|een|niet|je|jij|kan|vraag|elke)\\b")
+	for k in en:
+		_ok(en[k] != nl[k], "%s is the same in en and nl: %s" % [k, str(en[k]).c_escape()])
+		_ok(dutch.search(str(en[k])) == null, "%s has Dutch in the English text: %s" % [k, str(en[k]).c_escape()])
+	for t in Pickups.TYPES:
+		_ok(_ids.has(str(Pickups.TYPES[t].label)), "pickup label not in nl.po: %s" % Pickups.TYPES[t].label)
+	var direct := RegEx.create_from_string("(?:show_notice|show_los|show_toast|_set_status)\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*(%?)")
+	for f in _gd_files("res://scripts") + _gd_files("res://shared"):
+		for m in direct.search_all(FileAccess.get_file_as_string(f)):
+			var lit := m.get_string(1).c_unescape()
+			_ok(_ids.has(lit) and m.get_string(2) == "", "%s shows \"%s\" without tr()" % [f.get_file(), lit.c_escape()])
 
 
 func _gd_files(dir: String) -> Array:

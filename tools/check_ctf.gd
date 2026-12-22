@@ -80,6 +80,19 @@ func _ready() -> void:
 	Game.flags[enemy_t].drop_t = 0.05
 	await _frames(10)
 	_ok(int(Game.flags[enemy_t].state) == Objective.AT_HOME, "a dropped flag goes home on its timer")
+	# #576: a carrier that falls off the map dies just under the map's kill_y; nobody can fetch the flag there.
+	for i in 200:
+		await get_tree().create_timer(0.1).timeout
+		me = Game.player_for_peer(1)
+		if me and not me.is_dead:
+			break
+	me._spawn_protect = 0.0
+	await _put(me, enemy_base)
+	_ok(int(Game.flags[enemy_t].state) == Objective.CARRIED, "the enemy flag is carried again")
+	me.global_position = Vector3(0.0, Game.map_kill_y - 0.2, 200.0)
+	await _frames(3)
+	_ok(me.is_dead and int(Game.flags[enemy_t].state) == Objective.AT_HOME,
+		"fell off the map with the flag: it is home at once (dead %s, state %d)" % [me.is_dead, int(Game.flags[enemy_t].state)])
 	var kinds := events.map(func(e): return e[0])
 	_ok(kinds.has("taken") and kinds.has("captured") and kinds.has("dropped") and kinds.has("returned"), "events: %s" % str(kinds))
 	_ok(CtfStatus.popup_title("captured", enemy_t) == "%s SCORES" % CTF.TEAM_NAMES[my_t], "popup wording")

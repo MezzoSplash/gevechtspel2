@@ -18,9 +18,9 @@ const KNIFE_CAP := 3
 
 ## Colour is never team blue/orange and never cyan/teal (spec).
 const TYPES := {
-	&"knives": {"label": "EXTRA MESSEN", "color": Color(0.72, 0.30, 1.0), "respawn": 20.0, "pitch": 1.15},
-	&"shield": {"label": "SCHILDPLAAT", "color": Color(0.95, 0.94, 0.90), "respawn": 28.0, "pitch": 0.95},
-	&"heal": {"label": "HERSTELKERN", "color": Color(0.66, 0.92, 0.25), "respawn": 22.0, "pitch": 1.35},
+	&"knives": {"label": "EXTRA KNIVES", "color": Color(0.72, 0.30, 1.0), "respawn": 20.0, "pitch": 1.15},
+	&"shield": {"label": "ARMOUR PLATE", "color": Color(0.95, 0.94, 0.90), "respawn": 28.0, "pitch": 0.95},
+	&"heal": {"label": "REPAIR CORE", "color": Color(0.66, 0.92, 0.25), "respawn": 22.0, "pitch": 1.35},
 }
 
 static var state: Array[Dictionary] = []

@@ -239,7 +239,7 @@ static func apply_chain(peer: int, kills_in: int, time_in: float, snap_to: Vecto
 		p.play_los_sfx(0.7)
 		var hud := Game.get_tree().get_first_node_in_group("hud") as Hud
 		if hud and kills_in < MAX_KILLS:
-			hud.show_los("Ketting %d/%d." % [kills_in, MAX_KILLS], p.team_id)
+			hud.show_los(Language.t("Chain %d/%d") % [kills_in, MAX_KILLS], p.team_id)
 
 
 static func apply_pose(peer: int, pos: Vector3, vel: Vector3, yaw: float, pitch: float) -> void:
@@ -514,7 +514,7 @@ func _chain(p: Player) -> void:
 		p.play_los_sfx(0.7)
 		var hud := Game.get_tree().get_first_node_in_group("hud") as Hud
 		if hud and kills < MAX_KILLS:
-			hud.show_los("Ketting %d/%d." % [kills, MAX_KILLS], p.team_id)
+			hud.show_los(Language.t("Chain %d/%d") % [kills, MAX_KILLS], p.team_id)
 	if kills >= MAX_KILLS:
 		_end(true, Vector3.INF)
 
@@ -639,7 +639,7 @@ func _popup(p: Player) -> void:
 	if hud == null or p == null:
 		return
 	if p.is_local():
-		hud.show_los("Handen los.", p.team_id)
+		hud.show_los(Language.t("Hands loose"), p.team_id)
 
 
 ## `snap_to`: a landed bash puts the body there. INF means the streak just ran out or the body died.

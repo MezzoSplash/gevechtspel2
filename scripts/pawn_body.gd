@@ -87,12 +87,12 @@ static func play_pickup_flash(p: Player, t: StringName) -> void:
 	if h == null or not h.has_method("flash_pickup"):
 		return
 	# The popup says what happened, not which type it was (#246 review).
-	var text := String(info["label"])
+	var text := Language.t(String(info["label"]))
 	match t:
 		&"knives":
-			text = "MESSEN +%d" % Pickups.KNIVES
+			text = Language.t("KNIVES +%d") % Pickups.KNIVES
 		&"shield":
-			text = "SCHILD"
+			text = Language.t("ARMOUR")
 		&"heal":
 			text = "+%d HP" % roundi(Pickups.HEAL)
 	h.flash_pickup(text, info["color"])

@@ -576,6 +576,9 @@ static func announce_weapon(game: GameState, p: Player, weapon_id: StringName) -
 		game.request_weapon_switch.rpc_id(1, String(weapon_id))
 
 
+const SWITCH_LATE := 0.25 # s
+
+
 ## Server (request_weapon_switch): a gun outside the sender's class is refused (the server copy keeps
 ## the old one, so its shots fail too).
 static func request_switch(game: GameState, weapon_id: String) -> void:
@@ -590,7 +593,20 @@ static func request_switch(game: GameState, weapon_id: String) -> void:
 		print("SERVER: refused switch to %s from %d (not in loadout)" % [weapon_id, peer])
 		return
 	p.weapon.equip_remote(id)
-	game.sync_weapon.rpc(peer, weapon_id)
+	if game.rpc_allowed(&"switch", RpcGuard.SWITCH_PER_SEC, RpcGuard.SWITCH_BURST):
+		game.sync_weapon.rpc(peer, weapon_id)
+	elif not game.switch_late.has(peer):
+		# #576: over budget. The server keeps following the gun (or the shots would be refused); the others
+		# hear only where the switching ended.
+		game.switch_late[peer] = true
+		game.get_tree().create_timer(SWITCH_LATE).timeout.connect(_tell_late_switch.bind(game, peer))
+
+
+static func _tell_late_switch(game: GameState, peer: int) -> void:
+	game.switch_late.erase(peer)
+	var p := game.player_for_peer(peer)
+	if game.is_networked() and p != null and p.weapon != null and p.weapon.def != null:
+		game.sync_weapon.rpc(peer, String(p.weapon.def.id))
 
 
 ## Client (sync_weapon): another pawn's gun changed.

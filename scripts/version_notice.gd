@@ -1,6 +1,6 @@
 class_name VersionNotice
 extends RefCounted
-## Dutch text and a menu dialog for a join refused in the ENet auth step: the peer's NET_VERSION
+## The text and a menu dialog for a join refused in the ENet auth step: the peer's NET_VERSION
 ## (the protocol) differs from ours, so its RPC ids and payloads do not line up. The build
 ## (`Game.build_version()`) is shown next to it so a player can see which download they need, but
 ## only the protocol decides whether a join is allowed (#356).
@@ -41,15 +41,15 @@ static func side(protocol: String, build: String) -> String:
 
 ## The dialog text: what differs, whose side is older, what to do about it, and why it blocks a join.
 static func message(mine: String, server: String, mine_build := "", server_build := "") -> String:
-	var t := "De protocolversie verschilt, dus je kunt niet meespelen.\n"
-	t += "Jij: %s\n" % side(mine, mine_build)
-	t += "Server: %s\n" % side(server, server_build)
-	t += "Elke protocolversie spreekt zijn eigen netwerkberichten; een andere versie kan niet meespelen."
+	var t := Language.t("The protocol version differs, so you cannot join.") + "\n"
+	t += Language.t("You: %s") % side(mine, mine_build) + "\n"
+	t += Language.t("Server: %s") % side(server, server_build) + "\n"
+	t += Language.t("Each protocol version speaks its own network messages; another version cannot join in.")
 	match compare(mine, server):
 		-1:
-			t += "\nDownload de nieuwste versie."
+			t += "\n" + Language.t("Download the latest version.")
 		1:
-			t += "\nDe server draait een oudere versie; vraag de host om te updaten."
+			t += "\n" + Language.t("The server runs an older version; ask the host to update.")
 	return t
 
 
@@ -57,7 +57,7 @@ static func message(mine: String, server: String, mine_build := "", server_build
 static func row_text(mine: String, server: String, build := "") -> String:
 	var b := build.strip_edges().trim_prefix("v")
 	var tail := "" if b.is_empty() else " (build %s)" % b
-	return "kan niet joinen: protocol v%s, jij v%s%s" % [server, mine, tail]
+	return Language.t("cannot join: protocol v%s, you v%s%s") % [server, mine, tail]
 
 
 ## Shows the dialog under `parent` (the menu). Returns it (checks read the text).
@@ -67,7 +67,7 @@ static func show(parent: Node, mine: String, server: String, mine_build := "", s
 		old.queue_free()
 	var d := AcceptDialog.new()
 	d.name = "VersionDialog"
-	d.title = "Kan niet joinen: protocolversie"
+	d.title = Language.t("Cannot join: protocol version")
 	d.dialog_text = message(mine, server, mine_build, server_build)
 	d.ok_button_text = "OK"
 	d.add_button("Download", true, "download")
