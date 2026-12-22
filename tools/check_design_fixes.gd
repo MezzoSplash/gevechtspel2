@@ -38,6 +38,13 @@ func _perf_default() -> void:
 	var g := GameState.new()
 	GameSettings.load_settings(g, cfg)
 	_ok(g.perf_overlay == 0, "no setting at all: overlay Off (%d)" % g.perf_overlay)
+	# #596: a first start has no file, so load_settings reads nothing and the variable itself is the default.
+	_ok(GameState.new().perf_overlay == 0, "no settings file: overlay Off")
+	var chosen := ConfigFile.new()
+	chosen.set_value("hud", "perf_overlay", 3)
+	var g3 := GameState.new()
+	GameSettings.load_settings(g3, chosen)
+	_ok(g3.perf_overlay == 3, "a saved choice is kept (%d)" % g3.perf_overlay)
 	cfg.set_value("hud", "show_fps", true)
 	var g2 := GameState.new()
 	GameSettings.load_settings(g2, cfg)
