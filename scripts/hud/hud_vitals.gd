@@ -82,7 +82,7 @@ func set_armour(a: float) -> void:
 		armour_fill.visible = on
 		armour_fill.anchor_right = clampf(a / maxf(Pickups.ARMOUR, 1.0), 0.0, 1.0)
 	if on:
-		show_toast("+%d ARMOUR" % roundi(a), Pickups.type_info(&"shield")["color"])
+		show_toast(Language.t("+%d ARMOUR") % roundi(a), Pickups.type_info(&"shield")["color"])
 
 
 ## A short label in the pickup's colour above the HP bar (#144), made on the first pickup.

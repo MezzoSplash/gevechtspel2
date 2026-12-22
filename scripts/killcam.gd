@@ -665,7 +665,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			var hud := get_tree().get_first_node_in_group("hud")
 			if hud and hud.has_method("show_notice"):
-				hud.show_notice("Clip saved · Menu → Career → Clips" if path != "" else "Could not save the clip", 2.5)
+				hud.show_notice(tr("Clip saved · Menu → Career → Clips") if path != "" else tr("Could not save the clip"), 2.5)
 
 
 # --- Scene for the replay: ghosts, grenades, overlay ---

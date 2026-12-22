@@ -1,5 +1,5 @@
 extends "res://tools/_check_base.gd"
-## NET_VERSION mismatch notice: version compare, the Dutch text (both versions, update hint only for
+## NET_VERSION mismatch notice: version compare, the text (both versions, update hint only for
 ## the older side), the server-list row, and the menu dialog the refused join opens.
 ## Optional: -- shot=/path.png (needs a display).
 ##   godot --headless --path . res://tools/check_version_notice.tscn   → "VERSION NOTICE CHECK OK"
@@ -11,8 +11,8 @@ func _ready() -> void:
 	_ok(VersionNotice.compare("0.10.0", "0.9.9") == 1, "numeric, not text")
 	_ok(VersionNotice.compare("0.5.2", "0.5.2") == 0, "equal")
 	var old := VersionNotice.message("0.5.2", "0.5.3-dev")
-	_ok(old.contains("protocol 0.5.2") and old.contains("protocol 0.5.3-dev") and old.contains("Download de nieuwste versie"), "older client: both versions + update hint")
-	_ok(old.contains("niet meespelen"), "the text says the join is refused")
+	_ok(old.contains("protocol 0.5.2") and old.contains("protocol 0.5.3-dev") and old.contains("Download the latest version"), "older client: both versions + update hint")
+	_ok(old.contains("cannot join"), "the text says the join is refused")
 	_ok(not VersionNotice.message("0.5.3", "0.5.2").contains("Download"), "newer client: no update hint")
 	_ok(VersionNotice.message("0.5.3", "0.5.2", "0.6.1", "0.6.0").contains("build 0.6.0"), "builds are named when known")
 	_ok(VersionNotice.row_text("0.5.3", "0.5.2").contains("v0.5.2"), "server list row shows the server version")

@@ -45,6 +45,13 @@ const OWNER_CHECKED := {
 	&"los_recall": [LOS_SRC, "server_recall", "for_owner(peer)"],
 }
 
+## #576: a budget on top of the guard in WIRED: RPC → where the call is.
+const BUDGETED := {
+	&"request_weapon_switch": ["res://shared/combat.gd", "request_switch", "rpc_allowed(&\"switch\""],
+	&"request_reload": ["res://shared/game.gd", "request_reload", "rpc_allowed(&\"reload\""],
+	&"request_streak_choice": ["res://shared/game.gd", "request_streak_choice", "rpc_allowed(&\"pick\""],
+}
+
 ## #431: any_peer RPCs outside game.gd, per file: RPC → the markers its body must contain (the budget
 ## and the check that the sender is who may call it). A new any_peer RPC in such a file fails too.
 const ELSEWHERE := {
@@ -207,6 +214,10 @@ func _wiring() -> void:
 		var where: Array = OWNER_CHECKED[rpc]
 		var body := _func_body(FileAccess.get_file_as_string(str(where[0])), str(where[1]))
 		_ok(body.contains(str(where[2])), "%s is owner-checked in %s (%s)" % [rpc, where[1], where[2]])
+	for rpc in BUDGETED:
+		var at: Array = BUDGETED[rpc]
+		_ok(_func_body(FileAccess.get_file_as_string(str(at[0])), str(at[1])).contains(str(at[2])),
+			"%s has a budget in %s" % [rpc, at[1]])
 	for rpc in bodies:
 		if not WIRED.has(rpc) and not OWNER_CHECKED.has(rpc):
 			_ok(false, "%s is any_peer without a guard or an entry in this table" % rpc)

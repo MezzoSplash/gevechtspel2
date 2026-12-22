@@ -8,7 +8,6 @@ extends RefCounted
 
 const CAPTURES_TO_WIN := 3
 const RETURN_TIME := 20.0 # s a dropped flag lies before it goes home by itself
-const KILL_Y := -15.0 # a flag dropped below this (fell off the map) goes home at once
 const TEAM_NAMES := ["BLUE", "ORANGE"]
 
 
@@ -47,7 +46,7 @@ static func tick(g: Node, delta: float) -> void:
 				var at: Vector3 = f.pos if c == null else c.global_position
 				var by := int(f.carrier)
 				Objective.drop(f, at, RETURN_TIME)
-				if at.y < KILL_Y:
+				if at.y < g.map_kill_y + 1.0: # fell off the map: nobody can get there, so it goes home at once (#576)
 					Objective.send_home(f)
 					_event(g, "returned", t, 0)
 				else:
@@ -146,12 +145,13 @@ static func status_text(g: Node, team: int) -> String:
 	if g.flags.size() != 2:
 		return ""
 	var f: Dictionary = g.flags[team]
+	var name := Language.t(TEAM_NAMES[team])
 	match int(f.state):
 		Objective.CARRIED:
-			return "%s FLAG: TAKEN BY %s" % [TEAM_NAMES[team], g._display_name_for(int(f.carrier))]
+			return Language.t("%s FLAG: TAKEN BY %s") % [name, g._display_name_for(int(f.carrier))]
 		Objective.DROPPED:
-			return "%s FLAG: DROPPED %ds" % [TEAM_NAMES[team], ceili(float(f.drop_t))]
-	return "%s FLAG: HOME" % TEAM_NAMES[team]
+			return Language.t("%s FLAG: DROPPED %ds") % [name, ceili(float(f.drop_t))]
+	return Language.t("%s FLAG: HOME") % name
 
 
 ## Every machine, every physics tick in CTF: the authority runs the flags; clients only count the

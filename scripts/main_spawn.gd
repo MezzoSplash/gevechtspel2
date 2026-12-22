@@ -204,7 +204,7 @@ static func ffa_spawn(m: Node, for_pawn: Player) -> Vector3:
 		var nearest := 1000.0
 		for o in others:
 			nearest = minf(nearest, cv.distance_to(o))
-		var score := nearest + randf() * 1.5
+		var score := nearest + Game.rng().randf() * 1.5 # the match RNG, so a seeded replay spawns the same (#576)
 		if score > best_score:
 			best_score = score
 			best = c

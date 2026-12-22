@@ -38,8 +38,8 @@ func _ready() -> void:
 	var older := VersionNotice.message("0.5.20", "0.5.21", "0.6.0", "0.6.1")
 	_ok(older.contains("protocol 0.5.20") and older.contains("protocol 0.5.21"), "text names both protocols")
 	_ok(older.contains("build 0.6.0") and older.contains("build 0.6.1"), "text names both builds")
-	_ok(older.contains("niet meespelen") and older.contains("netwerkberichten"), "text says why the join is refused")
-	_ok(older.contains("Download de nieuwste versie"), "older client gets the download hint")
+	_ok(older.contains("cannot join") and older.contains("network messages"), "text says why the join is refused")
+	_ok(older.contains("Download the latest version"), "older client gets the download hint")
 	_ok(not VersionNotice.message("0.5.21", "0.5.20", "0.6.1", "0.6.0").contains("Download"),
 		"newer client gets the host hint instead")
 	var bare := VersionNotice.message("0.5.20", "0.5.21")

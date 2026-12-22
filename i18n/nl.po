@@ -1436,3 +1436,84 @@ msgstr "%s record %s"
 
 msgid "%s #%d of %d  ·  record %s"
 msgstr "%s #%d van %d  ·  record %s"
+
+msgid "Chain %d/%d"
+msgstr "Ketting %d/%d"
+
+msgid "Hands loose"
+msgstr "Handen los"
+
+msgid "UAV shot down"
+msgstr "UAV neergeschoten"
+
+msgid "EXTRA KNIVES"
+msgstr "EXTRA MESSEN"
+
+msgid "ARMOUR PLATE"
+msgstr "SCHILDPLAAT"
+
+msgid "REPAIR CORE"
+msgstr "HERSTELKERN"
+
+msgid "KNIVES +%d"
+msgstr "MESSEN +%d"
+
+msgid "ARMOUR"
+msgstr "SCHILD"
+
+msgid "+%d ARMOUR"
+msgstr "+%d SCHILD"
+
+msgid "%s FLAG: TAKEN BY %s"
+msgstr "VLAG VAN %s: GEPAKT DOOR %s"
+
+msgid "%s FLAG: DROPPED %ds"
+msgstr "VLAG VAN %s: GEVALLEN %ds"
+
+msgid "%s FLAG: HOME"
+msgstr "VLAG VAN %s: THUIS"
+
+msgid "Could not join: the server sent no protocol version (perhaps a much older build)."
+msgstr "Kon niet joinen: de server gaf geen protocolversie terug (mogelijk een veel oudere build)."
+
+msgid "Cannot join: protocol version %s against %s, see the window."
+msgstr "Kan niet joinen: protocolversie %s tegen %s, zie het venster."
+
+msgid "The protocol version differs, so you cannot join."
+msgstr "De protocolversie verschilt, dus je kunt niet meespelen."
+
+msgid "You: %s"
+msgstr "Jij: %s"
+
+msgid "Server: %s"
+msgstr "Server: %s"
+
+msgid "Each protocol version speaks its own network messages; another version cannot join in."
+msgstr "Elke protocolversie spreekt zijn eigen netwerkberichten; een andere versie kan niet meespelen."
+
+msgid "Download the latest version."
+msgstr "Download de nieuwste versie."
+
+msgid "The server runs an older version; ask the host to update."
+msgstr "De server draait een oudere versie; vraag de host om te updaten."
+
+msgid "cannot join: protocol v%s, you v%s%s"
+msgstr "kan niet joinen: protocol v%s, jij v%s%s"
+
+msgid "Cannot join: protocol version"
+msgstr "Kan niet joinen: protocolversie"
+
+msgid "Class changes at next spawn: %s"
+msgstr "Klasse wisselt bij de volgende spawn: %s"
+
+msgid "Class: %s"
+msgstr "Klasse: %s"
+
+msgid "Clip saved · Menu → Career → Clips"
+msgstr "Clip bewaard · Menu → Carrière → Clips"
+
+msgid "Could not save the clip"
+msgstr "De clip is niet bewaard"
+
+msgid "CHALLENGE DONE  ·  %s"
+msgstr "UITDAGING GEHAALD  ·  %s"

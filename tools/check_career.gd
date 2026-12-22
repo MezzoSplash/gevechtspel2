@@ -22,14 +22,20 @@ func _ok(c: bool, msg: String) -> void:
 		fails += 1
 
 
+func _clean() -> void:
+	for tail: String in ["", ".tmp", ".bak", ".bak2", ".bak3"]:
+		if FileAccess.file_exists(SCRATCH + tail):
+			DirAccess.remove_absolute(SCRATCH + tail)
+
+
 func _ready() -> void:
-	DirAccess.remove_absolute(SCRATCH)
+	_clean()
 	CareerStats.path = SCRATCH
 	CareerTracker.record_headless = true
 	_pure()
 	await _match()
 	CareerTracker.record_headless = false
-	DirAccess.remove_absolute(SCRATCH)
+	_clean()
 	CareerStats.path = CareerStats.PATH
 	print("CAREER CHECK: %s (%d checks, %d failures)" % ["OK" if fails == 0 else "FAIL", checks, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -83,10 +89,19 @@ func _pure() -> void:
 	f.store_string(JSON.stringify({"version": CareerStats.VERSION + 1, "kills": {"p": 99, "b": 0}}))
 	f.close()
 	_ok(CareerStats.total_kills(CareerStats.load_stats()) == 0, "een andere versie begint opnieuw")
+	# #576: opslaan gaat via een tijdelijk bestand, en wat we niet kunnen lezen blijft bewaard.
+	_ok(CareerStats.save_stats(CareerStats.fresh()), "opslaan na een andere versie lukt")
+	_ok(FileAccess.get_file_as_string(SCRATCH + ".bak").contains("99"), "de andere versie staat nog in .bak")
+	_ok(not FileAccess.file_exists(SCRATCH + ".tmp"), "er blijft geen tijdelijk bestand achter")
+	var src := FileAccess.get_file_as_string("res://shared/career_stats.gd")
+	_ok(src.contains("rename_absolute(tmp, path)"), "opslaan schrijft eerst een tijdelijk bestand en hernoemt dan")
 	f = FileAccess.open(SCRATCH, FileAccess.WRITE)
 	f.store_string("{kapot")
 	f.close()
 	_ok(CareerStats.total_kills(CareerStats.load_stats()) == 0, "een kapot bestand begint opnieuw")
+	CareerStats.load_stats()
+	_ok(FileAccess.get_file_as_string(SCRATCH + ".bak2") == "{kapot", "het kapotte bestand staat in .bak2")
+	_ok(FileAccess.get_file_as_string(SCRATCH + ".bak").contains("99"), "en heeft .bak niet overschreven")
 	DirAccess.remove_absolute(SCRATCH)
 	_ok(CareerStats.total_kills(CareerStats.load_stats()) == 0, "zonder bestand: lege stand")
 

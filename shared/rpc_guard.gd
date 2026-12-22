@@ -74,6 +74,13 @@ const TEAM_PER_SEC := 2.0
 const TEAM_BURST := 6.0
 const STREAK_PER_SEC := 4.0
 const STREAK_BURST := 8.0
+## #576. Far above what hands can do: a mouse wheel spun hard gives a few dozen switches in a second.
+const SWITCH_PER_SEC := 12.0
+const SWITCH_BURST := 24.0
+const RELOAD_PER_SEC := 8.0
+const RELOAD_BURST := 16.0
+const PICK_PER_SEC := 5.0 # the killstreak pick in the menu; the player must get an answer to the last one
+const PICK_BURST := 20.0
 const FOLLOW_PER_SEC := 6.0 # #431: een kijker kiest wie hij volgt (Spectator.request_follow)
 const FOLLOW_BURST := 12.0
 

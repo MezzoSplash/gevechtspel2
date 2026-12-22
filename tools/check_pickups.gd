@@ -114,10 +114,10 @@ func _ready() -> void:
 	# 7) Review #246: the popup says what happened, not the type name.
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
 	me.play_pickup_flash(&"knives")
-	_ok(hud.pickup_toast != null and hud.pickup_toast.text == "MESSEN +%d" % Pickups.KNIVES,
+	_ok(hud.pickup_toast != null and hud.pickup_toast.text == "KNIVES +%d" % Pickups.KNIVES,
 		"the knife popup reads '%s'" % (hud.pickup_toast.text if hud.pickup_toast else "none"))
 	me.play_pickup_flash(&"shield")
-	_ok(hud.pickup_toast.text == "SCHILD", "the armour popup reads 'SCHILD'")
+	_ok(hud.pickup_toast.text == "ARMOUR", "the armour popup reads 'ARMOUR'")
 	me.play_pickup_flash(&"heal")
 	_ok(hud.pickup_toast.text == "+%d HP" % roundi(Pickups.HEAL), "the heal popup reads '%s'" % hud.pickup_toast.text)
 

@@ -49,16 +49,19 @@ static func fresh() -> Dictionary:
 
 
 ## Het bestand, of een lege stand: ontbreekt het, is het kapot of van een andere versie, dan begint de
-## telling opnieuw (een oude versie wordt niet half gelezen).
+## telling opnieuw (een oude versie wordt niet half gelezen). Een bestand dat we niet kunnen lezen gaat eerst
+## opzij als .bak (#576): de volgende keer opslaan zou de carrière anders voorgoed overschrijven.
 static func load_stats() -> Dictionary:
 	var d := fresh()
 	if not FileAccess.file_exists(path):
 		return d
 	var json := JSON.new() # de instantie meldt een parse-fout niet als engine-ERROR
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		_set_aside()
 		return d
 	var parsed: Dictionary = json.data
 	if int(parsed.get("version", -1)) != VERSION:
+		_set_aside()
 		return d
 	for k in d.keys():
 		var v: Variant = parsed.get(k)
@@ -71,13 +74,31 @@ static func load_stats() -> Dictionary:
 	return d
 
 
+## De naam waaronder een onleesbaar bestand bewaard blijft: .bak, of .bak2, .bak3 … als die er al is, zodat
+## een tweede keer de eerste niet wist.
+static func _set_aside() -> void:
+	var to := path + ".bak"
+	var n := 2
+	while FileAccess.file_exists(to):
+		to = "%s.bak%d" % [path, n]
+		n += 1
+	if DirAccess.rename_absolute(path, to) == OK:
+		print("CAREER: could not read %s, kept it as %s" % [path, to])
+
+
+## Eerst een tijdelijk bestand, dan hernoemen (#576): valt het spel halverwege uit, dan staat de vorige stand
+## er nog.
 static func save_stats(d: Dictionary) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(d, "\t"))
-	return true
+	var written := f.store_string(JSON.stringify(d, "\t"))
+	f.close()
+	if not written:
+		return false
+	return DirAccess.rename_absolute(tmp, path) == OK
 
 
 static func _bump(bucket: Dictionary, key: String, vs_bot: bool) -> void:

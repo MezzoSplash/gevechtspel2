@@ -52,10 +52,10 @@ static func on_peer_authentication_failed(m: Node, id: int) -> void:
 	print("NET: authentication failed for peer %d" % id)
 	if m.multiplayer.is_server():
 		return
-	var why := "Kon niet joinen: de server gaf geen protocolversie terug (mogelijk een veel oudere build)."
+	var why := Language.t("Could not join: the server sent no protocol version (perhaps a much older build).")
 	var server_v: String = m._version_mismatch
 	if server_v != "":
-		why = "Kan niet joinen: protocolversie %s tegen %s — zie het venster." % [Game.NET_VERSION, server_v]
+		why = Language.t("Cannot join: protocol version %s against %s, see the window.") % [Game.NET_VERSION, server_v]
 	m._version_mismatch = ""
 	# Deferred: swapping multiplayer_peer inside a SceneMultiplayer signal crashes the engine.
 	m.call_deferred("_drop_to_menu", why)
