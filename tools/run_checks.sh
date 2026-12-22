@@ -38,10 +38,11 @@ in_list() { local x="$1"; shift; for y in "$@"; do [[ "$x" == "$y" ]] && return 
 LOG_DIR="$(mktemp -d)"
 # The checks get their own user:// (settings.cfg, classes.cfg, ...). The menu saves every match choice
 # the moment it changes, so a local run used to overwrite the player's own menu settings, and a check
-# could pass or fail on what was saved there. Fresh per run, like CI. CHECK_KEEP_USER_DATA=1 skips it.
+# could pass or fail on what was saved there. Fresh per check: a check that plays without bots left
+# "0 bots" behind for the next one. CHECK_KEEP_USER_DATA=1 skips it.
 if [[ -z "${CHECK_KEEP_USER_DATA:-}" ]]; then
-	export XDG_DATA_HOME="$(mktemp -d)"
-	trap 'rm -rf "$XDG_DATA_HOME"' EXIT
+	USER_ROOT="$(mktemp -d)"
+	trap 'rm -rf "$USER_ROOT"' EXIT
 fi
 declare -a RES
 fail=0
@@ -54,6 +55,7 @@ _run_once() {
 	local name="$1"; shift
 	local log="$LOG_DIR/$name.log" t0=$SECONDS code
 	local to="$TIMEOUT"; [[ -n "${SLOW[$name]:-}" ]] && to="${SLOW[$name]}"
+	[[ -n "${USER_ROOT:-}" ]] && export XDG_DATA_HOME="$(mktemp -d "$USER_ROOT/XXXXXX")"
 	timeout -k 10 "$to" "$GODOT" --headless --path . "$@" >"$log" 2>&1; code=$?
 	local why=""
 	if (( code == 124 )); then why="timeout ${to}s"

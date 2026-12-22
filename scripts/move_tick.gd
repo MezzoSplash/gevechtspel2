@@ -17,7 +17,7 @@ static func run(p: Player, delta: float) -> void:
 	var input_vec := Vector2.ZERO
 	if not p.is_dead and not input_locked:
 		input_vec = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var w := wish(p, input_vec, on_floor, input_locked)
+	var w := wish(p, input_vec, on_floor, input_locked, delta)
 	var lunging := p._lunge_left > 0.0
 	var horiz := horizontal(p, w[0], w[1], jumped, on_floor, delta)
 	if p._wallrunning and not lunging:
@@ -25,6 +25,7 @@ static func run(p: Player, delta: float) -> void:
 	p.velocity.x = horiz.x
 	p.velocity.z = horiz.z
 	vertical(p, on_floor, delta)
+	Movement.slide_hug(p)
 	var pre_move := p.velocity
 	p.move_and_slide()
 	after_move(p, pre_move, jumped, on_floor, input_vec, input_locked, delta)
@@ -116,7 +117,7 @@ static func ground_jump(p: Player) -> bool:
 
 ## [wish direction, wish speed] from the stick, the stance, the slide, sprint and the gun; sets
 ## is_sprinting. LOS coasts on the speed the body already has.
-static func wish(p: Player, input_vec: Vector2, on_floor: bool, locked: bool) -> Array:
+static func wish(p: Player, input_vec: Vector2, on_floor: bool, locked: bool, delta: float) -> Array:
 	var w := p.transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)
 	w.y = 0.0
 	if w.length_squared() > 1.0:
@@ -126,6 +127,7 @@ static func wish(p: Player, input_vec: Vector2, on_floor: bool, locked: bool) ->
 	var wish_speed := Player.WALK_SPEED
 	p.is_sprinting = false
 	if p._sliding:
+		p._slide_dir = Movement.slide_steer(p, w, delta)
 		w = p._slide_dir
 		wish_speed = Player.SPRINT_SPEED
 		p.is_sprinting = false
@@ -177,7 +179,7 @@ static func horizontal(p: Player, w: Vector3, wish_speed: float, jumped: bool, o
 			horiz = Movement.carry_steer(horiz, w, Player.ROLL_TURN_RATE, delta) # #251: steered, but slower
 		return horiz
 	if p._sliding:
-		return p._friction_amount(horiz, delta, Player.SLIDE_FRICTION)
+		return p._slide_dir * Movement.slide_speed(p, horiz.length(), delta)
 	horiz = p._friction(horiz, delta)
 	return p._accelerate(horiz, w, wish_speed, Player.GROUND_ACCEL, delta)
 
@@ -198,7 +200,9 @@ static func carry(p: Player, horiz: Vector3, w: Vector3, wish_speed: float, delt
 		steered = true
 		horiz = Movement.carry_steer(horiz, w, Player.CARRY_TURN_RATE, delta)
 	var fade := clampf(1.0 - p._carry_t / Player.CARRY_FADE, 0.0, 1.0)
-	horiz = p._friction_amount(horiz, delta, lerpf(carry_friction, Player.GROUND_FRICTION, fade))
+	# #592: a carry you slide out of fades into the slide, not into ground friction 10.
+	var end_friction := Player.SLIDE_FRICTION if p._sliding else Player.GROUND_FRICTION
+	horiz = p._friction_amount(horiz, delta, lerpf(carry_friction, end_friction, fade))
 	if steered and not p._sliding:
 		horiz = p._accelerate(horiz, w, wish_speed, Player.GROUND_ACCEL, delta)
 	return horiz
