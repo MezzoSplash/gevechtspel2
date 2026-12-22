@@ -42,11 +42,11 @@ func refresh(local_peer_id: int) -> void:
 	if at == 0:
 		text = "FREE FOR ALL"
 		return
-	var lead := tr("  ·  leader %d") % best if at > 1 else (tr("  ·  leading") if mine > 0 else "")
+	var lead := tr("  ·  leader %d") % best if at > 1 else (tr("  ·  leading") if mine > Game.score_start() else "")
 	text = "%s  ·  %d / %d %s%s" % [ordinal(at), mine, Game.score_limit(), tr(Game.score_word()), lead]
 	if Game.is_gun_game():
 		text += "  ·  " + GunGame.hud_line(GunGame.level_of(Game, local_peer_id)) # #148
-	add_theme_color_override("font_color", Player.SELF_COLOR if at == 1 and mine > 0 else Color(0.92, 0.93, 0.95))
+	add_theme_color_override("font_color", Player.SELF_COLOR if at == 1 and mine > Game.score_start() else Color(0.92, 0.93, 0.95))
 
 
 ## FFA: one line right under the clock. CTF: three lines with a clear gap below the clock; the

@@ -183,6 +183,13 @@ static func on_peer_connected(m: Node, id: int) -> void:
 
 
 static func on_peer_disconnected(m: Node, id: int) -> void:
+	# #575: de boekhouding per adres eerst, in elke toestand. Hij stond onder de lobby-return, dus wie vier
+	# keer uit de lobby wegging hield alle plekken van zijn adres bezet tot de host opnieuw startte.
+	NetGuard.note_leave(id, m._live_per_ip, m._ip_of_peer)
+	var joined_at := float(m._join_at.get(id, 0.0))
+	var join_addr := str(m._addr_of_peer.get(id, ""))
+	m._join_at.erase(id)
+	m._addr_of_peer.erase(id)
 	if m._leaving:
 		return
 	Game.rpc_forget(id)
@@ -196,19 +203,10 @@ static func on_peer_disconnected(m: Node, id: int) -> void:
 	# Clients only mirror: the spawner despawns the pawn and the server syncs the score removal.
 	if not m.multiplayer.is_server():
 		return
-	var secs := 0.0
-	if m._join_at.has(id):
-		secs = NetLog.duration_s(float(m._join_at[id]))
-		m._join_at.erase(id)
+	var secs := NetLog.duration_s(joined_at) if joined_at > 0.0 else 0.0
 	# Het adres van de join, niet opnieuw opzoeken: na een disconnect is de peer meestal al weg en gaf
 	# dat "unknown", waardoor de teller nooit zakte en een adres na 4 joins voorgoed vol zat.
-	var leave_addr := "unknown"
-	if m._addr_of_peer.has(id):
-		leave_addr = str(m._addr_of_peer[id])
-		m._addr_of_peer.erase(id)
-	else:
-		leave_addr = peer_addr(m, id)
-	NetGuard.note_leave(id, m._live_per_ip, m._ip_of_peer)
+	var leave_addr := join_addr if join_addr != "" else peer_addr(m, id)
 	var meter := ClaimMeter.take(id)
 	if not meter.is_empty():
 		var wms := maxi(int(meter["t1"]) - int(meter["t0"]), 1)
@@ -217,17 +215,12 @@ static func on_peer_disconnected(m: Node, id: int) -> void:
 	print(NetLog.leave_line(id, leave_addr, secs, Game._display_name_for(id)))
 	if watcher:
 		return # #431: een kijker had geen pawn, geen rij en geen aankondiging
-	var team := 0
-	var leave_name := Game._display_name_for(id)
-	var node: Node = m.players_root.get_node_or_null(str(id))
-	if node is Player:
-		team = (node as Player).team_id
-		leave_name = (node as Player).display_name
-		node.queue_free()
-	elif Game.scores.has(id):
-		leave_name = str(Game.scores[id].name)
-		team = int(Game.scores[id].get("team", 0))
-	Game.announce_presence(leave_name, false, team)
+	# #575: alleen wie een pawn had is door iemand gezien. Een geweigerde verbinding, of een speler die al
+	# weg was voordat hij spawnde, gaf anders "Player left" zonder dat er iemand was binnengekomen.
+	var pawn := m.players_root.get_node_or_null(str(id)) as Player
+	if pawn:
+		pawn.queue_free()
+		Game.announce_presence(pawn.display_name, false, pawn.team_id)
 	Game.clear_peer_hp(id)
 	# Bots are not in the spawner's replication (Sync visibility off): send the new roster.
 	m.broadcast_pawns.call_deferred()

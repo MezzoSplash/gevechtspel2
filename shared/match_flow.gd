@@ -103,6 +103,8 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 static func send_vitals(game: GameState, peer_id: int) -> void:
 	if not game.is_networked() or not game.multiplayer.is_server():
 		return
+	if not game.multiplayer.get_peers().has(peer_id):
+		return # #575: the second send comes 1.1 s after the join, and the joiner may have left
 	for p in game.players():
 		game.sync_vitals.rpc_id(peer_id, p.peer_id, game.hp_of(p), p.armour)
 
@@ -177,7 +179,7 @@ static func get_leader(game: GameState) -> int:
 ## FFA leader: most kills; a tie goes to the name that sorts first (same order as the board).
 static func top_player(game: GameState) -> int:
 	var board := get_scores(game)
-	if board.is_empty() or int(board[0].get(game.score_word(), 0)) <= 0:
+	if board.is_empty() or int(board[0].get(game.score_word(), 0)) <= game.score_start():
 		return 0
 	return int(board[0].peer_id)
 
@@ -366,6 +368,7 @@ static func apply_all_scores(g: GameState, scores_data: Array) -> void:
 		g._apply_score(pid, int(entry.kills), str(entry.name), int(entry.get("team", 0)))
 		g.scores[pid].style = maxi(int(entry.get("style", 0)), 0)
 		g.scores[pid].deaths = maxi(int(entry.get("deaths", 0)), 0)
+		g.scores[pid]["captures"] = maxi(int(entry.get("captures", 0)), 0) # #574
 
 
 ## Every machine: the round freeze went on or off. On clears the radar and plays the sting and the

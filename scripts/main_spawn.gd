@@ -37,6 +37,8 @@ static func finish_peer_join(m: Node, id: int) -> void:
 	# Wait a beat so submit_display_name (name + team) can land first.
 	var join_id := id
 	m.get_tree().create_timer(0.2).timeout.connect(func() -> void:
+		if not m.multiplayer.get_peers().has(join_id):
+			return # #575: gone again within that beat; a pawn now would stay behind without a player
 		m._spawn_player(join_id)
 		m._trim_bots()
 		m._after_join_spawn(join_id)

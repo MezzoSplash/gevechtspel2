@@ -196,7 +196,7 @@ func _apply(p: Player, l: Dictionary, now: bool) -> void:
 	elif Game.is_networked():
 		sync_loadout.rpc_id(p.peer_id, l, now)
 	if now and Game.is_networked():
-		Game.sync_weapon.rpc(p.peer_id, String(p.loadout.primary))
+		Game.sync_weapon.rpc(p.peer_id, String(p.weapon_ids()[0])) # #573: Gun Game holds its step's gun
 
 
 @rpc("authority", "reliable")
