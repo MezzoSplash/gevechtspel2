@@ -23,7 +23,7 @@ LOG="$(mktemp "${TMPDIR:-/tmp}/net_claim_server.XXXXXX.log")"
 : > "$LOG"
 SRV=""
 for _try in 1 2 3 4 5; do
-	timeout 900 "$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
+	timeout 900 "$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
 	SRV=$!
 	for _i in $(seq 1 60); do
 		grep -q "Server started on port" "$LOG" && break

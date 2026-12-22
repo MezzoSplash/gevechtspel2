@@ -1,7 +1,7 @@
 extends Node
 ## #64: after you die you get the killer's damage to you and yours to them.
 ##   offline: godot --headless res://tools/check_death_report.tscn
-##   online:  start `godot --headless -- --server --port 7799 --map quay --mode ffa --bots 8`, then
+##   online:  start `godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 8`, then
 ##            godot --headless res://tools/check_death_report.tscn -- --net
 func _ready() -> void:
 	var net := OS.get_cmdline_user_args().has("--net")

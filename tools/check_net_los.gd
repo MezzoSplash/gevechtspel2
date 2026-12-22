@@ -1,6 +1,6 @@
 extends Node
 ## Client half of the LOS chain network test (#384). Start the server with tools/net_los.sh, which
-## runs:  godot --headless -- --server --port 7799 --map quay --mode ffa --bots 2 --bot-difficulty
+## runs:  godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 2 --bot-difficulty
 ##        easy --test-los --time 10
 ## The client takes the LOS the server charges it with, flies at the nearest bot and bashes twice.
 ## Every assertion below is taken on the CLIENT, because the bug this covers was invisible on the

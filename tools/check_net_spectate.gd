@@ -62,7 +62,7 @@ func _ready() -> void:
 	# Blijf bezet tot net_spectate.sh zijn tweede kijker geweigerd heeft (de enige plaats is van ons).
 	var log_path := OS.get_environment("SPECTATE_SERVER_LOG")
 	var waited := 0.0
-	while log_path != "" and waited < 30.0 and not FileAccess.get_file_as_string(log_path).contains("spectator slots full"):
+	while log_path != "" and waited < 65.0 and not FileAccess.get_file_as_string(log_path).contains("spectator slots full"):
 		await get_tree().create_timer(0.5).timeout
 		waited += 0.5
 	_done()

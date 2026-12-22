@@ -17,10 +17,11 @@ DIR="$(mktemp -d)"
 LOG="$DIR/server.log"
 CLI="$DIR/client.log"
 EXTRA="$DIR/extra.log"
-XDG_DATA_HOME="$DIR/srv" "$GODOT" --headless --path "$ROOT" res://scenes/main.tscn -- --server --port "$PORT" --map quay --mode ffa --bots 4 --spectators 1 > "$LOG" 2>&1 &
+XDG_DATA_HOME="$DIR/srv" "$GODOT" --headless --path "$ROOT" res://scenes/main.tscn -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 4 --spectators 1 > "$LOG" 2>&1 &
 SRV=$!
 CHK=""
-trap 'kill "$SRV" $CHK 2>/dev/null; rm -rf "$DIR"' EXIT
+SECOND=""
+trap 'kill "$SRV" $CHK $SECOND 2>/dev/null; rm -rf "$DIR"' EXIT
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break
 	sleep 0.5
@@ -38,7 +39,16 @@ for _i in $(seq 1 120); do
 	grep -q "watches (1/1" "$LOG" && break
 	sleep 0.5
 done
-XDG_DATA_HOME="$DIR/extra" timeout 12 "$GODOT" --headless --path "$ROOT" res://scenes/main.tscn -- --connect "127.0.0.1:$PORT" --spectate > "$EXTRA" 2>&1
+XDG_DATA_HOME="$DIR/extra" "$GODOT" --headless --path "$ROOT" res://scenes/main.tscn -- --connect "127.0.0.1:$PORT" --spectate > "$EXTRA" 2>&1 &
+SECOND=$!
+# Wachten op de weigering zelf, geen vaste tijd: op een drukke machine duurt alleen het laden al 12 s.
+for _i in $(seq 1 120); do
+	grep -q "spectator slots full" "$LOG" && break
+	sleep 0.5
+done
+sleep 1 # wat de tweede met de weigering doet hoort ook in zijn log
+kill "$SECOND" 2>/dev/null
+wait "$SECOND" 2>/dev/null
 wait "$CHK"
 code=$?
 cat "$CLI"

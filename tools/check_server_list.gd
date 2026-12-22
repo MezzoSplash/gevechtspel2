@@ -1,6 +1,6 @@
 extends Node
 ## Join tab + server query. Start a server first:
-##   godot --headless -- --server --port 7799 --map quay --mode ffa --bots 4
+##   godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 4
 ##   godot --headless res://tools/check_server_list.tscn
 var _fails := 0
 

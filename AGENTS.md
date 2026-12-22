@@ -70,6 +70,8 @@ Polish what is there before adding more. New modes, maps or guns only when they 
 - `tools/net_draw.sh` (#588): a dedicated TDM server lets the clock run out on 0-0, 3-3, 4-3 and 3-4; a real client must hear and show two draws, then blue, then orange. CI runs it in the `late-join` job; `run_checks` skips both halves.
 - `tools/net_spectate.sh` (#431): a dedicated FFA server on Quay with 4 bots and `--spectators 1`; one client joins with `--spectate` and must get no pawn, see the 4 bots, follow one in 3rd person and switch with Fire; a second spectator is refused ("spectator slots full"). CI runs it as the `spectate` job; `run_checks` skips its client half.
 - `tools/net_master.sh` (#425): a master, a dedicated server that announces itself and one with `--private`; a client opens Join and must see the first as an online row with its own status, and not the second. Then (#426) a second client races Trials on the same master: world record and gold ghost in, a walked run sent and accepted as #1. CI runs it as the `master` job; `run_checks` skips both client halves. `tools/check_master` (in `run_checks`) covers the list rules with a fake clock and the sockets in one process, `tools/check_master_board` the run check and the boards.
+- Every other test server starts with `--master-server none`, in the scripts and by hand. Without it a test announces itself to the real master and takes one of the four places per address, and the official server can be refused when it restarts.
+- A check ends with `finish()` or `quit(code)`; `check_scripts` fails on a bare `quit()` in `tools/check_*.gd`.
 
 ## Master server (#425)
 

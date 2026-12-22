@@ -1,6 +1,6 @@
 extends Node
 ## Client half of a networked grenade test. Start a dedicated server first:
-##   godot --headless -- --server --port 7799 --map quay --mode ffa --bots 0
+##   godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 0
 ##   godot --headless res://tools/check_net_grenade.tscn
 ## The client throws a frag; it must explode, i.e. the server's boom RPC reaches the client.
 ## One frag is the property under test — the class carries `grenade_max()` and the server owns the

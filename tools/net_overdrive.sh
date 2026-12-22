@@ -15,7 +15,7 @@ source "$(dirname "$0")/net_port.sh"
 PORT="${PORT:-$(net_free_port)}"
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_overdrive_server.XXXXXX.log")"
 : > "$LOG"
-"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 2 \
+"$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 2 \
 	--bot-difficulty easy --test-overdrive --time 10 > "$LOG" 2>&1 &
 SRV=$!
 trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT
