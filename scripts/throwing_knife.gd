@@ -13,6 +13,8 @@ const MAX_FLIGHT := 1.6 # s before a miss into the sky is dropped (~48 m)
 const STICK_TIME := 2.0
 const SPIN := 22.0 # rad/s end over end (visual only)
 const HURT_MASK := 1 | 2 | 4
+const BODY_MASK := 2 | 4 # HURT_MASK without the world
+const REACH_BACK := 0.3 # m behind the eye where the first step starts looking for bodies (#584)
 const END_GONE := 0 # flew off (MAX_FLIGHT)
 const END_STUCK := 1
 const END_BODY := 2
@@ -31,6 +33,7 @@ var _flight := 0.0
 var _stuck_left := -1.0
 var _spin_pivot: Node3D
 var _exclude: Array[RID] = []
+var _reach_from := Vector3.INF # set until the first step: the hand's way from the eye to the release
 
 
 static func launch(thrower: Player, from: Vector3, dir: Vector3) -> ThrowingKnife:
@@ -41,6 +44,7 @@ static func launch(thrower: Player, from: Vector3, dir: Vector3) -> ThrowingKnif
 	k.velocity = initial_velocity(dir)
 	k.airborne = thrower.air_time >= Style.AIR_MIN_TIME or thrower.style_surfing()
 	k._exclude = Game.shot_exclude(thrower)
+	k._reach_from = thrower.head.global_position - dir.normalized() * REACH_BACK
 	k._net_id = Game.next_grenade_id()
 	var root := thrower.get_tree().current_scene
 	root.add_child(k)
@@ -102,38 +106,52 @@ func _physics_process(delta: float) -> void:
 
 
 func _server_step(motion: Vector3) -> void:
-	var space := get_world_3d().direct_space_state
 	var from := global_position
-	var query := PhysicsRayQueryParameters3D.create(from, from + motion)
-	query.collision_mask = HURT_MASK
-	query.exclude = _exclude
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		global_position = from + motion
-		_face(velocity)
-		return
-	var rc := hit.collider as RcXd
-	if rc:
-		rc.damage(DAMAGE)
-		_finish(hit.position, hit.normal, END_STUCK)
-		return
-	var uav := hit.collider as UavDrone
-	if uav:
-		uav.damage(DAMAGE, thrower_id, thrower_team, &"knife")
-		_finish(hit.position, hit.normal, END_STUCK)
-		return
-	var victim := hit.collider as Player
-	if victim:
-		var enemy := victim.peer_id != thrower_id \
-			and Game.is_enemy_ids(thrower_team, victim.team_id, thrower_id, victim.peer_id)
-		if victim.is_dead or not enemy:
-			_exclude.append(victim.get_rid()) # dead or friendly body: fly on
-			global_position = from + motion
+	if _reach_from != Vector3.INF:
+		# #584: pawns walk through each other, so an enemy up close can already stand around the release point,
+		# and a ray that starts inside a body does not hit it. Look at the hand's own way there first. It starts
+		# a little behind the eye, so a body we stand in counts when it is ahead of us and not when it is behind.
+		# Bodies only: Throwables.release_point already kept this stretch clear of walls.
+		var hand := _reach_from
+		_reach_from = Vector3.INF
+		if _hit_between(hand, from, BODY_MASK):
 			return
-		Game.knife_hit(self, victim, hit.position, hit.normal)
-		_finish(hit.position, hit.normal, END_BODY)
+	if _hit_between(from, from + motion, HURT_MASK):
 		return
-	_finish(hit.position, hit.normal, END_STUCK)
+	global_position = from + motion
+	_face(velocity)
+
+
+## The first thing between two points that stops the knife; true when it ended there. Dead and friendly
+## bodies are passed, and whatever stands right behind them still counts.
+func _hit_between(from: Vector3, to: Vector3, mask: int) -> bool:
+	var space := get_world_3d().direct_space_state
+	while true:
+		var query := PhysicsRayQueryParameters3D.create(from, to)
+		query.collision_mask = mask
+		query.exclude = _exclude
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return false
+		var victim := hit.collider as Player
+		if victim:
+			var enemy := victim.peer_id != thrower_id \
+				and Game.is_enemy_ids(thrower_team, victim.team_id, thrower_id, victim.peer_id)
+			if victim.is_dead or not enemy:
+				_exclude.append(victim.get_rid()) # each body once, so this ends
+				continue
+			Game.knife_hit(self, victim, hit.position, hit.normal)
+			_finish(hit.position, hit.normal, END_BODY)
+			return true
+		var rc := hit.collider as RcXd
+		var uav := hit.collider as UavDrone
+		if rc:
+			rc.damage(DAMAGE)
+		elif uav:
+			uav.damage(DAMAGE, thrower_id, thrower_team, &"knife")
+		_finish(hit.position, hit.normal, END_STUCK)
+		return true
+	return false
 
 
 ## Clients: world only (players are where the server says). The done RPC has the last word.
