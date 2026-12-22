@@ -1038,6 +1038,9 @@ msgstr "Pauze..."
 msgid "Round ended! %s wins"
 msgstr "Ronde voorbij! %s wint"
 
+msgid "Round ended! It's a draw"
+msgstr "Ronde voorbij! Gelijkspel"
+
 msgid "INTERMISSION"
 msgstr "PAUZE"
 
@@ -1148,6 +1151,9 @@ msgstr "RONDE VOORBIJ"
 
 msgid "NO WINNER"
 msgstr "GEEN WINNAAR"
+
+msgid "DRAW"
+msgstr "GELIJKSPEL"
 
 msgid "TOP SPEED %.1f m/s"
 msgstr "TOPSNELHEID %.1f m/s"

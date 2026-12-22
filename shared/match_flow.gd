@@ -19,11 +19,11 @@ static func end_round_player(game: GameState, peer_id: int) -> void:
 		game.sync_round_end.rpc(peer_id, winner_name, game.scores.duplicate())
 
 
-## TDM round end: winner is a team; notifies every machine.
+## Team round end: the winner is a team, or TEAM_DRAW (#588); notifies every machine.
 static func end_round_team(game: GameState, team_id: int) -> void:
 	game._round_active = false
 	game.clear_radar()
-	var winner_name: String = game.TEAM_NAMES[clampi(team_id, 0, game.TEAM_NAMES.size() - 1)]
+	var winner_name: String = "DRAW" if team_id == game.TEAM_DRAW else game.TEAM_NAMES[clampi(team_id, 0, game.TEAM_NAMES.size() - 1)]
 	game.round_ended.emit(team_id, winner_name, game.scores.duplicate())
 	if game.is_networked():
 		game.sync_round_end.rpc(team_id, winner_name, game.scores.duplicate())
@@ -169,11 +169,13 @@ static func reset_session(game: GameState) -> void:
 		k.queue_free()
 
 
-## TDM: the leading team (ties: team A).
+## Team modes: the leading team, or TEAM_DRAW when they are level, 0-0 too (#588).
 static func get_leader(game: GameState) -> int:
-	if game.team_score(game.TEAM_A) >= game.team_score(game.TEAM_B):
-		return game.TEAM_A
-	return game.TEAM_B
+	var a := game.team_score(game.TEAM_A)
+	var b := game.team_score(game.TEAM_B)
+	if a == b:
+		return game.TEAM_DRAW
+	return game.TEAM_A if a > b else game.TEAM_B
 
 
 ## FFA leader: most kills; a tie goes to the name that sorts first (same order as the board).

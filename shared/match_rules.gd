@@ -77,7 +77,7 @@ static func style_king(scores: Dictionary) -> Dictionary:
 	return best
 
 
-## Advances the round clock; at time-out ends the round for the leader. True when it ended.
+## Advances the round clock; at time-out ends the round for the leader, or as a draw (#588). True when it ended.
 ## Defuse (#161) has no match clock: its rounds end the match (Defuse.end_round).
 static func update_round_timer(game: Node, delta: float) -> bool:
 	if not game._round_active:
