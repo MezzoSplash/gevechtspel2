@@ -141,6 +141,7 @@ static func try_jump_ledge(b: BotBrain, wish: Vector3) -> bool:
 	if ledge_climb(b, wish) < 0.0:
 		return false
 	b.pawn.velocity.y = Player.JUMP_SPEED
+	b.pawn.jumps += 1
 	return true
 
 

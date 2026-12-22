@@ -76,6 +76,7 @@ static func follow_hint(b: BotBrain, enemy: Player, delta: float) -> void:
 			and b.pawn.is_on_floor()):
 		b._hint_pressed = true
 		b.pawn.velocity.y = Player.JUMP_SPEED
+		b.pawn.jumps += 1
 		# Aimed, like a player's jump: all the run-up's speed goes at the ramp point. Sideways drift
 		# from the approach carried the bot over the ramp's low edge and onto the street.
 		var aim := Vector3(dest.x - b.pawn.global_position.x, 0.0, dest.z - b.pawn.global_position.z)

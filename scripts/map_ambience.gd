@@ -58,10 +58,9 @@ static func looped(s: AudioStream) -> AudioStream:
 		var w := (s as AudioStreamWAV).duplicate() as AudioStreamWAV
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
-		var per_frame := 2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1
-		if w.stereo:
-			per_frame *= 2
-		w.loop_end = w.data.size() / maxi(per_frame, 1)
+		# Samples, not bytes: these are imported as QOA, whose data is a fifth of the size. Counting its
+		# bytes as samples jumped back to the start at 40% of every loop.
+		w.loop_end = roundi(w.get_length() * w.mix_rate)
 		return w
 	if s is AudioStreamOggVorbis:
 		var o := (s as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis

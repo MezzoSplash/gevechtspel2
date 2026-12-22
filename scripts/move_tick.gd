@@ -107,6 +107,7 @@ static func ground_jump(p: Player) -> bool:
 			jumped = true
 		if jumped:
 			p.velocity.y = Player.JUMP_SPEED
+			p.jumps += 1
 			if out_of_roll:
 				p._cap_roll_jump_speed()
 	if jumped:

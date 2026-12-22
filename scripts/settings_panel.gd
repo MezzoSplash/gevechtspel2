@@ -49,6 +49,7 @@ var _net: CheckBox # #364: network line under the perf block
 var _colorblind: OptionButton
 var _shake: CheckBox
 var _speed_fx: CheckBox
+var _pad_rumble: CheckBox # #594
 var _bind_buttons: Dictionary = {} # action -> Button
 var _bind_note: Label
 var _waiting_action := "" # rebind: next key / mouse button goes here
@@ -124,6 +125,7 @@ func refresh() -> void:
 	_set_pair(_sens, Game.mouse_sens)
 	_set_pair(_ads, Game.ads_sens)
 	_set_pair(_pad_sens, Game.pad_sens)
+	_pad_rumble.set_pressed_no_signal(Game.pad_rumble)
 	_invert.set_pressed_no_signal(Game.invert_y)
 	_master.set_value_no_signal(Game.master_vol * 100.0)
 	_sfx.set_value_no_signal(Game.sfx_vol * 100.0)
@@ -254,6 +256,11 @@ func _build() -> void:
 	W.hint(body, "Mouse: 1.00 = default. Aim / scope multiplies it while aiming (default 0.45).")
 	W.section(body, "CONTROLLER")
 	_pad_sens = _number_row(body, "Stick look", PadInput.SENS_MIN, PadInput.SENS_MAX, 0.05, Game.set_pad_sens)
+	_pad_rumble = W.check(W.row(body, "Vibration"))
+	_pad_rumble.toggled.connect(func(on: bool) -> void:
+		if not _filling:
+			Game.set_pad_rumble(on)
+	)
 	W.hint(body, "Right stick: 1.00 = default, with a deadzone and a curve for fine aim. Aim / scope and Invert Y apply too. L3 sprints until you let go of the stick; Back shows the scoreboard; Start pauses.")
 	W.section(body, "KEYS")
 	for pair in Game.REBIND_ACTIONS:

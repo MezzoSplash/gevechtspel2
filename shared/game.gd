@@ -233,6 +233,7 @@ var map_id: StringName = Maps.DEFAULT
 var map_kill_y := -INF # scene metadata kill_y if set, else Maps.kill_y; pawns under it die (player.gd)
 var mouse_sens := 1.0 # multiplier on Player.MOUSE_SENS (settings)
 var ads_sens := 0.45 # extra multiplier while aiming down sights / scoped
+var pad_rumble := true # #594: the pad shakes on a landing, a wall jump and the grapple
 var pad_sens := 1.0 # #430: multiplier on PadInput.LOOK_SPEED (right-stick look)
 var language := 0 # #432: Language.NAMES index (0 = system language)
 var last_map: StringName = Maps.DEFAULT # menu's last pick (settings.cfg [match])
@@ -2051,6 +2052,11 @@ func set_ads_sens(v: float) -> void:
 
 func set_pad_sens(v: float) -> void:
 	pad_sens = clampf(v, PadInput.SENS_MIN, PadInput.SENS_MAX)
+	save_settings()
+
+
+func set_pad_rumble(on: bool) -> void:
+	pad_rumble = on
 	save_settings()
 
 

@@ -224,6 +224,7 @@ const WALLRUN_COYOTE := 0.15 # s after leaving the wall that a jump is still a w
 const WALLJUMP_PUSH := 6.5 # m/s away from the wall
 const WALLJUMP_UP := 7.0
 const WALLRUN_TILT := 0.16 # rad camera roll away from the wall
+const SLIDE_TILT := 0.045 # rad camera roll in a slide (#594)
 # --- Dive + roll (#81) ---
 # Jump out of a slide (sprint + crouch, then jump) or press crouch in the air while holding sprint:
 # a low forward dive. Landing from it rolls you forward without losing speed, then carry keeps it.
@@ -267,6 +268,7 @@ const MOVE_GRAPPLE := 4 # the grapple pull (shared/grapple.gd); a wallrun or a d
 @export var move_fx := MOVE_NONE
 ## Synced from the owner: +1 on every wall jump (the server sees the change: WALL JUMP KILL).
 @export var walljumps := 0
+var jumps := 0 # +1 on every jump off the ground, only where the pawn is simulated (MoveSound)
 ## Synced from the owner: the grapple's rope, so every client draws it and poses the body's reaching
 ## hand. `grapple_at` only means something while `grappling` is true.
 @export var grappling := false
@@ -511,7 +513,7 @@ func _ready() -> void:
 
 const ENEMY_SFX_NODES := [
 	"Head/Camera3D/WeaponRoot/FireSfx", "Head/Camera3D/WeaponRoot/FarSfx", "Head/Camera3D/WeaponRoot/ReloadSfx",
-	"StepSfx", "SlideSfx", "LandSfx",
+	"StepSfx", "SlideSfx", "LandSfx", "MoveSound/Shot", "MoveSound/Wallrun", "MoveSound/Slide",
 ]
 var _bus_check_t := 0.0
 
@@ -1330,6 +1332,8 @@ func start_grapple(at: Vector3, on_floor := false) -> void:
 
 
 func _after_grapple_start(on_floor: bool) -> void:
+	if is_local():
+		PadInput.rumble(0.5, 0.25, 0.14)
 	if on_floor:
 		velocity.y = maxf(velocity.y, Grapple.GROUND_LIFT) # off the floor, or friction eats the pull
 	if _wallrunning:

@@ -149,6 +149,7 @@ static func try_start_wall_trick(b: BotBrain) -> void:
 	var speed := maxf(heading.length(), BotBrain.TRICK_MIN_SPEED)
 	var dir := BotWall.entry_dir(plan)
 	b.pawn.velocity = Vector3(dir.x * speed, Player.JUMP_SPEED, dir.z * speed)
+	b.pawn.jumps += 1
 
 
 ## Keeps the horizontal velocity on the entry line (toward the wall) while the bot is in the air.
