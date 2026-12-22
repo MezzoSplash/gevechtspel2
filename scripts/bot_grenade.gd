@@ -61,7 +61,7 @@ static func pitches(b: BotBrain, from: Vector3, to: Vector3, d: float) -> Array[
 static func throw_pitched(b: BotBrain, from: Vector3, flat: Vector3, to: Vector3, pitch: float) -> bool:
 	var dir := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
 	dir = (dir + Vector3(b.rng.randf_range(-0.04, 0.04), 0.0, b.rng.randf_range(-0.04, 0.04))).normalized()
-	var origin := from + dir * 0.6
+	var origin := Throwables.release_point(b.pawn, from, from + dir * 0.6)
 	if not b._grenade_arc_clear(origin, Grenade.initial_velocity(dir), to):
 		return false
 	b._nade_cd = b.rng.randf_range(BotBrain.NADE_COOLDOWN_MIN, BotBrain.NADE_COOLDOWN_MAX) * float(Game.bot_profile().nade)
