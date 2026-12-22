@@ -33,9 +33,6 @@ msgstr "TRIALS"
 msgid "TUTORIAL"
 msgstr "TUTORIAL"
 
-msgid "5V5 ARENA  ·  SURF  ·  WALLRUN  ·  DIVE"
-msgstr "5V5 ARENA  ·  SURF  ·  WALLRUN  ·  DIVE"
-
 msgid "↑↓  NAVIGATE      ENTER / A  SELECT      ESC / B  BACK"
 msgstr "↑↓  NAVIGEREN      ENTER / A  KIEZEN      ESC / B  TERUG"
 
@@ -89,9 +86,6 @@ msgstr "Nog geen score"
 
 msgid "%d kill%s  ·  %d / %d challenges"
 msgstr "%d kill%s  ·  %d / %d uitdagingen"
-
-msgid "Stats, challenges and %d saved clip%s"
-msgstr "Statistieken, uitdagingen en %d bewaarde clip%s"
 
 msgid "MAP"
 msgstr "MAP"
@@ -171,56 +165,8 @@ msgstr "Deze map heeft nog geen vlagbases (Quay wel)."
 msgid "This map has no bomb sites (Defuse maps: %s)."
 msgstr "Deze map heeft geen bomplekken (Defuse-maps: %s)."
 
-msgid "Style points win the round and they earn your streaks too."
-msgstr "Style-punten winnen de ronde en leveren ook je streaks op."
-
 msgid "×100 style/min"
 msgstr "×100 style/min"
-
-msgid "first to %d kills"
-msgstr "eerst bij %d kills"
-
-msgid "first to %d flag captures"
-msgstr "eerst bij %d veroverde vlaggen"
-
-msgid "first to %d rounds, no respawns, sides swap after %d"
-msgstr "eerst bij %d rondes, geen respawns, wissel van kant na %d"
-
-msgid "first through the %d-gun ladder (knife kill = victim down a gun)"
-msgstr "eerst door de ladder van %d wapens (mes-kill = slachtoffer een wapen terug)"
-
-msgid "first to %d style"
-msgstr "eerst bij %d style"
-
-msgid "%d %s bots"
-msgstr "%d bots (%s)"
-
-msgid "%d %s bots with you, %d against"
-msgstr "%d bots (%s) met jou, %d tegen"
-
-msgid " or %d min"
-msgstr " of %d min"
-
-msgid "Team Deathmatch - Blue vs Orange, first team to the kill limit."
-msgstr "Team Deathmatch - Blauw tegen Oranje, het eerste team bij de killlimiet."
-
-msgid "Free For All - everyone against everyone, first player to the kill limit."
-msgstr "Free For All - iedereen tegen iedereen, de eerste speler bij de killlimiet."
-
-msgid "Style Team Deathmatch - Blue vs Orange, the team with the most style points wins."
-msgstr "Style Team Deathmatch - Blauw tegen Oranje, het team met de meeste style-punten wint."
-
-msgid "Style Free For All - everyone against everyone, the most style points wins."
-msgstr "Style Free For All - iedereen tegen iedereen, de meeste style-punten wint."
-
-msgid "Gun Game - work through the gun ladder; a knife kill sends the victim back one gun."
-msgstr "Gun Game - werk je door de wapenladder; een mes-kill zet het slachtoffer een wapen terug."
-
-msgid "Capture the Flag - steal the other team's flag and carry it home (maps with flag bases)."
-msgstr "Capture the Flag - steel de vlag van het andere team en breng hem naar huis (maps met vlagbases)."
-
-msgid "Defuse - plant the bomb on site A or B, or stop the plant and defuse it; rounds without respawn (maps with bomb sites)."
-msgstr "Defuse - plant de bom op plek A of B, of houd dat tegen en ontmantel hem; rondes zonder respawn (maps met bomplekken)."
 
 msgid "Rust hall with a roof to fight on, ore bunkers with surfs down the walls, crane runways to grapple."
 msgstr "Roestige hal met een dak om op te vechten, ertsbunkers met surfs langs de wanden, kraanbanen om te grapplen."
@@ -246,12 +192,6 @@ msgstr "Hosten"
 msgid "Host game on this PC"
 msgstr "Spel hosten op deze pc"
 
-msgid "Host a game here; others join with your address."
-msgstr "Host hier een spel; anderen doen mee met jouw adres."
-
-msgid "Join the official server, pick one from the list, or type an address."
-msgstr "Join de officiële server, kies er een uit de lijst of typ een adres."
-
 msgid "OFFICIAL SERVER"
 msgstr "OFFICIËLE SERVER"
 
@@ -274,16 +214,13 @@ msgid "No saved or LAN servers yet. Save one below."
 msgstr "Nog geen bewaarde of LAN-servers. Bewaar er hieronder een."
 
 msgid "Name to save this address"
-msgstr "Naam om dit adres te bewaren"
+msgstr "Naam voor dit adres"
 
 msgid "Save to list"
 msgstr "In lijst bewaren"
 
 msgid "Remove from list"
 msgstr "Uit lijst verwijderen"
-
-msgid "Click a server, then Connect."
-msgstr "Klik op een server en dan op Verbinden."
 
 msgid "Recent servers"
 msgstr "Recente servers"
@@ -312,17 +249,8 @@ msgstr "%s\nKlik om in te vullen, dubbelklik om te joinen"
 msgid "Connect to %s"
 msgstr "Verbinden met %s"
 
-msgid "%s · Checking…"
-msgstr "%s · Controleren…"
-
 msgid "Checking…"
 msgstr "Controleren…"
-
-msgid "%s · Offline, no reply"
-msgstr "%s · Offline, geen antwoord"
-
-msgid "%s · Online · %d/%d players · %s %s · %d ms"
-msgstr "%s · Online · %d/%d spelers · %s %s · %d ms"
 
 msgid "%d bots"
 msgstr "%d bots"
@@ -468,9 +396,6 @@ msgstr "Vermeldingen"
 msgid "Licenses and credits"
 msgstr "Licenties en credits"
 
-msgid "What ships with the game and who made it: Godot and its third-party notices, the audio packs, and every contributor."
-msgstr "Wat met het spel meekomt en wie het maakte: Godot en de vermeldingen van derden, de audiopakketten en iedereen die meehielp."
-
 msgid "DISPLAY"
 msgstr "SCHERM"
 
@@ -529,13 +454,7 @@ msgid "Renderer (next start)"
 msgstr "Renderer (volgende start)"
 
 msgid "Auto (build default)"
-msgstr "Auto (standaard van de build)"
-
-msgid "Applies the next time the game starts: Godot cannot switch renderer while running. Mobile and Compatibility are lighter; on a weak GPU they can be a lot faster."
-msgstr "Gaat in bij de volgende start: Godot kan niet van renderer wisselen terwijl het draait. Mobile en Compatibility zijn lichter; op een zwakke GPU kunnen ze een stuk sneller zijn."
-
-msgid "VSync follows the monitor. Max FPS is an extra cap; Unlimited means no cap. Borderless uses the monitor's resolution. Render scale changes the 3D image only. Graphics Low drops SSAO, glow, fog and wall detail for the most FPS. Shadows Auto follows Graphics."
-msgstr "VSync volgt de monitor. Max FPS is een extra grens; Onbeperkt betekent geen grens. Randloos gebruikt de resolutie van de monitor. Renderschaal verandert alleen het 3D-beeld. Graphics Laag laat SSAO, glow, mist en muurdetail weg voor de meeste FPS. Schaduwen Auto volgt Graphics."
+msgstr "Auto (standaard)"
 
 msgid "MOUSE"
 msgstr "MUIS"
@@ -549,9 +468,6 @@ msgstr "Richten / scope"
 msgid "Invert Y"
 msgstr "Y omkeren"
 
-msgid "Mouse: 1.00 = default. Aim / scope multiplies it while aiming (default 0.45)."
-msgstr "Muis: 1.00 = standaard. Richten / scope vermenigvuldigt die tijdens het richten (standaard 0.45)."
-
 msgid "CONTROLLER"
 msgstr "CONTROLLER"
 
@@ -561,9 +477,6 @@ msgstr "Kijken met stick"
 msgid "Vibration"
 msgstr "Trilling"
 
-msgid "Right stick: 1.00 = default, with a deadzone and a curve for fine aim. Aim / scope and Invert Y apply too. L3 sprints until you let go of the stick; Back shows the scoreboard; Start pauses."
-msgstr "Rechterstick: 1.00 = standaard, met een deadzone en een curve voor fijn richten. Richten / scope en Y omkeren gelden ook. L3 sprint tot je de stick loslaat; Back toont het scorebord; Start pauzeert."
-
 msgid "KEYS"
 msgstr "TOETSEN"
 
@@ -572,9 +485,6 @@ msgstr "Toetsen terugzetten"
 
 msgid "Keys reset to default."
 msgstr "Toetsen teruggezet naar standaard."
-
-msgid "Click a key, then press the new key, mouse button or pad button. Esc or Start cancels. A key or button already in use swaps places."
-msgstr "Klik op een toets en druk dan op de nieuwe toets, muisknop of padknop. Esc of Start annuleert. Een toets of knop die al in gebruik is, wisselt van plek."
 
 msgid "Press a key or pad button…"
 msgstr "Druk op een toets of padknop…"
@@ -655,7 +565,7 @@ msgid "Trials: restart"
 msgstr "Trials: opnieuw"
 
 msgid "Style Trial: restart (hold)"
-msgstr "Style Trial: opnieuw (vasthouden)"
+msgstr "Style: opnieuw (houd vast)"
 
 msgid "Trials: next line"
 msgstr "Trials: volgende lijn"
@@ -683,9 +593,6 @@ msgstr "Omgeving"
 
 msgid "UI"
 msgstr "UI"
-
-msgid "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam. Ambience: the sound of the map itself."
-msgstr "Effecten: wapens, stappen, explosies. Vijanden: schoten, stappen en herladen van vijanden bovenop Effecten (100% = even hard als die van jou). Muziek: rondestart. UI: hitmarkers, omroeper, killcam. Omgeving: het geluid van de map zelf."
 
 msgid "CROSSHAIR"
 msgstr "VIZIER"
@@ -741,41 +648,23 @@ msgstr "Prestatie-overlay"
 msgid "FPS + frame time"
 msgstr "FPS + frametijd"
 
-msgid "FPS, frame time, and for the full one: CPU time, physics, draw calls, renderer and GPU."
-msgstr "FPS, frametijd en bij volledig ook: CPU-tijd, physics, draw calls, renderer en GPU."
-
 msgid "Network stats"
 msgstr "Netwerkstatistieken"
-
-msgid "RTT, packet loss and jitter under the perf overlay. Needs a network match: in singleplayer it reads offline."
-msgstr "RTT, pakketverlies en jitter onder de prestatie-overlay. Werkt alleen in een netwerkmatch: in singleplayer staat er offline."
-
-msgid "ACCESSIBILITY"
-msgstr "TOEGANKELIJKHEID"
 
 msgid "Colourblind"
 msgstr "Kleurenblind"
 
 msgid "Red/green (blue vs yellow)"
-msgstr "Rood/groen (blauw tegen geel)"
+msgstr "Rood/groen (blauw en geel)"
 
 msgid "Blue/yellow (teal vs red)"
-msgstr "Blauw/geel (groenblauw tegen rood)"
+msgstr "Blauw/geel (cyaan en rood)"
 
 msgid "Less shake"
 msgstr "Minder schudden"
 
 msgid "Speed effects"
 msgstr "Snelheidseffecten"
-
-msgid "Colourblind changes the team colours on bodies, name tags, scoreboard, feed and minimap. Less shake cuts hit, blast and melee camera shake and the FOV punch to a quarter; gun recoil stays. Speed effects widen the view, draw speed lines, dip the camera on a hard landing and add wind while you move fast; off keeps the old sprint FOV only."
-msgstr "Kleurenblind verandert de teamkleuren op lichamen, naamlabels, scorebord, feed en minimap. Minder schudden brengt het cameraschudden van treffers, explosies en melee en de FOV-stoot terug tot een kwart; de terugslag van wapens blijft. Snelheidseffecten maken het beeld breder, tekenen snelheidslijnen, laten de camera zakken bij een harde landing en voegen wind toe als je hard gaat; uit houdt alleen de oude sprint-FOV."
-
-msgid "Saved on this PC. Applies immediately, and again the next time you start the game."
-msgstr "Bewaard op deze pc. Gaat meteen in, en weer bij de volgende start van het spel."
-
-msgid "What you spawn with. Pick one when a match starts; change it from the Esc menu."
-msgstr "Waarmee je spawnt. Kies er een als een match begint; wissel via het Esc-menu."
 
 msgid "New class"
 msgstr "Nieuwe klasse"
@@ -797,9 +686,6 @@ msgstr "Tot %d klassen"
 
 msgid "GRENADE SLOT  ·  %d throwables, any mix"
 msgstr "GRANAATVAK  ·  %d werpitems, elke mix"
-
-msgid "Max %d classes · G throws a frag, F a knife (one hit kills)"
-msgstr "Max %d klassen · G gooit een frag, F een mes (één treffer is een kill)"
 
 msgid "Frag grenades  [G]"
 msgstr "Fraggranaten  [G]"
@@ -830,9 +716,6 @@ msgstr "%s: %s schade · %d rpm · %d kogels · %.1fs herladen%s"
 
 msgid "Pick up to three. Kills in one life count; dying resets the counter."
 msgstr "Kies er maximaal drie. Kills in één leven tellen; doodgaan zet de teller terug."
-
-msgid "SELECTED KILLSTREAKS"
-msgstr "GEKOZEN KILLSTREAKS"
 
 msgid "%d at most: remove one first."
 msgstr "Maximaal %d: haal er eerst een weg."
@@ -938,9 +821,6 @@ msgstr "100 kills"
 
 msgid "Earn 25 000 style"
 msgstr "Verdien 25 000 style"
-
-msgid "Saved killcams. Press %s during the final killcam, or right after it, to keep one."
-msgstr "Bewaarde killcams. Druk op %s tijdens de final killcam, of direct erna, om er een te bewaren."
 
 msgid "No clips yet."
 msgstr "Nog geen clips."
@@ -1362,9 +1242,6 @@ msgstr "Servers online: %d"
 msgid "Online leaderboards"
 msgstr "Online ranglijsten"
 
-msgid "Send your Trials times, ghost and name to the online leaderboards, and race the world record's ghost."
-msgstr "Stuur je Trials-tijden, ghost en naam naar de online ranglijsten en race tegen de ghost van het wereldrecord."
-
 msgid "Online board unreachable."
 msgstr "Online ranglijst niet bereikbaar."
 
@@ -1487,3 +1364,105 @@ msgstr "hierna %s"
 
 msgid "LAST GUN"
 msgstr "LAATSTE WAPEN"
+
+msgid "Team Deathmatch: first team to the kill limit wins."
+msgstr "Team Deathmatch: het eerste team bij de killlimiet wint."
+
+msgid "Free For All: first player to the kill limit wins."
+msgstr "Free For All: de eerste speler bij de killlimiet wint."
+
+msgid "Style Team Deathmatch: most style wins. Style earns streaks too."
+msgstr "Style Team Deathmatch: de meeste stijl wint. Stijl geeft ook streaks."
+
+msgid "Style Free For All: most style wins. Style earns streaks too."
+msgstr "Style Free For All: de meeste stijl wint. Stijl geeft ook streaks."
+
+msgid "Gun Game: every kill gives the next gun. A knife kill sets them back."
+msgstr "Gun Game: elke kill een nieuw wapen. Een meskill zet iemand terug."
+
+msgid "Capture the Flag: bring the enemy flag to your own base."
+msgstr "Capture the Flag: breng de vijandelijke vlag naar je eigen basis."
+
+msgid "Defuse: plant the bomb or stop it. One life per round."
+msgstr "Defuse: plant de bom of houd dat tegen. Eén leven per ronde."
+
+msgid "Others join with your address."
+msgstr "Anderen doen mee met jouw adres."
+
+msgid "%d/%d players · %s · %s"
+msgstr "%d/%d spelers · %s · %s"
+
+msgid "Offline, no reply"
+msgstr "Offline, geen antwoord"
+
+msgid "No clips yet. Press %s during the final killcam."
+msgstr "Nog geen clips. Druk op %s tijdens de laatste killcam."
+
+msgid "Click, then press the new key or button. One already in use swaps places, Esc cancels."
+msgstr "Klik en druk dan op de nieuwe toets of knop. Is die al in gebruik, dan ruilen ze. Esc annuleert."
+
+msgid "Sends your Trials times, ghost and name, and lets you race the world record's ghost."
+msgstr "Verstuurt je Trials-tijden, ghost en naam, en laat je racen tegen de ghost van het wereldrecord."
+
+msgid "What ships with the game and who made it."
+msgstr "Wat er in het spel zit en wie het maakte."
+
+msgid "Borderless uses the monitor's resolution."
+msgstr "Randloos gebruikt de resolutie van je scherm."
+
+msgid "Follows the monitor's refresh rate."
+msgstr "Volgt de verversing van je scherm."
+
+msgid "An extra cap on top of VSync."
+msgstr "Een extra grens bovenop VSync."
+
+msgid "Lowers the 3D image only; text stays sharp."
+msgstr "Verlaagt alleen het 3D-beeld; tekst blijft scherp."
+
+msgid "Low turns off glow, fog and wall detail for the most FPS."
+msgstr "Laag zet gloed, mist en muurdetail uit voor de meeste FPS."
+
+msgid "Auto follows Graphics."
+msgstr "Auto volgt Graphics."
+
+msgid "1.00 is the default."
+msgstr "1,00 is standaard."
+
+msgid "Multiplies Mouse while aiming; 0.45 is the default."
+msgstr "Vermenigvuldigt Muis tijdens het richten; 0,45 is standaard."
+
+msgid "1.00 is the default. Aim / scope and Invert Y apply too."
+msgstr "1,00 is standaard. Richten / scope en Y omkeren gelden ook."
+
+msgid "Guns, steps and explosions."
+msgstr "Wapens, stappen en explosies."
+
+msgid "Enemy shots, steps and reloads, on top of Effects."
+msgstr "Schoten, stappen en herladen van vijanden, bovenop Effecten."
+
+msgid "Plays at the round start."
+msgstr "Speelt aan het begin van een ronde."
+
+msgid "Hit markers, announcer and killcam."
+msgstr "Hitmarkers, omroeper en killcam."
+
+msgid "The sound of the map itself."
+msgstr "Het geluid van de map zelf."
+
+msgid "FPS and frame time; Full adds CPU, draw calls and GPU."
+msgstr "FPS en frametijd; Volledig voegt CPU, draw calls en GPU toe."
+
+msgid "Ping, packet loss and jitter. Only in an online match."
+msgstr "Ping, pakketverlies en jitter. Alleen in een online potje."
+
+msgid "Mobile and Compatibility are lighter; on a weak GPU they can be a lot faster."
+msgstr "Mobile en Compatibility zijn lichter; op een zwakke videokaart zijn ze vaak veel sneller."
+
+msgid "Changes the team colours everywhere: players, names, scoreboard and minimap."
+msgstr "Verandert de teamkleuren overal: spelers, namen, scorebord en minimap."
+
+msgid "Camera shake from hits and blasts drops to a quarter; gun recoil stays."
+msgstr "Schudden door treffers en explosies gaat naar een kwart; terugslag blijft."
+
+msgid "Wider view, speed lines and wind while you move fast."
+msgstr "Breder beeld, snelheidsstrepen en wind als je hard gaat."

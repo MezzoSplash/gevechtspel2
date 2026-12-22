@@ -1,7 +1,8 @@
 class_name StreakEditor
 extends VBoxContainer
 ## Main menu → Killstreaks (#387), laid out as a tile grid: one tile per streak with an icon and its
-## name, the focused one explained bottom-left, the three chosen slots bottom-right. The layout is
+## name, and the focused one explained under it. A picked tile is gold and carries its slot number (#596:
+## the strip that repeated the three picks is gone). The layout is
 ## borrowed from the classic scorestreak screen; the panels, the accent and the icons are this game's
 ## own, so it still looks like the rest of the menu.
 ##
@@ -26,7 +27,6 @@ var _tiles: Array = [] # [{id, panel, name}] in catalog order
 var _title: Label
 var _intro: Label
 var _info_panel: Control
-var _sel_panel: Control
 var _grid: GridContainer
 var _cursor := 0
 var _pick: Array = []
@@ -34,7 +34,6 @@ var _info_name: Label
 var _info_cost: Label
 var _info_blurb: Label
 var _info_reason: Label
-var _slots: Array = [] # [{icon, name}]
 var _hint: Label
 
 
@@ -52,7 +51,6 @@ func refresh() -> void:
 	_cursor = clampi(_cursor, 0, maxi(_tiles.size() - 1, 0))
 	for i in _tiles.size():
 		_paint_tile(i)
-	_refresh_slots()
 	_show_info(_cursor)
 
 
@@ -99,7 +97,6 @@ func content_rects() -> Dictionary:
 		"intro": _intro.get_global_rect(),
 		"grid": _grid.get_global_rect(),
 		"info": _info_panel.get_global_rect(),
-		"selected": _sel_panel.get_global_rect(),
 	}
 
 
@@ -332,18 +329,6 @@ func _paint_tile(i: int) -> void:
 	nm.add_theme_color_override("font_color", ACCENT if slot > 0 else TEXT)
 
 
-func _refresh_slots() -> void:
-	for i in _slots.size():
-		var s: Dictionary = _slots[i]
-		var id := StringName(_pick[i]) if i < _pick.size() else &""
-		var icon: StreakIcon = s.icon
-		icon.streak_id = id
-		icon.visible = id != &""
-		icon.queue_redraw()
-		var nm: Label = s.name
-		nm.text = StreakDefs.name_of(id) if id != &"" else "—"
-
-
 func _show_info(i: int) -> void:
 	var id := tile_id(i)
 	if id == &"":
@@ -448,47 +433,6 @@ func _build() -> void:
 	_info_reason.add_theme_color_override("font_color", WARN)
 	_info_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(_info_reason)
-
-	var sel := VBoxContainer.new()
-	sel.name = "Selected"
-	_sel_panel = sel
-	sel.add_theme_constant_override("separation", 4)
-	mid.add_child(sel)
-	var cap := Label.new()
-	cap.name = "SelectedCaption"
-	cap.text = "SELECTED KILLSTREAKS"
-	cap.add_theme_font_size_override("font_size", 13)
-	cap.add_theme_color_override("font_color", TEXT_DIM)
-	sel.add_child(cap)
-	var row := HBoxContainer.new()
-	row.name = "SlotRow"
-	row.add_theme_constant_override("separation", 6)
-	sel.add_child(row)
-	for i in StreakDefs.MAX_SLOTS:
-		if i > 0:
-			var arrow := Label.new()
-			arrow.text = "▶"
-			arrow.add_theme_color_override("font_color", TEXT_DIM)
-			arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(arrow)
-		var sp := PanelContainer.new()
-		sp.name = "Slot%d" % (i + 1)
-		sp.custom_minimum_size = Vector2(84, 78)
-		sp.add_theme_stylebox_override("panel", _idle)
-		var sv := VBoxContainer.new()
-		sv.add_theme_constant_override("separation", 0)
-		sp.add_child(sv)
-		var si := StreakIcon.new(&"")
-		si.custom_minimum_size = Vector2(48, 44)
-		sv.add_child(si)
-		var sn := Label.new()
-		sn.text = "—"
-		sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sn.add_theme_font_size_override("font_size", 11)
-		sn.add_theme_color_override("font_color", TEXT_DIM)
-		sv.add_child(sn)
-		row.add_child(sp)
-		_slots.append({"panel": sp, "icon": si, "name": sn})
 
 	# No hint bar here: the menu already draws the Navigate / Select / Back line at the bottom of every
 	# screen, and two of them read as a bug.

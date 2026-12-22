@@ -51,12 +51,12 @@ var _shake: CheckBox
 var _speed_fx: CheckBox
 var _pad_rumble: CheckBox # #594
 var _bind_buttons: Dictionary = {} # action -> Button
-var _bind_note: Label
+var _hint: SettingsHint # #596: about the row you are on
 var _waiting_action := "" # rebind: next key / mouse button goes here
 var _tab_buttons: Array[Button] = []
 var _pages: Array[VBoxContainer] = []
+const KEY_HINT := "Click, then press the new key or button. One already in use swaps places, Esc cancels."
 const _TABS := ["Game", "Graphics", "Controls", "Audio", "HUD", "Access"]
-var _page_title: Label
 var _filling := false
 
 
@@ -96,8 +96,9 @@ func _fit_height() -> void:
 	if want < 40.0:
 		want = 480.0
 	# #479: the Back row sits in the same VBox (36 px) plus its 14 px separation. Without them the last
-	# row of a long tab ran under Back at 1280x800. The extra 8 px is the air the issue asks for.
-	var avail := get_viewport().get_visible_rect().size.y - 210.0 - 36.0 - 14.0 - 8.0
+	# row of a long tab ran under Back at 1280x800. The extra 8 px is the air the issue asks for. The line
+	# about the row (#596) sits between the list and Back.
+	var avail := get_viewport().get_visible_rect().size.y - 210.0 - 36.0 - 14.0 - 8.0 - SettingsHint.HEIGHT - 14.0
 	var h := minf(want, maxf(avail, 280.0))
 	custom_minimum_size.y = h
 	custom_maximum_size = Vector2(520.0, h)
@@ -155,7 +156,7 @@ func refresh() -> void:
 
 func _build() -> void:
 	var root := $Body
-	_page_title = W.title(root, String(_TABS[0]).to_upper())
+	W.title(root)
 	# One row of joined shards (crystal mockup settings.png): the active tab is the pale chip.
 	# Small tracked caps so all six fit the 500 px column; widths follow the words.
 	var bar := HBoxContainer.new()
@@ -182,7 +183,6 @@ func _build() -> void:
 		_pages.append(page)
 
 	var body := _pages[0] # Game
-	W.section(body, "NAME")
 	_name_edit = W.line_edit(W.row(body, "Name"))
 	_name_edit.placeholder_text = "Player"
 	_name_edit.max_length = Game.NAME_MAX
@@ -192,9 +192,8 @@ func _build() -> void:
 	_lang = W.options(W.row(body, "Language"), Language.NAMES) # #432
 	_lang.item_selected.connect(func(i: int) -> void: if not _filling: Game.set_language(i))
 	# #426: je naam en Trials-tijden op de online ranglijst.
-	_online = W.check(W.row(body, "Online leaderboards"))
+	_online = W.check(W.row(body, "Online leaderboards", "Sends your Trials times, ghost and name, and lets you race the world record's ghost."))
 	_online.name = "OnlineBoards"
-	_online.tooltip_text = "Send your Trials times, ghost and name to the online leaderboards, and race the world record's ghost."
 	_online.toggled.connect(func(on: bool) -> void:
 		if not _filling:
 			Game.trials_online = on
@@ -206,24 +205,23 @@ func _build() -> void:
 	# #135: de notices en credits. Iets om één keer te bekijken, dus onderaan bij de naam, niet tussen
 	# de instellingen.
 	W.section(body, "ABOUT")
-	var notice_row := W.row(body, "Notices")
+	var notice_row := W.row(body, "Notices", "What ships with the game and who made it.")
 	var licenses := Button.new()
 	licenses.name = "LicensesButton"
 	licenses.text = "Licenses and credits"
 	licenses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	licenses.pressed.connect(_open_licenses)
 	notice_row.add_child(licenses)
-	W.hint(body, "What ships with the game and who made it: Godot and its third-party notices, the audio packs, and every contributor.")
 
 	body = _pages[1] # Graphics
 	W.section(body, "DISPLAY")
-	_window_opt = W.options(W.row(body, "Window"), ["Windowed", "Borderless", "Fullscreen"])
+	_window_opt = W.options(W.row(body, "Window", "Borderless uses the monitor's resolution."), ["Windowed", "Borderless", "Fullscreen"])
 	_window_opt.item_selected.connect(_on_window_mode)
 	_res_opt = W.options(W.row(body, "Resolution"), [])
 	_res_opt.item_selected.connect(_on_resolution)
-	_vsync = W.check(W.row(body, "VSync"))
+	_vsync = W.check(W.row(body, "VSync", "Follows the monitor's refresh rate."))
 	_vsync.toggled.connect(_on_vsync)
-	var fps_row := W.row(body, "Max FPS")
+	var fps_row := W.row(body, "Max FPS", "An extra cap on top of VSync.")
 	_fps = W.slider(fps_row, 0, Game.FPS_CAP_MAX, 10)
 	_fps_val = W.value_label(fps_row)
 	_fps.value_changed.connect(_on_fps)
@@ -232,60 +230,52 @@ func _build() -> void:
 	_fov_val = W.value_label(fov_row)
 	_fov.value_changed.connect(_on_fov)
 	W.section(body, "QUALITY")
-	var scale_row := W.row(body, "Render scale")
+	var scale_row := W.row(body, "Render scale", "Lowers the 3D image only; text stays sharp.")
 	_scale = W.slider(scale_row, 50, 100, 5)
 	_scale_val = W.value_label(scale_row)
 	_scale.value_changed.connect(_on_scale)
 	_msaa = W.options(W.row(body, "Antialiasing"), ["Off", "2×", "4×", "8×"])
 	_msaa.item_selected.connect(_on_msaa)
-	_quality = W.options(W.row(body, "Graphics"), Gfx.NAMES)
+	_quality = W.options(W.row(body, "Graphics", "Low turns off glow, fog and wall detail for the most FPS."), Gfx.NAMES)
 	_quality.item_selected.connect(_on_quality)
-	_shadows = W.options(W.row(body, "Shadows"), Game.SHADOW_NAMES)
+	_shadows = W.options(W.row(body, "Shadows", "Auto follows Graphics."), Game.SHADOW_NAMES)
 	_shadows.item_selected.connect(func(i: int) -> void:
 		if not _filling:
 			Game.set_shadow_quality(i)
 	)
-	W.hint(body, "VSync follows the monitor. Max FPS is an extra cap; Unlimited means no cap. Borderless uses the monitor's resolution. Render scale changes the 3D image only. Graphics Low drops SSAO, glow, fog and wall detail for the most FPS. Shadows Auto follows Graphics.")
 
 	body = _pages[2] # Controls
 	W.section(body, "MOUSE")
-	_sens = _number_row(body, "Mouse", Game.MOUSE_SENS_MIN, Game.MOUSE_SENS_MAX, 0.05, Game.set_mouse_sens)
-	_ads = _number_row(body, "Aim / scope", Game.ADS_SENS_MIN, Game.ADS_SENS_MAX, 0.05, Game.set_ads_sens)
+	_sens = _number_row(body, "Mouse", Game.MOUSE_SENS_MIN, Game.MOUSE_SENS_MAX, 0.05, Game.set_mouse_sens, "1.00 is the default.")
+	_ads = _number_row(body, "Aim / scope", Game.ADS_SENS_MIN, Game.ADS_SENS_MAX, 0.05, Game.set_ads_sens,
+		"Multiplies Mouse while aiming; 0.45 is the default.")
 	_invert = W.check(W.row(body, "Invert Y"))
 	_invert.toggled.connect(_on_invert)
-	W.hint(body, "Mouse: 1.00 = default. Aim / scope multiplies it while aiming (default 0.45).")
 	W.section(body, "CONTROLLER")
-	_pad_sens = _number_row(body, "Stick look", PadInput.SENS_MIN, PadInput.SENS_MAX, 0.05, Game.set_pad_sens)
+	_pad_sens = _number_row(body, "Stick look", PadInput.SENS_MIN, PadInput.SENS_MAX, 0.05, Game.set_pad_sens,
+		"1.00 is the default. Aim / scope and Invert Y apply too.")
 	_pad_rumble = W.check(W.row(body, "Vibration"))
 	_pad_rumble.toggled.connect(func(on: bool) -> void:
 		if not _filling:
 			Game.set_pad_rumble(on)
 	)
-	W.hint(body, "Right stick: 1.00 = default, with a deadzone and a curve for fine aim. Aim / scope and Invert Y apply too. L3 sprints until you let go of the stick; Back shows the scoreboard; Start pauses.")
 	W.section(body, "KEYS")
 	for pair in Game.REBIND_ACTIONS:
 		var action: String = pair[0]
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_start_rebind.bind(action))
-		W.row(body, pair[1]).add_child(b)
+		W.row(body, pair[1], KEY_HINT).add_child(b)
 		_bind_buttons[action] = b
 	var reset := Button.new()
 	reset.text = "Reset keys to default"
 	reset.pressed.connect(func() -> void:
 		_waiting_action = ""
 		Game.reset_bindings()
-		_bind_note.text = "Keys reset to default."
 		_refresh_bindings()
+		_hint.say("Keys reset to default.")
 	)
 	body.add_child(reset)
-	_bind_note = Label.new()
-	_bind_note.theme_type_variation = &"HintLabel"
-	_bind_note.add_theme_color_override("font_color", W.HINT)
-	_bind_note.text = "Click a key, then press the new key, mouse button or pad button. Esc or Start cancels. A key or button already in use swaps places."
-	_bind_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bind_note.custom_minimum_size = Vector2(500, 0)
-	body.add_child(_bind_note)
 
 	body = _pages[3] # Audio
 	W.section(body, "VOLUME")
@@ -293,11 +283,11 @@ func _build() -> void:
 	_master = W.slider(master_row, 0, 100, 1)
 	_master_val = W.value_label(master_row)
 	_master.value_changed.connect(_on_master)
-	var sfx_row := W.row(body, "Effects")
+	var sfx_row := W.row(body, "Effects", "Guns, steps and explosions.")
 	_sfx = W.slider(sfx_row, 0, 100, 1)
 	_sfx_val = W.value_label(sfx_row)
 	_sfx.value_changed.connect(_on_sfx)
-	var en_row := W.row(body, "Enemies")
+	var en_row := W.row(body, "Enemies", "Enemy shots, steps and reloads, on top of Effects.")
 	_enemies = W.slider(en_row, 0, roundi(Game.ENEMIES_VOL_MAX * 100.0), 1)
 	_enemies_val = W.value_label(en_row)
 	_enemies.value_changed.connect(func(v: float) -> void:
@@ -305,7 +295,7 @@ func _build() -> void:
 			Game.set_enemies_vol(v / 100.0)
 			_refresh_audio_labels()
 	)
-	var music_row := W.row(body, "Music")
+	var music_row := W.row(body, "Music", "Plays at the round start.")
 	_music = W.slider(music_row, 0, 100, 1)
 	_music_val = W.value_label(music_row)
 	_music.value_changed.connect(func(v: float) -> void:
@@ -313,7 +303,7 @@ func _build() -> void:
 			Game.set_music_vol(v / 100.0)
 			_refresh_audio_labels()
 	)
-	var ui_row := W.row(body, "UI")
+	var ui_row := W.row(body, "UI", "Hit markers, announcer and killcam.")
 	_ui = W.slider(ui_row, 0, 100, 1)
 	_ui_val = W.value_label(ui_row)
 	_ui.value_changed.connect(func(v: float) -> void:
@@ -321,7 +311,7 @@ func _build() -> void:
 			Game.set_ui_vol(v / 100.0)
 			_refresh_audio_labels()
 	)
-	var amb_row := W.row(body, "Ambience")
+	var amb_row := W.row(body, "Ambience", "The sound of the map itself.")
 	_ambience = W.slider(amb_row, 0, 100, 1)
 	_ambience_val = W.value_label(amb_row)
 	_ambience.value_changed.connect(func(v: float) -> void:
@@ -329,7 +319,6 @@ func _build() -> void:
 			Game.set_ambience_vol(v / 100.0)
 			_refresh_audio_labels()
 	)
-	W.hint(body, "Effects: guns, steps, explosions. Enemies: enemy shots, steps and reloads on top of Effects (100% = as loud as yours). Music: round start. UI: hit markers, announcer, killcam. Ambience: the sound of the map itself.")
 
 	body = _pages[4] # HUD
 	W.section(body, "CROSSHAIR")
@@ -352,49 +341,47 @@ func _build() -> void:
 		if not _filling:
 			Game.set_show_killfeed(on)
 	)
-	_perf = W.options(W.row(body, "Perf overlay"), Game.PERF_NAMES)
-	_perf.tooltip_text = "FPS, frame time, and for the full one: CPU time, physics, draw calls, renderer and GPU."
+	_perf = W.options(W.row(body, "Perf overlay", "FPS and frame time; Full adds CPU, draw calls and GPU."), Game.PERF_NAMES)
 	_perf.item_selected.connect(func(i: int) -> void:
 		if not _filling:
 			Game.set_perf_overlay(i)
 	)
-	_net = W.check(W.row(body, "Network stats"))
-	_net.tooltip_text = "RTT, packet loss and jitter under the perf overlay. Needs a network match: in singleplayer it reads offline."
+	_net = W.check(W.row(body, "Network stats", "Ping, packet loss and jitter. Only in an online match."))
 	_net.toggled.connect(func(on: bool) -> void:
 		if not _filling:
 			Game.set_show_net(on)
 	)
 
 	body = _pages[1] # Graphics: the renderer is a restart, so it sits with the rest of the video setup.
-	var renderer_row := W.row(body, "Renderer (next start)")
+	var renderer_row := W.row(body, "Renderer (next start)", "Mobile and Compatibility are lighter; on a weak GPU they can be a lot faster.")
 	_renderer = W.options(renderer_row, Game.RENDERER_NAMES)
 	# Honest about when it lands: Godot picks the renderer while starting, so a change cannot apply to
 	# the running game (and restarting mid-match would throw the player out).
-	_renderer.tooltip_text = "Applies the next time the game starts: Godot cannot switch renderer while running. Mobile and Compatibility are lighter; on a weak GPU they can be a lot faster."
 	_renderer.item_selected.connect(func(i: int) -> void:
 		if not _filling:
 			Game.set_renderer_choice(i)
 	)
 
 	body = _pages[5] # Access
-	W.section(body, "ACCESSIBILITY")
-	_colorblind = W.options(W.row(body, "Colourblind"), Game.COLORBLIND_NAMES)
+	_colorblind = W.options(W.row(body, "Colourblind", "Changes the team colours everywhere: players, names, scoreboard and minimap."), Game.COLORBLIND_NAMES)
 	_colorblind.item_selected.connect(func(i: int) -> void:
 		if not _filling:
 			Game.set_colorblind(i)
 	)
-	_shake = W.check(W.row(body, "Less shake"))
+	_shake = W.check(W.row(body, "Less shake", "Camera shake from hits and blasts drops to a quarter; gun recoil stays."))
 	_shake.toggled.connect(func(on: bool) -> void:
 		if not _filling:
 			Game.set_reduce_shake(on)
 	)
-	_speed_fx = W.check(W.row(body, "Speed effects"))
+	_speed_fx = W.check(W.row(body, "Speed effects", "Wider view, speed lines and wind while you move fast."))
 	_speed_fx.toggled.connect(func(on: bool) -> void:
 		if not _filling:
 			Game.set_speed_fx(on)
 	)
-	W.hint(body, "Colourblind changes the team colours on bodies, name tags, scoreboard, feed and minimap. Less shake cuts hit, blast and melee camera shake and the FOV punch to a quarter; gun recoil stays. Speed effects widen the view, draw speed lines, dip the camera on a hard landing and add wind while you move fast; off keeps the old sprint FOV only.")
-	W.hint(root, "Saved on this PC. Applies immediately, and again the next time you start the game.")
+	_hint = SettingsHint.new()
+	for page in _pages:
+		_hint.watch(page)
+	add_sibling.call_deferred(_hint) # outside the list: it stays put while the rows scroll
 	show_tab(0)
 
 
@@ -403,8 +390,7 @@ func show_tab(i: int) -> void:
 	for j in _pages.size():
 		_pages[j].visible = j == i
 		_tab_buttons[j].set_pressed_no_signal(j == i)
-	if _page_title:
-		_page_title.text = String(_TABS[i]).to_upper()
+	_hint.say("")
 	_refresh_bindings()
 	_fit_height.call_deferred()
 
@@ -454,7 +440,7 @@ func _input(event: InputEvent) -> void:
 	var action := _waiting_action
 	_waiting_action = ""
 	var swapped := PadInput.rebind(Game, action, event) if PadInput.is_pad(event) else Game.rebind(action, event)
-	_bind_note.text = (tr("Swapped with %s.") % tr(swapped)) if swapped != "" else tr("Saved.")
+	_hint.say((tr("Swapped with %s.") % tr(swapped)) if swapped != "" else "Saved.")
 	_refresh_bindings()
 
 
@@ -617,8 +603,8 @@ func _set_pair(ctl: Array, v: float) -> void:
 
 
 ## Slider and number box move together; either one saves.
-func _number_row(body: Node, label: String, lo: float, hi: float, step: float, apply: Callable) -> Array:
-	var row := W.row(body, label)
+func _number_row(body: Node, label: String, lo: float, hi: float, step: float, apply: Callable, about: String) -> Array:
+	var row := W.row(body, label, about)
 	var slider := W.slider(row, lo, hi, step)
 	var box := W.number_box(row, lo, hi)
 	slider.value_changed.connect(func(v: float) -> void:

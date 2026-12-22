@@ -65,6 +65,7 @@ static func build(menu: MainMenu) -> void:
 	rows.add_child(HSeparator.new())
 	# #428: stats, uitdagingen en (#427) de bewaarde killcams.
 	_section(rows, "CAREER", "Career", "CareerOpen", func() -> void: menu.show_screen("career"), menu, "OPEN")
+	rows.find_child("CareerBest", true, false).visible = false # #596: one line says it
 	menu.add_child(panel)
 	refresh(menu)
 
@@ -132,9 +133,6 @@ static func refresh(menu: MainMenu) -> void:
 	var kills := CareerStats.total_kills(career)
 	(panel.find_child("CareerLine", true, false) as Label).text = menu.tr("%d kill%s  ·  %d / %d challenges") % [
 		kills, "" if kills == 1 else "s", CareerStats.completed_count(career), CareerStats.CHALLENGES.size()]
-	var n := KillcamClips.list().size()
-	(panel.find_child("CareerBest", true, false) as Label).text = menu.tr("Stats, challenges and %d saved clip%s") % [
-		n, "" if n == 1 else "s"]
 
 
 ## Het wereldrecord van vandaag bij de master opvragen. Een ouder antwoord (vorige refresh, andere dag)

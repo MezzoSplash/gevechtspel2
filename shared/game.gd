@@ -63,13 +63,13 @@ const MODE_NAMES := ["Team Deathmatch", "Free For All", "Style Team Deathmatch",
 ## Menu chips: the same modes, short enough to read side by side. The tooltip carries the full name.
 const MODE_SHORT_NAMES := ["TDM", "FFA", "Style TDM", "Style FFA", "Gun Game", "CTF", "Defuse"]
 const MODE_HINTS := [
-	"Team Deathmatch - Blue vs Orange, first team to the kill limit.",
-	"Free For All - everyone against everyone, first player to the kill limit.",
-	"Style Team Deathmatch - Blue vs Orange, the team with the most style points wins.",
-	"Style Free For All - everyone against everyone, the most style points wins.",
-	"Gun Game - work through the gun ladder; a knife kill sends the victim back one gun.",
-	"Capture the Flag - steal the other team's flag and carry it home (maps with flag bases).",
-	"Defuse - plant the bomb on site A or B, or stop the plant and defuse it; rounds without respawn (maps with bomb sites).",
+	"Team Deathmatch: first team to the kill limit wins.",
+	"Free For All: first player to the kill limit wins.",
+	"Style Team Deathmatch: most style wins. Style earns streaks too.",
+	"Style Free For All: most style wins. Style earns streaks too.",
+	"Gun Game: every kill gives the next gun. A knife kill sets them back.",
+	"Capture the Flag: bring the enemy flag to your own base.",
+	"Defuse: plant the bomb or stop it. One life per round.",
 ]
 ## Style modes reuse kill_limit as a style RATE: STYLE_UNIT points per minute of round time, so the limit
 ## grows with the round (FFA default 25 → 2500/min → 25 000 in 10 min). Measured: one landed combo is

@@ -97,7 +97,7 @@ func _check_settings() -> void:
 	var tabs := panel.get_node("Body/Tabs") as HBoxContainer
 	_ok(tabs != null and tabs.get_child_count() == panel._TABS.size(), "the six tabs are one row")
 	panel.show_tab(3)
-	_ok(panel._page_title.text == String(panel._TABS[3]).to_upper(), "the page title follows the tab")
+	_ok((panel._tab_buttons[3] as Button).button_pressed and (panel._pages[3] as Control).visible, "the pale chip is the open tab")
 	var row_w := tabs.get_combined_minimum_size().x
 	_ok(row_w <= 500.0, "the tab row fits the 500 px column (%d)" % row_w)
 	panel.queue_free()

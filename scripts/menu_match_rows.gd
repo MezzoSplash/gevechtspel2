@@ -25,7 +25,7 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 	mode_opt.name = "ModeOption"
 	mode_opt.setup("Mode", 3)
 	for m in Game.MODE_NAMES.size():
-		mode_opt.add_item(Game.mode_short_name(m), "%s  ·  %s" % [Game.mode_name(m), Game.mode_hint(m)])
+		mode_opt.add_item(Game.mode_short_name(m), Game.mode_hint(m))
 	# #480: per soort gegroepeerd, met een eigen label per rij. TDM=0, FFA=1, Style TDM=2,
 	# Style FFA=3, Gun Game=4, CTF=5, Defuse=6.
 	mode_opt.set_groups([
@@ -41,7 +41,7 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 	mode_hint.add_theme_font_size_override("font_size", 14)
 	mode_hint.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86))
 	mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mode_hint.custom_minimum_size = Vector2(0, 34)
+	mode_hint.custom_minimum_size = Vector2(0, 20)
 	var kill_box := make_spin(Game.KILLS_MIN, Game.KILLS_MAX, 1, "")
 	var time_box := make_spin(Game.TIME_MIN_MINUTES, Game.TIME_MAX_MINUTES, 1, "min")
 	var bot_box := make_spin(0, Game.BOT_COUNT_MAX, 1, "")
@@ -55,12 +55,6 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 	for n in Game.BOT_DIFFICULTY_NAMES:
 		skill_opt.add_item(n)
 	skill_opt.tooltip_text = "Bot aim, reaction and accuracy. Hard is how bots played up to v0.4.1."
-	var blurb := Label.new()
-	blurb.name = "MapBlurb"
-	blurb.add_theme_font_size_override("font_size", 14)
-	blurb.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
-	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var rows: Array = [
 		map_opt,
 		mode_opt,
@@ -71,7 +65,6 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 		labeled_row("BotsAllyRow", "Bots with you", ally_box),
 		labeled_row("BotsEnemyRow", "Bots against you", enemy_box),
 		labeled_row("BotSkillRow", "Bot skill", skill_opt),
-		blurb,
 	]
 	for i in rows.size():
 		screen.add_child(rows[i])
@@ -88,7 +81,6 @@ func build_match_rows(screen: VBoxContainer, at: int) -> void:
 	skill_opt.item_selected.connect(func(i: int) -> void:
 		sync_opts(menu._skill_opts, i)
 		on_choice_changed())
-	menu._map_blurbs.append(blurb)
 	map_opt.item_selected.connect(func(i: int) -> void:
 		sync_opts(menu._map_opts, i)
 		on_choice_changed())
@@ -264,7 +256,6 @@ func set_match_choice(map_id: StringName, mode: int) -> void:
 	for o in menu._skill_opts:
 		o.select(Game.last_bot_difficulty)
 	menu._filling_match = false
-	refresh_match_blurb(mi, mo)
 	menu.get_node("Center/Solo/TeamRow").visible = not Game.is_ffa(mo)
 	refresh_bot_rows(mo)
 	refresh_limit_labels(mo)
@@ -282,19 +273,12 @@ func defuse_maps() -> String:
 ## #82: style modes reuse the Kills box as the style limit in hundreds (30 → 3000 style).
 ## Gun Game, CTF and Defuse hide the row: their rules fix the limit. Defuse also hides Time: its
 ## rounds have their own clock and the match ends on rounds won.
-## #480: de hintregel onder de chips noemt de volledige modusnaam; bij Style zegt hij ook dat
-## stijlpunten je streaks opleveren (#494).
+## #480/#596: the only line of text on the two match screens: the full name of the mode and what wins it.
+## The numbers are in the rows below it, the map's description is the tooltip of its chip.
 func refresh_mode_hint(mo: int) -> void:
-	# mode_hint begint zelf al met de volledige naam; alleen aanvullen als dat niet zo is.
-	var full := Game.mode_name(mo)
-	var line := Game.mode_hint(mo)
-	if not line.begins_with(full):
-		line = "%s — %s" % [full, line]
-	if Game.is_style_mode(mo):
-		line += " " + tr("Style points win the round and they earn your streaks too.")
 	for l in menu._mode_hints:
 		if l != null:
-			(l as Label).text = line
+			l.text = Game.mode_hint(mo)
 
 
 func refresh_limit_labels(mo: int) -> void:
@@ -331,31 +315,6 @@ func show_match_row(field: Control, on: bool) -> void:
 	if row.get_parent() == menu.get_node_or_null("Center/Mp"):
 		on = on and menu._mp_tab == 0
 	row.visible = on
-
-
-func refresh_match_blurb(mi: int = -1, mo: int = -1) -> void:
-	if mi < 0:
-		mi = maxi(Maps.ORDER.find(selected_map()), 0)
-	if mo < 0:
-		mo = selected_mode()
-	var info := Maps.info(Maps.ORDER[mi])
-	var rule := tr("first to %d kills") % selected_kills()
-	if Game.is_ctf(mo):
-		rule = tr("first to %d flag captures") % CTF.CAPTURES_TO_WIN
-	elif Game.is_defuse(mo):
-		rule = tr("first to %d rounds, no respawns, sides swap after %d") % [Defuse.ROUNDS_TO_WIN, Defuse.ROUNDS_TO_WIN - 1]
-	elif Game.is_gun_game(mo):
-		rule = tr("first through the %d-gun ladder (knife kill = victim down a gun)") % GunGame.LADDER.size()
-	elif Game.is_style_mode(mo):
-		rule = tr("first to %d style") % Game.style_limit_for(selected_kills(), float(selected_time_min() * 60))
-	var bots_line := tr("%d %s bots") % [selected_bots(), tr(Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()])]
-	if not Game.is_ffa(mo):
-		bots_line = tr("%d %s bots with you, %d against") % [
-			selected_bot_allies(), tr(Game.BOT_DIFFICULTY_IDS[selected_bot_difficulty()]), selected_bot_enemies()
-		]
-	var clock := tr(" or %d min") % selected_time_min() if not Game.is_defuse(mo) else ""
-	for b in menu._map_blurbs:
-		b.text = "%s\n%s · %s%s · %s" % [tr(info.blurb), Game.mode_name(mo), rule, clock, bots_line]
 
 
 func selected_map() -> StringName:

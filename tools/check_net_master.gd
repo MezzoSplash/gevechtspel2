@@ -1,7 +1,7 @@
 extends "res://tools/_check_base.gd"
 ## #425, client half of tools/net_master.sh: the game with --master-server pointing at a local master.
 ## Opens Join and checks that the online list brought the announced server in as a row, that its own
-## info query answered (Online · players · map), and that the --private server is not there.
+## info query answered (players · map, the rest in the tooltip), and that the --private server is not there.
 
 
 func _arg(key: String) -> int:
@@ -25,10 +25,15 @@ func _ready() -> void:
 		await get_tree().create_timer(0.1).timeout
 		if menu._server_rows.has(address):
 			status = menu._server_rows[address].status
-			if status.text.contains("Online"):
+			if status.text.contains("players"): # the row is empty or a dash until the server has answered
 				break
 	_ok(status != null, "the announced server has a row in the server list")
-	_ok(status != null and status.text.contains("Online") and status.text.contains("Quay"), "its row shows its own status: %s" % (status.text if status else "-"))
+	var row := status.text if status else "-"
+	_ok(row.contains("0/10 players") and row.contains("Quay"), "its row says who is there and which map: %s" % row)
+	var tip := status.tooltip_text if status else "-"
+	_ok(tip.contains(address), "the tooltip has the address: %s" % tip)
+	_ok(tip.contains(" ms"), "and the ping")
+	_ok(tip.contains("build " + Game.build_version()), "and the build")
 	_ok(not menu._server_rows.has(hidden), "the --private server is not on the list")
 	var note := menu._server_box.get_node("OnlineNote") as Label
 	_ok(note.visible and note.text == "Servers online: 1", "the list says how many servers are online: %s" % note.text)

@@ -154,9 +154,11 @@ func _hint_keys(text: SpectateText) -> void:
 	await get_tree().process_frame
 	_ok(text.hint.text.begins_with(Game.prompt_key("fire")) and text.hint.text != mouse, "on a controller: its buttons (%s)" % text.hint.text)
 	PadInput.active = false
+	# Wait for the hint itself: two fast frames are shorter than the time that is left.
 	text._t = 0.01
-	await get_tree().process_frame
-	await get_tree().process_frame
+	var until := Time.get_ticks_msec() + 3000
+	while text.hint.visible and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 	_ok(not text.hint.visible and text.who.visible, "after a few seconds only the name is left")
 
 

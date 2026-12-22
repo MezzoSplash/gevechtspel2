@@ -12,7 +12,6 @@ var _name_edit: LineEdit
 var _primary: OptionButton
 var _secondary: OptionButton
 var _spins: Dictionary = {} # grenade type → SpinBox
-var _total: Label
 var _info: Label
 var _presets: Array[Button] = []
 ## Grenade-slot presets: [frags, knives] (always the full slot).
@@ -36,7 +35,7 @@ func refresh(select: int = -1) -> void:
 	_sel = clampi(_sel, 0, classes.size() - 1)
 	_list.clear()
 	for c in classes:
-		_list.add_item(_item_text(c))
+		_list.add_item(str(c.name)) # #596: the guns are on the right
 	if classes.size() > 0:
 		_list.select(_sel)
 	_new_btn.disabled = not Game.loadouts.can_add()
@@ -62,7 +61,7 @@ func _load_fields() -> void:
 	for t in _spins:
 		(_spins[t] as SpinBox).value = int((c.grenades as Dictionary).get(String(t), 0))
 	_loading = false
-	_update_total()
+	_mark_preset()
 	_update_info()
 
 
@@ -81,8 +80,8 @@ func _commit() -> void:
 	}
 	Game.loadouts.update_class(_sel, c)
 	var saved: Dictionary = Game.loadouts.classes[_sel]
-	_list.set_item_text(_sel, _item_text(saved))
-	_update_total()
+	_list.set_item_text(_sel, str(saved.name))
+	_mark_preset()
 	_update_info()
 
 
@@ -112,22 +111,8 @@ func _on_grenade_changed(_v: float, changed: StringName) -> void:
 	_commit()
 
 
-func _item_text(c: Dictionary) -> String:
-	return "%s  —  %s" % [c.name, PlayerClasses.summary(c)]
-
-
-## "FRAG  FRAG  KNIFE   3 / 3": one word per slot, empty slots as dashes.
-func _update_total() -> void:
-	var total := 0
-	var cells: PackedStringArray = []
-	for t in PlayerClasses.GRENADE_TYPES:
-		var n := int((_spins[t] as SpinBox).value) if _spins.has(t) else 0
-		total += n
-		for i in n:
-			cells.append(String(PlayerClasses.GRENADE_NAMES.get(t, t)).to_upper())
-	while cells.size() < PlayerClasses.MAX_GRENADES:
-		cells.append("—")
-	_total.text = "%s     %d / %d" % ["  ·  ".join(cells), total, PlayerClasses.MAX_GRENADES]
+## Lights the preset that matches the two counts, if any.
+func _mark_preset() -> void:
 	var frags := int((_spins[&"frag"] as SpinBox).value) if _spins.has(&"frag") else 0
 	var knives := int((_spins[&"knife"] as SpinBox).value) if _spins.has(&"knife") else 0
 	for i in _presets.size():
@@ -200,12 +185,6 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
-	var tag := Label.new()
-	tag.text = "What you spawn with. Pick one when a match starts; change it from the Esc menu."
-	tag.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
-	tag.add_theme_font_size_override("font_size", 15)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(tag)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
@@ -298,16 +277,6 @@ func _build() -> void:
 		spin.value_changed.connect(func(v: float) -> void: _on_grenade_changed(v, gt))
 		_spins[t] = spin
 		right.add_child(_field(str(PlayerClasses.GRENADE_LABELS.get(t, String(t).capitalize())), spin, 170))
-	_total = Label.new()
-	_total.add_theme_color_override("font_color", Color(0.85, 0.88, 0.92))
-	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(_total)
-	var note := Label.new()
-	note.text = tr("Max %d classes · G throws a frag, F a knife (one hit kills)") % PlayerClasses.MAX_CLASSES
-	note.add_theme_color_override("font_color", Color(0.6, 0.63, 0.68))
-	note.add_theme_font_size_override("font_size", 13)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(note)
 
 	var back := Button.new()
 	CrystalUi.back_button(back) # #484: the same back everywhere, Classes included
