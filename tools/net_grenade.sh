@@ -13,9 +13,12 @@ else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
 source "$(dirname "$0")/net_port.sh"
 PORT="$(net_free_port)"
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_grenade_server.XXXXXX.log")"
-"$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
+# Its own user:// for both halves: the player's saved streaks, classes and settings must not decide the
+# result, and a test must not overwrite them.
+DATA="$(mktemp -d)"
+XDG_DATA_HOME="$DATA/srv" "$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
 SRV=$!
-trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT
+trap 'kill "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null; rm -rf "$LOG" "$DATA"' EXIT
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break
 	sleep 0.5
@@ -24,4 +27,4 @@ if ! grep -q "Server started on port" "$LOG"; then
 	echo "server did not start; see $LOG" >&2
 	exit 2
 fi
-"$GODOT" --headless --path "$ROOT" res://tools/check_net_grenade.tscn -- "port=$PORT"
+XDG_DATA_HOME="$DATA/cli" "$GODOT" --headless --path "$ROOT" res://tools/check_net_grenade.tscn -- "port=$PORT"

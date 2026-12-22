@@ -49,7 +49,7 @@ batch() { # n, label
 	local n="$1" label="$2" i rc
 	local pids=()
 	for ((i = 0; i < n; i++)); do
-		GSP_IP_LIMIT_HOLD="${IP_LIMIT_HOLD:-5}" "$GODOT" --headless --path "$ROOT" res://tools/net_ip_limit_client.tscn -- "port=$PORT" >"$DIR/client-$label-$i.log" 2>&1 &
+		XDG_DATA_HOME="$DIR/cli-$label-$i" GSP_IP_LIMIT_HOLD="${IP_LIMIT_HOLD:-5}" "$GODOT" --headless --path "$ROOT" res://tools/net_ip_limit_client.tscn -- "port=$PORT" >"$DIR/client-$label-$i.log" 2>&1 &
 		pids+=("$!")
 		sleep 0.4
 	done

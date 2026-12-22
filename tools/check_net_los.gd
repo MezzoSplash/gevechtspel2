@@ -177,11 +177,14 @@ func _chase_and_swing(hands: LosHands) -> void:
 	hands._swing_cd = 0.0
 	print("  swing at %.1f m, kills %d" % [to2.length(), hands.kills])
 	hands._request_swing()
-	# The swing's verdict comes back over sync_los_chain; give it a round trip and a bit.
+	# The swing's verdict comes back over sync_los_chain; give it a round trip and a bit. Crouch is the
+	# air brake: without it the hands drift on for metres, behind a wall if there is one.
+	Input.action_press("crouch")
 	for _i in 20:
 		await get_tree().create_timer(0.05).timeout
 		if not is_instance_valid(hands):
-			return
+			break
+	Input.action_release("crouch")
 
 
 ## Walk the body toward the nearest bot until it is close enough that a LOS flight lands inside its

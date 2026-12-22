@@ -126,7 +126,8 @@ is in `docs/ARCHIVE-recent-work.md`; search it for the number. Player-facing rel
   `GSP_IP_LIMIT_TEST_WINDOW` can only widen the window (#457). Checks: `check_ip_limit`,
   `tools/net_ip_limit.sh`.
 - Every `tools/net_*.sh` takes a free UDP port from `tools/net_port.sh`, hands it to the client as
-  `-- port=NNNN` and keeps its own `mktemp` log: no fixed ports or `/tmp` paths (#141).
+  `-- port=NNNN` and keeps its own `mktemp` log: no fixed ports or `/tmp` paths (#141). Every Godot
+  it starts gets its own `XDG_DATA_HOME`: a run neither reads nor overwrites your own `user://`.
 - The build version is `Game.build_version()`, read from `config/version` in `project.godot`; the
   release PR bumps it with `export_presets.cfg` and `check_version_source` fails when they drift. Only
   `NET_VERSION` decides whether a client may join (#356).
