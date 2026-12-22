@@ -1378,7 +1378,7 @@ msgid "Style Free For All: most style wins. Style earns streaks too."
 msgstr "Style Free For All: de meeste stijl wint. Stijl geeft ook streaks."
 
 msgid "Gun Game: every kill gives the next gun. A knife kill sets them back."
-msgstr "Gun Game: elke kill geeft een nieuw wapen. Een meskill zet de ander terug."
+msgstr "Gun Game: elke kill een nieuw wapen. Een meskill zet de ander terug."
 
 msgid "Capture the Flag: bring the enemy flag to your own base."
 msgstr "Capture the Flag: breng de vijandelijke vlag naar je eigen basis."
