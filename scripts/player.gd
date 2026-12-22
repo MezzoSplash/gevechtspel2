@@ -511,8 +511,10 @@ func _tick_audio_bus(delta: float) -> void:
 func _process(delta: float) -> void:
 	_tick_audio_bus(delta)
 	_update_nametag(delta)
-	_draw_grapple()
 	PadInput.look(self, delta) # #430: right stick; the mouse stays in _input
+	if is_local():
+		_view.frame(self) # #591: before the rope, the gun and the HUD read the camera
+	_draw_grapple()
 
 
 ## Server: what this peer picked (or the default). Owner: what the server last confirmed.
@@ -795,11 +797,13 @@ func _physics_process(delta: float) -> void:
 		return
 	# The owner stamps its own clock with each pose, so every receiver has the send time (#365).
 	_net_sent = Time.get_ticks_msec() + _clock_cheat_ms
+	_view.tick_begin(self)
 	# #141: a correction pulls the body toward the server's copy over a few frames; the movement tick
 	# below runs from where it lands.
 	_tick_correction(delta)
 	# The local human: one movement tick in phases (scripts/move_tick.gd).
 	MoveTick.run(self, delta)
+	_view.tick_end(self)
 	_tick_interact()
 
 
@@ -820,6 +824,7 @@ func _tick_interact() -> void:
 ## A step-up moves the body up in one frame. The camera starts that much lower and catches up
 ## over a few frames, so a curb reads as a step and not a snap.
 var _step_view := 0.0
+var _view := PawnView.new() # #591: draws the camera between two ticks
 const STEP_VIEW_RATE := 18.0
 
 
@@ -833,7 +838,7 @@ func _tick_step_view(delta: float) -> void:
 		return
 	if _step_view < 0.0:
 		_step_view = minf(_step_view * exp(-STEP_VIEW_RATE * delta) + 0.0001, 0.0)
-	camera.position.y = _step_view
+	camera.position = Vector3(0.0, _step_view, 0.0) # the tick's own eye; PawnView draws it per frame
 
 
 ## Uses velocity when we simulate, otherwise position delta (puppets have velocity zeroed).
