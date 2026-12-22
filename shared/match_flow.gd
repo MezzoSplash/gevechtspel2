@@ -103,6 +103,8 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 static func send_vitals(game: GameState, peer_id: int) -> void:
 	if not game.is_networked() or not game.multiplayer.is_server():
 		return
+	if not game.multiplayer.get_peers().has(peer_id):
+		return # #575: the second send comes 1.1 s after the join, and the joiner may have left
 	for p in game.players():
 		game.sync_vitals.rpc_id(peer_id, p.peer_id, game.hp_of(p), p.armour)
 
