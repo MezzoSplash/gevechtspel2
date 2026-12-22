@@ -35,6 +35,7 @@ Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, De
 - Every shot: muzzle flash, camera kick, tracer, audio. Confirmed hit: hit marker + tick. Kill: red marker + hitstop + distinct sound.
 - Ground movement is quake-style accel/friction, not Godot's default character. Air feel is tuned in `scripts/player.gd` (`APEX_*`, `AIR_*`, `DIVE_*`).
 - Mouse look is raw. No input smoothing. The right stick (#430) is the exception and gets a radial deadzone and a curve (`PadInput.look_step`); there is no aim assist, out of fairness to mouse players.
+- The local camera is drawn between the last two physics ticks (`scripts/pawn_view.gd`, #591), so it moves on every frame above 60 Hz. Set `move_pitch`, `move_roll`, eye height and `_step_view` in the tick and never the camera's position; `tools/check_smooth_camera` measures it at 240 frames a second.
 
 ## Scope
 

@@ -10,6 +10,8 @@ var _kick := Vector2.ZERO
 var extra_fov := 0.0
 var move_pitch := 0.0 # rad, set by the player: dive roll flip (#81)
 var move_roll := 0.0 # rad, set by the player: wallrun tilt (#80)
+var view_pitch := 0.0 # rad, move_pitch as drawn this frame (PawnView, #591)
+var view_roll := 0.0 # rad, move_roll as drawn this frame
 var ads_fov := 0.0 # 0 = hip fire; sniper sets ~38
 
 
@@ -37,9 +39,9 @@ func add_shake(pitch_deg: float, yaw_deg: float, fov_amt: float) -> void:
 func _process(delta: float) -> void:
 	var k := 1.0 - exp(-RECOVER * delta)
 	_kick = _kick.lerp(Vector2.ZERO, k)
-	rotation.x = -_kick.x + move_pitch
+	rotation.x = -_kick.x + view_pitch
 	rotation.y = _kick.y
-	rotation.z = move_roll
+	rotation.z = view_roll
 	fov = lerpf(fov, _base_fov() + extra_fov, 1.0 - exp(-FOV_RECOVER * delta))
 
 
