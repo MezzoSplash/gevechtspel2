@@ -52,7 +52,11 @@ func _measure_window(size: Vector2i) -> void:
 		var pr := Rect2(panel.global_position, panel.size)
 		var br := Rect2(back.global_position, back.size)
 		var tab: String = String(tabs[i])
-		_ok(pr.size.y >= 280.0, "%s %s: de lijst is niet dichtgeklapt (%.0f px)" % [tag, tab, pr.size.y])
+		# #596: a short tab (Access) is as high as its rows; a longer one gets at least 280 px and scrolls.
+		var rows: float = (panel.get_child(0) as Control).get_combined_minimum_size().y
+		_ok(pr.size.y >= minf(280.0, rows), "%s %s: de lijst is niet dichtgeklapt (%.0f px voor %.0f px rijen)" % [tag, tab, pr.size.y, rows])
+		if rows < 280.0:
+			print("  %s %s: %.0f px rijen in %.0f px lijst" % [tag, tab, rows, pr.size.y])
 		_ok(br.position.y - pr.end.y >= AIR,
 			"%s %s: de lijst stopt %.1f px boven Back (min %d)" % [tag, tab, br.position.y - pr.end.y, int(AIR)])
 		_ok(br.position.y >= 0.0 and br.end.y <= canvas.y,
