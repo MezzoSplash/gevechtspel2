@@ -15,7 +15,7 @@ func _ready() -> void:
 	_check_bus()
 	_check_configs()
 	_check_headless()
-	_check_settings()
+	await _check_settings()
 	await _check_duck()
 	_check_seeded()
 	_check_credits()
@@ -176,9 +176,29 @@ func _check_settings() -> void:
 	cfg.load("user://settings.cfg")
 	_ok(cfg.has_section_key("audio", "ambience"), "de schuif wordt opgeslagen")
 	Game.set_ambience_vol(was)
-	var panel := FileAccess.get_file_as_string("res://scripts/settings_panel.gd")
-	_ok(panel.contains("W.row(body, \"Ambience\")"), "Settings > Audio heeft de rij Ambience")
+	await _check_row()
 	_ok(TranslationServer.get_translation_object("nl") != null and FileAccess.get_file_as_string("res://i18n/nl.po").contains("msgid \"Ambience\"\nmsgstr \"Omgeving\""), "in het Nederlands heet hij Omgeving")
+
+
+## The real panel, on its Audio tab: a row called Ambience, on screen, and its slider moves the setting.
+func _check_row() -> void:
+	var was := Game.ambience_vol
+	var panel: Node = (load("res://scenes/settings_panel.tscn") as PackedScene).instantiate()
+	add_child(panel)
+	await get_tree().process_frame
+	panel.show_tab(panel._TABS.find("Audio"))
+	var slider: HSlider = null
+	for l: Label in panel.find_children("*", "Label", true, false):
+		if l.text == "Ambience" and l.is_visible_in_tree():
+			var found := l.get_parent().find_children("*", "HSlider", true, false)
+			slider = found[0] if not found.is_empty() else null
+	_ok(slider != null and slider.is_visible_in_tree(), "Settings > Audio heeft de rij Ambience met een schuif")
+	if slider:
+		var to := 0.25 if was > 0.5 else 0.75
+		slider.value = lerpf(slider.min_value, slider.max_value, to)
+		_ok(absf(Game.ambience_vol - to) < 0.03, "die schuif zet de ambiance (%.2f)" % Game.ambience_vol)
+	Game.set_ambience_vol(was)
+	panel.free()
 
 
 func _check_duck() -> void:
