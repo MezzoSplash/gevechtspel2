@@ -186,7 +186,7 @@ func _start_free_roam() -> void:
 ## Per tick kijken welke techniek de pawn doet. Alleen de technieken die bij een stap horen tellen,
 ## zodat een sprint tijdens de wallrun-stap geen wallrun wordt.
 func _sample() -> void:
-	if player == null or not is_instance_valid(player):
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return
 	if not finished_run:
 		_tick_bomb(get_physics_process_delta_time())
