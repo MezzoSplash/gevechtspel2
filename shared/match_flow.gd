@@ -179,7 +179,7 @@ static func get_leader(game: GameState) -> int:
 ## FFA leader: most kills; a tie goes to the name that sorts first (same order as the board).
 static func top_player(game: GameState) -> int:
 	var board := get_scores(game)
-	if board.is_empty() or int(board[0].get(game.score_word(), 0)) <= 0:
+	if board.is_empty() or int(board[0].get(game.score_word(), 0)) <= game.score_start():
 		return 0
 	return int(board[0].peer_id)
 
