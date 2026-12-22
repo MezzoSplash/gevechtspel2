@@ -537,6 +537,11 @@ func score_word() -> String:
 	return "style" if is_style_mode() else "kills"
 
 
+## What score_word() reads for someone who has done nothing yet: the Gun Game board counts steps from 1.
+func score_start() -> int:
+	return 1 if is_gun_game() else 0
+
+
 ## Scoring, win checks, round clock and round reset live in MatchRules (shared/match_rules.gd).
 func team_score(team_id: int) -> int:
 	return MatchRules.team_score(self, team_id)

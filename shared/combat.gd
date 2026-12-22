@@ -414,7 +414,7 @@ static func respawn_pawn(game: GameState, p: Player) -> void:
 	if game.is_networked():
 		game.broadcast_respawn.rpc(p.peer_id, xf)
 		if not p.is_bot and not p.loadout.is_empty():
-			game.sync_weapon.rpc(p.peer_id, String(p.loadout.primary))
+			game.sync_weapon.rpc(p.peer_id, String(p.weapon_ids()[0])) # #573: Gun Game holds its step's gun
 	else:
 		p._spawn_xform = xf
 		p.apply_respawn_state()
@@ -432,7 +432,9 @@ static func reroll_bot_gun(game: GameState, p: Player) -> void:
 	p.loadout_index = i
 	p._apply_bot_loadout()
 	if game.is_networked() and game.multiplayer.is_server():
-		game.sync_weapon.rpc(p.peer_id, String(Weapon.LOADOUT[i].id))
+		# #573: in Gun Game a bot holds its step's gun, whatever the reroll says.
+		var id := p.weapon_ids()[0] if game.is_gun_game() else Weapon.LOADOUT[i].id
+		game.sync_weapon.rpc(p.peer_id, String(id))
 
 
 ## Health regen on the match authority: REGEN_DELAY s after the last hit, REGEN_RATE HP/s (bots too).
