@@ -4,6 +4,7 @@ extends "res://tools/_check_base.gd"
 ## the fight stay gone while what they told is still to be found.
 
 const SIZES := [Vector2i(1280, 720), Vector2i(2560, 1440)]
+const LANGS := ["en", "nl"] # through the TranslationServer: the Language setting stays English in a check
 const ADDRESS := "10.1.2.3:7777"
 
 var _main: Node
@@ -11,19 +12,18 @@ var _menu: Node
 
 
 func _ready() -> void:
-	var saved_lang: int = Game.language
-	for lang in 2:
-		Game.set_language(lang)
+	for lang: String in LANGS:
+		TranslationServer.set_locale(lang)
 		for size: Vector2i in SIZES:
 			await _open(size)
-			await _host_fits("%s %dx%d" % [["EN", "NL"][lang], size.x, size.y])
-	Game.set_language(0)
+			await _host_fits("%s %dx%d" % [lang, size.x, size.y])
+	TranslationServer.set_locale("en")
 	await _open(SIZES[0])
 	await _corner()
 	await _server_row()
 	await _settings()
 	_lists()
-	Game.set_language(saved_lang)
+	TranslationServer.set_locale("en")
 	print("MENU TEXT CHECK: %s (%d fail)" % ["OK" if fails == 0 else "FAIL", fails])
 	finish()
 
@@ -104,15 +104,15 @@ func _settings() -> void:
 	_ok(hint.text.contains("3D"), "Render scale explains itself on focus (%s)" % hint.text)
 	(panel._msaa as Control).grab_focus()
 	_ok(hint.text == "", "Antialiasing has nothing to add")
-	for lang in 2:
-		Game.set_language(lang)
+	for lang: String in LANGS:
+		TranslationServer.set_locale(lang)
 		for page: Node in panel._pages:
 			for strip in page.get_children():
 				if strip.has_meta(SettingsHint.META):
 					hint.say(str(strip.get_meta(SettingsHint.META)))
 					if hint.get_line_count() > SettingsHint.LINES:
 						_ok(false, "the sentence fits two lines (%s)" % hint.text)
-	Game.set_language(0)
+	TranslationServer.set_locale("en")
 	await get_tree().process_frame
 	_ok(is_equal_approx(panel.size.y, before), "the list does not move when the sentence changes")
 	var box: CheckBox = panel._vsync
