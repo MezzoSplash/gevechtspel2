@@ -1,11 +1,11 @@
-extends CanvasLayer
+extends "res://scripts/hud/trial_layer.gd"
 ## #429: HUD van de movement-tutorial. Eén regel in beeld: welke stap, de prompt met de eigen toetsen
 ## van de speler en de klok. Gianni vindt een lap tekst in beeld storend, dus verder niets.
 ## Engels, net als de rest van de game-UI; de Nederlandse vertaling komt met #432.
 ##
 ## De kaart is een CrystalStyle-schijf bovenaan; de HUD bouwt geen platte boxen (check_crystal_layout).
 
-const MARGIN := 24.0
+const CARD_TOP := 24.0
 const MIN_WIDTH := 300.0 # the card is as wide as its line; this keeps a short one from getting cramped
 
 var _run: Node
@@ -29,8 +29,8 @@ func _ready() -> void:
 	var top := MarginContainer.new()
 	top.name = "TopBand"
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_top = MARGIN
-	top.offset_bottom = MARGIN + 96.0
+	top.offset_top = CARD_TOP
+	top.offset_bottom = CARD_TOP + 96.0
 	top.add_theme_constant_override("margin_left", 0)
 	top.add_theme_constant_override("margin_right", 0)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,27 +66,22 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	_step = _label(13, Color(0.62, 0.72, 0.80))
+	_step = _card_label(13, Color(0.62, 0.72, 0.80))
 	head.add_child(_step)
 	var filler := Control.new()
 	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(filler)
-	_clock = _label(13, Color(0.62, 0.72, 0.80))
+	_clock = _card_label(13, Color(0.62, 0.72, 0.80))
 	head.add_child(_clock)
 
-	_prompt = _label(20, Color(0.93, 0.96, 1.0))
+	_prompt = _card_label(20, Color(0.93, 0.96, 1.0))
 	col.add_child(_prompt)
 
-	_hint = _label(13, Color(0.60, 0.68, 0.76))
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_top = -40.0
-	_hint.offset_bottom = -18.0
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	root.add_child(_hint)
+	_hint = _key_line(46.0)
+	_hide_streaks()
 
 
-func _label(px: int, col: Color) -> Label:
+func _card_label(px: int, col: Color) -> Label:
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)

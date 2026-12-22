@@ -1,5 +1,5 @@
 extends CanvasLayer
-## What the Trials and Style Trial HUDs share (#596): a panel at the top centre, because the minimap owns
+## What the HUDs of Trials, the Style Trial and the tutorial share (#596): a panel at the top centre, because the minimap owns
 ## the top left, and no killstreak column, because there is nobody to kill.
 
 const MARGIN := 28.0
