@@ -55,11 +55,13 @@ static func tick(b: BotBrain, delta: float) -> void:
 		var vy := b.pawn.velocity.y - float(b.pawn.get_gravity().y) * delta
 		b.pawn.velocity.y = move_toward(vy, -sink, Player.WALLRUN_RISE_DAMP * delta) if vy > -sink else -sink
 	if b.pawn._sliding:
-		# Keep the slide on its own line at sprint speed; finish_slide decides when it is over.
+		# Keep the slide on its own line; the speed is the human's slide (#592) and finish_slide decides when
+		# it is over. A bot slides only BOT_SLIDE_HOLD, so it stays around sprint speed.
 		var dir := b.pawn._slide_dir
-		var sp := maxf(Vector2(b.pawn.velocity.x, b.pawn.velocity.z).length(), Player.SPRINT_SPEED)
+		var sp := Movement.slide_speed(b.pawn, Vector2(b.pawn.velocity.x, b.pawn.velocity.z).length(), delta)
 		b.pawn.velocity.x = dir.x * sp
 		b.pawn.velocity.z = dir.z * sp
+		Movement.slide_hug(b.pawn)
 	Movement.finish_slide(b.pawn)
 	# #371: the dive has to be closed, exactly as MoveTick does for a human. Without this the landing never
 	# ran for a bot, so _diving stayed true from its first dive until it respawned, and update_stance kept
