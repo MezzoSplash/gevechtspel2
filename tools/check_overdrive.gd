@@ -81,7 +81,7 @@ func _stats(p: Player, bot: Player) -> void:
 
 	# Speed, measured through the real move tick: sprint speed times 1.25.
 	Input.action_press("sprint")
-	var fast: Array = MoveTick.wish(p, Vector2(0, -1), true, false)
+	var fast: Array = MoveTick.wish(p, Vector2(0, -1), true, false, 1.0 / 60.0)
 	Input.action_release("sprint")
 	_ok(absf(float(fast[1]) - Player.SPRINT_SPEED * 1.25) < 0.05,
 		"the sprint wish is %.2f m/s, 1.25 x %.1f" % [float(fast[1]), Player.SPRINT_SPEED])

@@ -7,9 +7,12 @@ extends RefCounted
 ## Sprint, or already faster than a walk, plus crouch. Plain crouch stays the slow stance.
 ## The keys come from the pawn (`_in_*`), not from Input, so a bot can start a slide too.
 static func try_start_slide(p: Player, on_floor: bool, locked: bool) -> void:
+	p._slide_buffer = maxf(p._slide_buffer - p.get_physics_process_delta_time(), 0.0)
+	if p._in_crouch_down and not p._diving:
+		p._slide_buffer = Player.SLIDE_BUFFER # #592: like the jump, a press just before the landing counts
 	if p._sliding or locked or p.is_dead or not on_floor or p._slide_cd > 0.0:
 		return
-	if not p._in_crouch_down:
+	if not p._in_crouch_down and p._slide_buffer <= 0.0:
 		return
 	var speed := Vector2(p.velocity.x, p.velocity.z).length()
 	if not p.is_sprinting and speed < Player.WALK_SPEED * 1.05:
@@ -20,9 +23,58 @@ static func try_start_slide(p: Player, on_floor: bool, locked: bool) -> void:
 	if p._slide_dir.length_squared() < 0.04:
 		p._slide_dir = -p.transform.basis.z
 	p._slide_dir = p._slide_dir.normalized()
+	p._slide_buffer = 0.0
+	slide_kick(p, speed)
 	p.crouch = 1.0
 	if p.slide_sfx:
 		p.slide_sfx.play()
+
+
+## The push at the start (#592): only from sprint speed, and not again within SLIDE_KICK_COOLDOWN. Speed
+## you brought along (a carry, Overdrive) is kept, the kick just never lifts it past sprint + SLIDE_KICK.
+static func slide_kick(p: Player, speed: float) -> void:
+	p._slide_kick = 0.0
+	if p._slide_kick_cd > 0.0 or speed < Player.SPRINT_SPEED * minf(p.gun_speed_mult(), 1.0) * 0.95:
+		return
+	p._slide_kick_cd = Player.SLIDE_KICK_COOLDOWN
+	p._slide_kick = clampf(Player.SPRINT_SPEED + Player.SLIDE_KICK - speed, 0.0, Player.SLIDE_KICK)
+	p.velocity.x = p._slide_dir.x * (speed + p._slide_kick)
+	p.velocity.z = p._slide_dir.z * (speed + p._slide_kick)
+
+
+## The slide's line this tick (#592): where the body goes, turned toward the keys by SLIDE_TURN_RATE.
+## Holding back does not turn it around.
+static func slide_steer(p: Player, wish: Vector3, delta: float) -> Vector3:
+	var dir := Vector3(p.velocity.x, 0.0, p.velocity.z)
+	if dir.length_squared() < 0.04:
+		return p._slide_dir
+	dir = dir.normalized()
+	if absf(dir.signed_angle_to(wish, Vector3.UP)) <= Player.CARRY_COUNTER_ANGLE:
+		dir = carry_steer(dir, wish, Player.SLIDE_TURN_RATE, delta)
+	return dir
+
+
+## The slide's speed after one tick (#592): friction, and the slope under it. Downhill gains up to
+## CARRY_MAX (a speed above it is kept, not raised), uphill brakes.
+static func slide_speed(p: Player, speed: float, delta: float) -> float:
+	var out := speed * maxf(1.0 - Player.SLIDE_FRICTION * delta, 0.0)
+	p._slide_kick *= maxf(1.0 - Player.SLIDE_FRICTION * delta, 0.0)
+	if p.is_on_floor():
+		var n := p.get_floor_normal()
+		var pull := absf(p.get_gravity().y) * n.y * (n.x * p._slide_dir.x + n.z * p._slide_dir.z)
+		out = clampf(out + pull * Player.SLIDE_SLOPE * delta, 0.0, maxf(out, Player.CARRY_MAX))
+	return out
+
+
+## Points a slide down along the ramp instead of level (#592). Level, the floor snap (0.2 m) had to pull the
+## body back every tick and lost it on ramps from 8 degrees up, and a slide without a floor is over.
+## Downhill only: uphill this would launch the body off the top.
+static func slide_hug(p: Player) -> void:
+	if not p._sliding or not p.is_on_floor():
+		return
+	var n := p.get_floor_normal()
+	if n.y > 0.5:
+		p.velocity.y = minf(-(n.x * p.velocity.x + n.z * p.velocity.z) / n.y, p.velocity.y)
 
 
 ## Minimum time so a tap still slides. After that: release, slow down, or a wall ends it.
@@ -32,7 +84,7 @@ static func finish_slide(p: Player) -> void:
 	p._slide_t += p.get_physics_process_delta_time()
 	var speed := Vector2(p.velocity.x, p.velocity.z).length()
 	var release := not p._in_crouch
-	var slow := speed < Player.WALK_SPEED * 0.95
+	var slow := speed < Player.WALK_SPEED
 	var wall := false
 	for i in p.get_slide_collision_count():
 		var n := p.get_slide_collision(i).get_normal()
@@ -315,6 +367,7 @@ static func gravity_scale(p: Player) -> float:
 ## Cooldowns and the smooth fade of the dive boost (horizontal speed only, direction kept).
 static func tick_boosts(p: Player, delta: float) -> void:
 	p._slide_cd = maxf(p._slide_cd - delta, 0.0)
+	p._slide_kick_cd = maxf(p._slide_kick_cd - delta, 0.0)
 	p._dive_cd = maxf(p._dive_cd - delta, 0.0)
 	if p._dive_fade_left <= 0.0:
 		return
@@ -350,8 +403,11 @@ static func start_dive(p: Player, from_ground: bool) -> void:
 	if dir.length_squared() < 0.04:
 		dir = -p.transform.basis.z
 	dir = dir.normalized()
-	var speed := minf(maxf(Vector2(p.velocity.x, p.velocity.z).length(), Player.SPRINT_SPEED) + Player.DIVE_BOOST, Player.DIVE_MAX)
-	var base := Vector2(p.velocity.x, p.velocity.z).length()
+	# #592: the slide's kick is the slide's; the dive out of it starts from the speed without it, as before.
+	var base := Vector2(p.velocity.x, p.velocity.z).length() - (p._slide_kick if from_ground else 0.0)
+	p._slide_kick = 0.0
+	p._slide_buffer = 0.0 # this press became a dive
+	var speed := minf(maxf(base, Player.SPRINT_SPEED) + Player.DIVE_BOOST, Player.DIVE_MAX)
 	p.velocity.x = dir.x * speed
 	p.velocity.z = dir.z * speed
 	p._dive_fade_left = maxf(speed - base, 0.0) * Player.DIVE_BOOST_FADE

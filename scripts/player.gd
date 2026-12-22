@@ -58,7 +58,15 @@ const SPRINT_FOV := 6.0
 const SPAWN_PROTECT := 1.8
 const VOID_GRACE := 1.0 # s after a respawn: out of the map is a bad spawn, not a second death
 const SLIDE_MIN := 0.35
-const SLIDE_FRICTION := 2.4
+## #592: a slide from sprint runs 0.9 s and 9 m on flat ground and ends at walking speed (Quake friction
+## is exponential: ln(13.0 / 7.6) / 0.6). It was 2.4: 0.35 s, 2.7 m, ending slower than a walk.
+const SLIDE_FRICTION := 0.6
+const SLIDE_KICK := 1.6 # m/s on top at the start, only from sprint speed and never past sprint + this
+const SLIDE_KICK_COOLDOWN := 2.0 # s between two kicks, so tapping crouch is no faster than sprinting
+const SLIDE_TURN_RATE := 1.4 # rad/s: a lean, not a corner (a carry turns 7, a roll 3.5)
+## Gravity along the slope, times this: a 15 degree ramp down gains speed, the same ramp up eats it.
+const SLIDE_SLOPE := 1.6
+const SLIDE_BUFFER := 0.1 # seconds a crouch press is kept, so a slide on landing is not eaten
 ## Carry: surf speed survives the landing. Ground friction is 10, so an exit at 16 m/s would be gone in
 ## a fraction of a second. While carry is up and a move key is held, friction is `CARRY_FRICTION`: 16
 ## m/s is still about 13.8 after `CARRY_TIME` (e^-0.15). Releasing move keys uses
@@ -178,6 +186,9 @@ var last_shot_ms := -100000 # wall clock of this pawn's last shot seen here (min
 var last_shot_tick := -100000
 var _sliding := false
 var _slide_t := 0.0
+var _slide_kick := 0.0 # m/s of the kick still in the speed; a dive out of the slide does not keep it
+var _slide_kick_cd := 0.0 # SLIDE_KICK_COOLDOWN left
+var _slide_buffer := 0.0 # SLIDE_BUFFER left
 var _slide_dir := Vector3.FORWARD
 var _step_t := 0.0
 var _step_last := -1
@@ -1482,6 +1493,9 @@ func _reset_style_track() -> void:
 	_dive_used = false
 	_dive_cd = 0.0
 	_slide_cd = 0.0
+	_slide_kick = 0.0
+	_slide_kick_cd = 0.0
+	_slide_buffer = 0.0
 	_dive_fade_left = 0.0
 	_roll_t = 0.0
 	_carry_t = 0.0
