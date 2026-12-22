@@ -22,6 +22,7 @@ func _ready() -> void:
 	await _open(SIZES[0])
 	await _corner()
 	await _server_row()
+	await _join_fields()
 	await _settings()
 	_lists()
 	TranslationServer.set_locale("en")
@@ -89,6 +90,23 @@ func _server_row() -> void:
 	rows.free()
 	_menu._server_rows.erase(ADDRESS)
 	await get_tree().process_frame
+
+
+## The longest address there is and the name of a new favourite: readable to the last character.
+func _join_fields() -> void:
+	_menu.show_screen("mp")
+	_menu.set_mp_tab(1)
+	for lang: String in LANGS:
+		TranslationServer.set_locale(lang)
+		for f in 3:
+			await get_tree().process_frame
+		for pair: Array in [[_menu.ip_edit, "255.255.255.255"], [_menu._fav_name, tr(_menu._fav_name.placeholder_text)]]:
+			var edit: LineEdit = pair[0]
+			var w := edit.get_theme_font("font").get_string_size(pair[1], HORIZONTAL_ALIGNMENT_LEFT, -1, edit.get_theme_font_size("font_size")).x
+			var room := edit.size.x - edit.get_theme_stylebox("normal").get_minimum_size().x
+			_ok(w <= room, "%s: %s fits its field (%.0f of %.0f px)" % [lang, pair[1], w, room])
+	TranslationServer.set_locale("en")
+	_menu.set_mp_tab(0)
 
 
 func _settings() -> void:
