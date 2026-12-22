@@ -45,7 +45,7 @@ func _build() -> void:
 	add_child(_title)
 	_intro = Label.new()
 	_intro.name = "Intro"
-	_intro.add_theme_font_size_override("font_size", 14)
+	_intro.add_theme_font_size_override("font_size", 16)
 	_intro.add_theme_color_override("font_color", TEXT_DIM)
 	_intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_intro)
@@ -75,8 +75,6 @@ func _build() -> void:
 
 ## Rebuilds the list from disk. Called when the screen opens and after every change.
 func refresh() -> void:
-	_intro.text = tr("Saved killcams. Press %s during the final killcam, or right after it, to keep one.") \
-		% Game.binding_text("save_clip")
 	var focus_path := ""
 	var fo := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	for r in _rows:
@@ -88,12 +86,9 @@ func refresh() -> void:
 		c.queue_free()
 	_rows.clear()
 	var found := KillcamClips.list()
-	if found.is_empty():
-		var none := Label.new()
-		none.name = "Empty"
-		none.text = "No clips yet."
-		none.add_theme_color_override("font_color", TEXT_DIM)
-		_list.add_child(none)
+	# #596: with clips on screen the list speaks for itself.
+	_intro.visible = found.is_empty()
+	_intro.text = tr("No clips yet. Press %s during the final killcam.") % Game.prompt_key("save_clip")
 	for d in found:
 		_rows.append(_make_row(d))
 	_wire_focus()

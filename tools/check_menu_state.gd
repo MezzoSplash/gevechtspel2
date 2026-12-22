@@ -77,7 +77,7 @@ func _line(case: String, mode: int, menu) -> String:
 	var time_row: Control = menu._time_boxes[0].get_parent()
 	var map_chip: ChoiceRow = menu._map_opts[0]
 	var mode_chip: ChoiceRow = menu._mode_opts[0]
-	var blurb: String = menu._map_blurbs[0].text.replace("\n", " | ")
+	var blurb: String = (menu._mode_hints[0] as Label).text
 	return "%s,%d,%s,%d,%d,%d,%d,%d,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s" % [
 		case, mode, str(menu.selected_map()), menu.selected_mode(),
 		menu.selected_kills(), menu.selected_time_min(), menu.selected_bots(),

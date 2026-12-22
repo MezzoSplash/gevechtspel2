@@ -1,5 +1,6 @@
 extends Node
-## #482: the join screen explains the action, not the query. One line, no UDP-poort-android.
+## #482/#596: the Multiplayer screen shows no sentence that explains itself: the buttons say it. The
+## status line is there only while a host or a join has something to report.
 
 var _fails := 0
 
@@ -15,17 +16,21 @@ func _ready() -> void:
 	var menu := (load("res://scenes/menu.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(menu)
 	await get_tree().create_timer(0.8).timeout
-
-	menu.set_mp_tab(1) # Join
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var hint := menu.get_node("Center/Mp/Hint") as Label
+	menu.show_screen("mp")
+	var status := menu.get_node("Center/Mp/Status") as Label
 	var ip := menu.get_node("Center/Mp/JoinRow/IpEdit") as LineEdit
-
-	_ok(hint.text == "Click a server, then Connect.", "the hint is one short line (%s)" % hint.text)
-	_ok(not hint.text.to_lower().contains("udp") and not hint.text.contains("+ 1")
-		and not hint.text.to_lower().contains("double-click"),
-		"and it explains the action, not the query")
+	for tab in 2: # Host, Join
+		menu.set_mp_tab(tab)
+		await get_tree().process_frame
+		_ok(not status.visible, "tab %d: no status line without news" % tab)
+	for l: Label in menu.get_node("Center/Mp").find_children("*", "Label", true, false):
+		var t := l.text.to_lower()
+		_ok(not t.contains("udp") and not t.contains("127.0.0.1") and not t.contains("double-click"),
+			"no line explains the network (%s)" % l.name)
+	menu.set_status("Could not connect to server")
+	_ok(status.visible and status.text == "Could not connect to server", "a failed join is still told")
+	menu.set_status("")
+	_ok(not status.visible, "and the line goes away with it")
 	_ok(ip.placeholder_text == "Address", "the address field placeholder is Address (%s)" % ip.placeholder_text)
 
 	menu.queue_free()

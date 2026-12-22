@@ -15,7 +15,6 @@ const STATUS_DIM := Color(0.72, 0.76, 0.82)
 const STATUS_OK := Color(0.55, 0.85, 0.55)
 const STATUS_WARN := Color(0.95, 0.7, 0.3)
 const STATUS_BAD := Color(0.85, 0.4, 0.35)
-const MP_HINTS := ["Host a game here; others join with your address.", "Join the official server, pick one from the list, or type an address."]
 
 ## #425: online rows the list shows at most, and a counter so a late master reply for an older
 ## refresh does not add rows to a newer one.
@@ -95,6 +94,7 @@ func build_mp_tabs() -> void:
 	var host_button := menu.get_node("Center/Mp/HostButton") as Button
 	menu._host_nodes.append(host_button)
 	host_button.text = "Host game on this PC"
+	host_button.tooltip_text = "Others join with your address."
 	var listed := CheckBox.new()
 	listed.name = "ListOnline"
 	listed.text = "List online"
@@ -176,25 +176,18 @@ func build_mp_tabs() -> void:
 	mp.add_child(add)
 	var after: Node = menu._recent_pick if menu._recent_pick else join_row
 	mp.move_child(add, after.get_index() + 1)
-	var hint := menu.get_node("Center/Mp/Hint") as Label
-	for n in [menu._fixed_box, menu._server_box, direct, join_row, menu._recent_pick, add, hint]:
+	for n in [menu._fixed_box, menu._server_box, direct, join_row, menu._recent_pick, add]:
 		if n:
 			menu._join_nodes.append(n)
 	Game.server_query.server_info.connect(menu._on_server_info)
 	menu.ip_edit.text_changed.connect(func(_t: String) -> void: remember_typed())
 	menu.port_edit.text_changed.connect(func(_t: String) -> void: remember_typed())
-	# #482: the UDP port + 1 sentence explained the query to whoever builds it. A player picks a
-	# server and presses Connect; the query itself is unchanged.
-	hint.text = "Click a server, then Connect."
 	prefill_last_server()
 	menu.set_mp_tab(menu._mp_tab)
 
 
 func set_mp_tab(i: int) -> void:
 	menu._mp_tab = clampi(i, 0, 1)
-	var st := menu.get_node_or_null("Center/Mp/Status") as Label
-	if st and (st.text in MP_HINTS):
-		st.text = MP_HINTS[menu._mp_tab]
 	for n in menu._host_nodes:
 		(n as CanvasItem).visible = menu._mp_tab == 0
 	for n in menu._join_nodes:
@@ -329,7 +322,7 @@ func watch_button(address: String) -> Button:
 	return b
 
 
-## One server: its name (click fills in, double-click joins), "address · status" under it, and on the
+## One server: its name (click fills in, double-click joins), its status under it, and on the
 ## right Join (official) or remove/save (×/+).
 func add_server_row(rows: Node, label: String, address: String, saved: bool, fixed := false, online := false) -> void:
 	var inner := VBoxContainer.new()
@@ -381,7 +374,7 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 		)
 	row.add_child(act)
 	var status := Label.new()
-	status.text = Language.t("%s · Checking…") % address
+	status.text = "Checking…"
 	status.add_theme_font_size_override("font_size", 13)
 	status.add_theme_color_override("font_color", STATUS_DIM)
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -392,8 +385,8 @@ func add_server_row(rows: Node, label: String, address: String, saved: bool, fix
 	if saved or online:
 		# No answer in 2 s: offline (or the query port is blocked).
 		menu.get_tree().create_timer(2.0, true).timeout.connect(func() -> void:
-			if is_instance_valid(status) and status.text.ends_with(Language.t("Checking…")):
-				status.text = Language.t("%s · Offline, no reply") % address
+			if is_instance_valid(status) and status.text == "Checking…":
+				status.text = "Offline, no reply"
 				status.add_theme_color_override("font_color", STATUS_BAD)
 		)
 
@@ -412,13 +405,15 @@ func on_server_info(address: String, info: Dictionary, ping_ms: int, lan: bool) 
 	var same := str(info.get("v", "")) == Game.NET_VERSION
 	var build := str(info.get("build", ""))
 	menu._server_builds[address] = build
-	status.text = Language.t("%s · Online · %d/%d players · %s %s · %d ms") % [address,
-		int(info.get("players", 0)), int(info.get("max", 10)),
-		str(info.get("map", "?")), str(info.get("mode", "")), ping_ms
-	]
-	if build != "":
-		status.text = "%s · build %s" % [status.text, build]
+	# #596: who is there and what they play. The address, the ping and the build are in the tooltip; the
+	# address only matters to whoever types one, the build only when it keeps you out.
+	status.text = Language.t("%d/%d players · %s · %s") % [int(info.get("players", 0)), int(info.get("max", 10)),
+		str(info.get("map", "?")), str(info.get("mode", ""))]
 	if not same:
-		status.text = "%s · %s" % [status.text, VersionNotice.row_text(Game.NET_VERSION, str(info.get("v", "?")), build)]
-	status.tooltip_text = Language.t("%d bots") % int(info.get("bots", 0))
+		status.text = VersionNotice.row_text(Game.NET_VERSION, str(info.get("v", "?")), build)
+	var more: PackedStringArray = [address, "%d ms" % ping_ms, Language.t("%d bots") % int(info.get("bots", 0))]
+	if build != "":
+		more.append("build %s" % build)
+	status.tooltip_text = " · ".join(more)
+	status.mouse_filter = Control.MOUSE_FILTER_STOP # a Label shows no tooltip otherwise
 	status.add_theme_color_override("font_color", STATUS_OK if same else STATUS_WARN)

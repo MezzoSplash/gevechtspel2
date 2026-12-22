@@ -1,6 +1,6 @@
 class_name SettingsWidgets
 extends RefCounted
-## Bouwstenen van het instellingenpaneel: kopjes, hints, rijen en de controls erin.
+## Bouwstenen van het instellingenpaneel: kopjes, rijen en de controls erin.
 ## Los van settings_panel.gd gehaald zodat dat bestand onder de ~700 regels blijft; alles hier is
 ## stateless, het paneel houdt zelf de controls en de _filling-vlag bij.
 
@@ -10,22 +10,13 @@ const HINT := Color(0.7, 0.74, 0.8)
 const VALUE := Color(0.93, 0.95, 0.97)
 
 
-## Small "SETTINGS" caption over the open tab's name in the light wordmark face. Returns the page title.
-static func title(body: Node, first: String) -> Label:
-	var cap := Label.new()
-	cap.text = "SETTINGS"
-	cap.add_theme_font_override("font", CrystalUi.caps_font())
-	cap.add_theme_font_size_override("font_size", 13)
-	cap.add_theme_color_override("font_color", CrystalStyle.ICE)
-	body.add_child(cap)
-	var page_title := Label.new()
-	page_title.name = "PageTitle"
-	page_title.text = first
-	page_title.add_theme_font_override("font", CrystalUi.light_font())
-	page_title.add_theme_font_size_override("font_size", 44)
-	page_title.add_theme_color_override("font_color", VALUE)
-	body.add_child(page_title)
-	return page_title
+## One title, like every other menu screen; the pale tab chip says which page is open (#596).
+static func title(body: Node) -> void:
+	var l := Label.new()
+	l.name = "PageTitle"
+	l.text = "SETTINGS"
+	l.theme_type_variation = &"TitleLabel"
+	body.add_child(l)
 
 
 static func section(body: Node, text: String) -> void:
@@ -51,24 +42,13 @@ static func section(body: Node, text: String) -> void:
 	body.add_child(head)
 
 
-static func hint(body: Node, text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(500, 0)
-	l.custom_maximum_size = Vector2(500, -1) # width cap only; -1 = no max on that axis
-	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	l.theme_type_variation = &"HintLabel"
-	l.add_theme_color_override("font_color", HINT)
-	body.add_child(l)
-	return l
-
-
-static func row(body: Node, label_text: String) -> HBoxContainer:
+## `about`: one short sentence for SettingsHint, only when the label and the value do not say it all.
+static func row(body: Node, label_text: String, about := "") -> HBoxContainer:
 	# Each setting sits on its own faint strip, like a modern shooter options list.
 	var strip := PanelContainer.new()
 	strip.theme_type_variation = &"SettingRow"
 	strip.custom_minimum_size = Vector2(0, 40)
+	strip.set_meta(SettingsHint.META, about)
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 10)
 	var l := Label.new()

@@ -39,7 +39,6 @@ var _bot_boxes: Array[SpinBox] = [] # the total (FFA, and the sum in team modes)
 var _ally_boxes: Array[SpinBox] = [] # team modes: bots on your side
 var _enemy_boxes: Array[SpinBox] = [] # team modes: bots on the other side
 var _skill_opts: Array[OptionButton] = [] # #90 bot difficulty, Solo + Host twins
-var _map_blurbs: Array[Label] = []
 var _lobby_info: Label
 var _filling_match := false
 var _screen := "home"
@@ -52,13 +51,13 @@ const HINT_GRID := "←↑↓→  Navigate      Enter / A  Select      Esc / B  
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Top-right corner, part of the menu only: hidden with it in game (HUD, pause, killcam).
+	# Bottom-right corner, part of the menu only: hidden with it in game (HUD, pause, killcam).
 	version_label.text = version_line()
 	version_label.visible = not version_label.text.is_empty()
 	# #484/#490: the pill hugs the text. With the fixed offsets it was ~150 px wide while "v0.6.7" sat
 	# on the right, so a dark empty block hung left of the word.
-	version_label.reset_size()
-	version_label.offset_left = -14.0 - version_label.get_minimum_size().x
+	# #596: the right edge is the fixed one. reset_size() moved it, and the pill hung 80 px off the corner.
+	version_label.offset_left = version_label.offset_right - version_label.get_minimum_size().x
 	$Center/Home/SoloButton.pressed.connect(func() -> void: show_screen("solo"))
 	$Center/Home/MpButton.pressed.connect(func() -> void: show_screen("mp"))
 	$Center/Home/SettingsButton.pressed.connect(func() -> void: show_screen("settings"))
@@ -163,15 +162,13 @@ func _crystal_home() -> void:
 	var mark := CrystalUi.wordmark()
 	home.add_child(mark)
 	home.move_child(mark, 0)
-	var tag := $Center/Home/Tag as Label
-	tag.add_theme_color_override("font_color", CrystalUi.MUTE.lightened(0.2))
-	# Air between the tag line and the buttons, like the mockup's hero block.
+	# Air between the wordmark and the buttons, like the mockup's hero block.
 	var gap := Control.new()
 	gap.name = "Gap"
 	gap.custom_minimum_size = Vector2(0, 12)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	home.add_child(gap)
-	home.move_child(gap, tag.get_index() + 1)
+	home.move_child(gap, 1)
 	# #387: the killstreak pick, right under Classes.
 	var streak_btn := Button.new()
 	streak_btn.name = "StreaksButton"
@@ -281,11 +278,10 @@ var _rows: MenuMatchRows
 
 
 ## #432: a language switch in Settings. Controls re-translate their own text; what the menu built
-## from pieces (the map blurb, the mode hint, the daily card lines) is rebuilt here.
+## from pieces (the mode hint, the daily card lines) is rebuilt here.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not _map_blurbs.is_empty():
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not _mode_hints.is_empty():
 		_match_rows().refresh_limit_labels(selected_mode())
-		_match_rows().refresh_match_blurb()
 		MenuDailyCard.refresh(self)
 
 
@@ -361,10 +357,6 @@ func _refresh_bot_rows(mo: int) -> void:
 
 func _show_match_row(field: Control, on: bool) -> void:
 	_match_rows().show_match_row(field, on)
-
-
-func _refresh_match_blurb(mi: int = -1, mo: int = -1) -> void:
-	_match_rows().refresh_match_blurb(mi, mo)
 
 
 func selected_map() -> StringName:
@@ -569,6 +561,7 @@ func set_status(t: String) -> void:
 	var mp_status := get_node_or_null("Center/Mp/Status") as Label
 	if mp_status:
 		mp_status.text = t
+		mp_status.visible = t != "" # #596: only there when a host or a join has something to say
 
 
 ## The saved profile name. The line edits write it on each change, so Play uses that, not a stale box.
@@ -700,9 +693,9 @@ func refresh_lobby(lobby: Dictionary, is_host: bool) -> void:
 		else:
 			orange_names.append(n)
 	if blue:
-		blue.text = "\n".join(blue_names) if blue_names.size() > 0 else "—"
+		blue.text = "\n".join(blue_names)
 	if orange:
-		orange.text = "\n".join(orange_names) if orange_names.size() > 0 else "—"
+		orange.text = "\n".join(orange_names)
 	_paint_team_button($Center/Lobby/TeamRow/BlueButton, _team == 0, Color(0.35, 0.55, 0.95))
 	_paint_team_button($Center/Lobby/TeamRow/OrangeButton, _team == 1, Color(0.92, 0.45, 0.28))
 

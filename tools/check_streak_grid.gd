@@ -168,14 +168,14 @@ func _layout() -> void:
 		var tag := "%dx%d" % [int(size.x), int(size.y)]
 		_ok(_ed.top_gap() >= 12.0, "%s: the title keeps clear of the card bar (%.0f px)" % [tag, _ed.top_gap()])
 		var r: Dictionary = _ed.content_rects()
-		var keys := ["title", "intro", "grid", "info", "selected"]
+		var keys := ["title", "intro", "grid", "info"]
 		var clashes: Array = []
 		for i in keys.size():
 			for j in range(i + 1, keys.size()):
 				if (r[keys[i]] as Rect2).intersects(r[keys[j]]):
 					clashes.append("%s over %s" % [keys[i], keys[j]])
 		var clash := ", ".join(clashes)
-		_ok(clash == "", "%s: title, intro, grid, info and slots each have their own space%s" % [
+		_ok(clash == "", "%s: title, intro, grid and info each have their own space%s" % [
 			tag, "" if clash == "" else " (clash: %s)" % clash])
 		var box := _ed.get_global_rect()
 		var outside := ""

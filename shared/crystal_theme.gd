@@ -102,6 +102,11 @@ static func _buttons(t: Theme) -> void:
 		t.set_color("font_hover_pressed_color", type, DARK_TEXT)
 	# CheckBox keeps its clear slab (rows draw the background); only the focus ring changes.
 	t.set_stylebox("focus", "CheckBox", _ring(t, "CheckBox", CUTS_SMALL))
+	# #596: the stock empty box was near-black on a near-black row, so "off" looked like nothing at all.
+	for st in ["", "_disabled"]:
+		var line := Color(TEXT, 0.35) if st != "" else TEXT
+		t.set_icon("unchecked" + st, "CheckBox", check_icon(20, line, false))
+		t.set_icon("checked" + st, "CheckBox", check_icon(20, line if st != "" else ICE, true))
 
 
 static func _primary(t: Theme) -> void:
@@ -203,6 +208,25 @@ static func _recolor_flat(t: Theme, state: String, type: String, c: Color) -> vo
 	var sb := t.get_stylebox(state, type) as StyleBoxFlat if t.has_stylebox(state, type) else null
 	if sb != null:
 		sb.bg_color = c
+
+
+## A 2 px outlined box, filled with a dark tick when it is on.
+static func check_icon(px: int, col: Color, on: bool) -> ImageTexture:
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	img.fill(col)
+	if not on:
+		img.fill_rect(Rect2i(2, 2, px - 4, px - 4), Color(0, 0, 0, 0.35))
+		return ImageTexture.create_from_image(img)
+	var a := Vector2(0.22, 0.52) * px
+	var b := Vector2(0.42, 0.72) * px
+	var c := Vector2(0.78, 0.28) * px
+	for y in px:
+		for x in px:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := minf(p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)),
+				p.distance_to(Geometry2D.get_closest_point_to_segment(p, b, c)))
+			img.set_pixel(x, y, col.lerp(DARK_TEXT, clampf(1.9 - d, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
 
 
 ## A diamond (square on its point) with a soft 1 px edge, `px` wide: the slider grabber.

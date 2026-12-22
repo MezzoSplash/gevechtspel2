@@ -114,13 +114,17 @@ func stat_lines() -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	var kp := int(d.kills.get("p", 0))
 	var kb := int(d.kills.get("b", 0))
-	out.append(PackedStringArray(["Kills", tr("%d  ·  %d vs players  ·  %d vs bots") % [kp + kb, kp, kb]]))
+	# #596: the split only when there is something to split; empty rows and blocks stay away.
+	var split := tr("%d  ·  %d vs players  ·  %d vs bots") % [kp + kb, kp, kb]
+	out.append(PackedStringArray(["Kills", split if kp > 0 and kb > 0 else str(kp + kb)]))
 	var deaths := int(d.deaths)
 	out.append(PackedStringArray(["Deaths", str(deaths)]))
 	out.append(PackedStringArray(["K/D", "%.2f" % (float(kp + kb) / float(maxi(deaths, 1)))]))
 	out.append(PackedStringArray(["Style earned", Trials.format_points(int(d.style))]))
-	out.append(PackedStringArray(["Best combo", Trials.format_points(int(d.best_combo)) if int(d.best_combo) > 0 else "—"]))
-	out.append(PackedStringArray(["Best trick kill", Trials.format_points(int(d.best_trick)) if int(d.best_trick) > 0 else "—"]))
+	if int(d.best_combo) > 0:
+		out.append(PackedStringArray(["Best combo", Trials.format_points(int(d.best_combo))]))
+	if int(d.best_trick) > 0:
+		out.append(PackedStringArray(["Best trick kill", Trials.format_points(int(d.best_trick))]))
 	return out
 
 
@@ -213,10 +217,9 @@ func _column(parent: Control) -> VBoxContainer:
 
 
 func _section(parent: Control, title: String, lines: Array[String]) -> void:
-	var head := _label(title, 15, CrystalStyle.ICE)
-	parent.add_child(head)
 	if lines.is_empty():
-		parent.add_child(_label("Nothing yet", 16, TEXT_DIM))
+		return
+	parent.add_child(_label(title, 15, CrystalStyle.ICE))
 	for l in lines:
 		parent.add_child(_label(l, 16, TEXT))
 
