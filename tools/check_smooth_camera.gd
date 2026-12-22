@@ -135,10 +135,15 @@ func _sprint() -> void:
 	var eye := _steps(rows, "eye", speed)
 	_ok(eye[0] == 0, "sprint: every frame makes its own step (%d of %d stood still)" % [eye[0], rows.size()])
 	_ok(eye[1] < 0.005, "sprint: each step fits its frame time (worst %.1f mm off)" % (eye[1] * 1000.0))
+	# The gun has its own walk bob (`Weapon`: 12 mm sideways, 10 mm up at double rate). A slow frame shows
+	# more of it, so its top speed times the frame time is allowed; anything above that is an error.
+	var k := speed / Player.WALK_SPEED
+	var bob := Vector2(0.012, 0.020).length() * k * (8.0 + 6.0 * k)
 	var rel := 0.0
 	for i in range(1, rows.size()):
-		rel = maxf(rel, absf((rows[i].gun - rows[i].eye - rows[i - 1].gun + rows[i - 1].eye).length()))
-	_ok(rel < 0.005, "sprint: the gun moves with the camera (worst %.1f mm apart)" % (rel * 1000.0))
+		var d: float = (rows[i].gun - rows[i].eye - rows[i - 1].gun + rows[i - 1].eye).length()
+		rel = maxf(rel, d - bob * rows[i].dt)
+	_ok(rel < 0.001, "sprint: the gun moves with the camera (worst %.1f mm more than its bob)" % (rel * 1000.0))
 
 
 func _stance() -> void:
