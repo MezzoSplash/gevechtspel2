@@ -2,11 +2,9 @@
   "bots": 6,
   "deaths": {
     "grenade": 1,
-    "pistol": 1,
-    "revolver": 2,
-    "shotgun": 3,
-    "smg": 1,
-    "sniper": 1
+    "lmg": 3,
+    "pistol": 2,
+    "shotgun": 7
   },
   "hashes": [
     {
@@ -14,42 +12,42 @@
       "t": 5
     },
     {
-      "hash": 2608201601,
+      "hash": 576872759,
       "t": 10
     },
     {
-      "hash": 2566742797,
+      "hash": 2376885534,
       "t": 15
     },
     {
-      "hash": 2054670050,
+      "hash": 2252584550,
       "t": 20
     },
     {
-      "hash": 944200403,
+      "hash": 1668189784,
       "t": 25
     },
     {
-      "hash": 1035374956,
+      "hash": 646567957,
       "t": 30
     },
     {
-      "hash": 1308270890,
+      "hash": 514618706,
       "t": 35
     },
     {
-      "hash": 2961183336,
+      "hash": 892560195,
       "t": 40
     },
     {
-      "hash": 388144962,
+      "hash": 797558546,
       "t": 45
     }
   ],
   "idle": {
     "bots": {
       "-1": {
-        "ammo": 3,
+        "ammo": 89,
         "dist": 20.0,
         "max_s": 1.5,
         "rc": false,
@@ -58,93 +56,89 @@
         "style": "aggressive"
       },
       "-2": {
-        "ammo": 3,
+        "ammo": 30,
         "dist": 11.0,
-        "max_s": 2.5,
+        "max_s": 2.6,
         "rc": false,
-        "spd": 0.0,
+        "spd": 6.7,
         "state": "HUNT_FLANK",
         "style": "holder"
       },
       "-3": {
-        "ammo": 9,
-        "dist": 7.0,
-        "max_s": 1.0,
+        "ammo": 35,
+        "dist": 5.0,
+        "max_s": 0.5,
         "rc": false,
-        "spd": 3.4,
+        "spd": 7.1,
         "state": "HUNT_FLANK",
         "style": "flanker"
       },
       "-4": {
-        "ammo": 35,
+        "ammo": 100,
         "dist": 10.0,
         "max_s": 1.1,
         "rc": false,
         "spd": 11.4,
-        "state": "HUNT_FLANK",
+        "state": "FIGHT",
         "style": "chaos"
       },
       "-5": {
-        "ammo": 4,
-        "dist": 27.0,
-        "max_s": 0.3,
+        "ammo": 30,
+        "dist": 10.0,
+        "max_s": 0.5,
         "rc": false,
-        "spd": 11.4,
-        "state": "HUNT_DIRECT",
+        "spd": 6.2,
+        "state": "HUNT_FLANK",
         "style": "aggressive"
       }
     },
     "by_state": {
-      "aggressive/FIGHT": 0.4,
+      "aggressive/FIGHT": 0.6,
       "aggressive/HUNT_DIRECT": 0.3,
       "aggressive/HUNT_FLANK": 1.5,
-      "chaos/COVER": 0.2,
+      "chaos/COVER": 0.0,
       "chaos/FIGHT": 0.3,
-      "chaos/HUNT_DIRECT": 0.6,
+      "chaos/HUNT_DIRECT": 0.3,
       "chaos/HUNT_FLANK": 1.1,
-      "chaos/RETREAT": 0.3,
+      "chaos/RETREAT": 0.4,
       "flanker/FIGHT": 0.5,
-      "flanker/HUNT_DIRECT": 1.0,
-      "flanker/HUNT_FLANK": 0.6,
-      "holder/COVER": 0.3,
-      "holder/FIGHT": 2.5,
-      "holder/HUNT_DIRECT": 0.3,
-      "holder/HUNT_FLANK": 2.2,
-      "holder/RETREAT": 0.2
+      "flanker/HUNT_FLANK": 0.3,
+      "holder/COVER": 0.4,
+      "holder/FIGHT": 2.6,
+      "holder/HUNT_FLANK": 2.3,
+      "holder/RETREAT": 0.1
     },
     "styles": {
       "aggressive": 1.5,
       "chaos": 1.1,
-      "flanker": 1.0,
-      "holder": 2.5
+      "flanker": 0.5,
+      "holder": 2.6
     }
   },
   "kills": {
     "grenade": 1,
-    "pistol": 1,
-    "revolver": 2,
-    "shotgun": 3,
-    "smg": 1,
-    "sniper": 1
+    "lmg": 3,
+    "pistol": 2,
+    "shotgun": 7
   },
   "map": "foundry",
   "mode": "Team Deathmatch",
   "moves": {
-    "dive": 6,
-    "grapple": 4,
-    "roll": 6,
-    "slide": 12,
-    "wallrun": 20
+    "dive": 5,
+    "grapple": 2,
+    "roll": 4,
+    "slide": 9,
+    "wallrun": 26
   },
   "seed": 1234,
   "stance_pct": {
-    "dive": 1.0,
-    "plain": 0.5,
-    "roll": 1.3,
-    "slide": 2.0
+    "dive": 1.1,
+    "plain": 0.3,
+    "roll": 1.1,
+    "slide": 1.6
   },
   "teams": [
-    4,
+    7,
     5
   ],
   "ticks": 2700

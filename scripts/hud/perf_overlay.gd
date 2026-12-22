@@ -2,10 +2,23 @@ class_name PerfOverlay
 extends RefCounted
 ## Debug overlay text (Settings > HUD > Show FPS): fps, the frame the engine measured, the CPU time it
 ## took, physics time and the draw-call count. Frame ms well above cpu ms means the GPU is behind;
-## frame ms and cpu ms together mean the CPU is. The HUD owns the label (bottom-right, so it never
-## lands on the minimap) and asks for the text each frame.
+## frame ms and cpu ms together mean the CPU is. The HUD owns the label (top right, above the
+## kill feed) and asks for the text each frame.
+
+const FEED_TOP := 72.0 # where the kill feed starts without this block (hud.tscn)
 
 var _gpu_measure := false
+
+
+## #596: the block grows down from the top edge, so its first line stays on screen, and the kill feed under
+## it moves down when the block needs the room.
+static func make_room(label: Label, feed: Control) -> void:
+	if label == null or feed == null:
+		return
+	var low := label.offset_top + label.get_combined_minimum_size().y + 6.0 if label.visible else 0.0
+	var top := maxf(FEED_TOP, low)
+	if not is_equal_approx(feed.offset_top, top):
+		feed.offset_top = top
 
 
 ## The overlay's text for `vp` at the level in Game.perf_overlay (fps only, + frame time, or all).
