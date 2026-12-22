@@ -15,7 +15,7 @@ const PO := "res://i18n/nl.po"
 const KEEP := [
 	"GEVECHT", "SPEL", "GO", "FPS", "ESC", "v", "CTF", "LMG", "SMG", "Frag", "Frags", "Knife", "Knives",
 	"Rifleman", "Breacher", "Sniper", "Runner", "Shank", "Forward+", "Mobile", "Compatibility",
-	"Online", "Offline", "ms", "fps", "build", "Guide", "STYLE KING", "FINAL KILLCAM", "BEST TRICKSHOT",
+	"Online", "Offline", "ms", "fps", "build", "Guide", "STYLE KING", "FINAL KILLCAM",
 ]
 ## Toetsen en padknoppen: "Ctrl", "Mouse 4", "LS ↑", "D-pad →", "L3", "Kp Enter", "W".
 const KEY_RE := "^(Ctrl|Shift|Alt|Space|Enter|Kp Enter|Tab|Back|Start|Esc|Escape|Backspace|Mouse [A-Za-z0-9 ]+|Wheel \\w+|[LR]S [↑↓←→]|D-pad [↑↓←→]|[LR][123TB]|[A-Z0-9]|F\\d+)$"
@@ -179,7 +179,6 @@ func _check_code_texts() -> void:
 			"version row": VersionNotice.row_text("0.5.2", "0.5.3"),
 		}
 		Game.flags = [Objective.make(Vector3.ZERO), Objective.make(Vector3.ZERO)]
-		out["flag home"] = CTF.status_text(Game, 0)
 		Objective.drop(Game.flags[0], Vector3.ZERO, 5.0)
 		out["flag dropped"] = CTF.status_text(Game, 0)
 		Objective.pick_up(Game.flags[0], 1)

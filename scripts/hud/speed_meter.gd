@@ -7,13 +7,19 @@ extends Control
 ## left names the move you are in (WALLRUN / DIVE / GRAPPLE / SLIDE / SURF, in that priority).
 ##
 ## Local pawn only, and only while it is alive and not in the killcam; the HUD decides that and
-## feeds `show_speed` every frame. The helpers are static so tools/check_speed_meter tests them
-## without a match.
+## feeds `show_speed` every frame. It shows from sprint speed on (#596): standing still at `0` says nothing.
+## `tick_shown` has slack on both sides, so it does not blink when you hover around that speed. The
+## helpers are static so tools/check_speed_meter tests them without a match.
 
 ## m/s at which the seam is fully lit. Above carry (18) on purpose: a good surf should still climb.
 const FULL_SPEED := 24.0
 ## The number turns ice from here on: just past sprint (the speed a carry starts at) is "going fast".
 const FAST_SPEED := Player.CARRY_ENTER_SPEED
+const SHOW_AT := Player.SPRINT_SPEED - 0.3
+const HIDE_AT := Player.SPRINT_SPEED * 0.75
+const HIDE_DELAY := 0.5 # s under HIDE_AT before it goes: a wall bump or a turn does not count
+const FADE_IN := 0.1
+const FADE_OUT := 0.3
 ## Exp rate the seam eases toward the speed. The number itself is never smoothed.
 const SEAM_EASE := 14.0
 const SIZE := Vector2(300, 60)
@@ -30,6 +36,8 @@ const NOTCH := Color(1, 1, 1, 0.55)
 var speed := 0.0 # m/s, as last shown
 var state := ""
 var _lit := 0.0
+var _up := false
+var _slow_t := 0.0
 var _shard: CrystalStyle
 var _chip: CrystalStyle
 
@@ -93,6 +101,24 @@ func show_speed(s: float, move_state: String, delta: float) -> void:
 	_lit = lit
 	if not same:
 		queue_redraw()
+
+
+## Every frame. `live`: there is a living local pawn to measure; without one it is gone at once.
+func tick_shown(live: bool, delta: float) -> void:
+	if not live:
+		_up = false
+		modulate.a = 0.0
+	elif speed >= SHOW_AT:
+		_up = true
+		_slow_t = 0.0
+	elif speed < HIDE_AT:
+		_slow_t += delta
+		if _slow_t >= HIDE_DELAY:
+			_up = false
+	else:
+		_slow_t = 0.0
+	modulate.a = move_toward(modulate.a, 1.0 if _up else 0.0, delta / (FADE_IN if _up else FADE_OUT))
+	visible = modulate.a > 0.0
 
 
 func lit() -> float:

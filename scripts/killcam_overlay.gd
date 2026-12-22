@@ -22,7 +22,7 @@ static func build(k: Killcam, info: Dictionary) -> void:
 	var top := bar(full, true)
 	var title_text := "FINAL KILLCAM"
 	if info.has("trick_id"):
-		title_text = "BEST TRICKSHOT"
+		title_text = Language.t("BEST TRICKSHOT")
 		if int(info.get("bank", 0)) > 0:
 			title_text = Language.t("BEST COMBO  ·  %d STYLE") % int(info.bank)
 		elif int(info.get("pts", 0)) > 0:

@@ -1,19 +1,24 @@
 class_name CtfStatus
 extends RefCounted
-## #160 HUD text for CTF: the score line under the clock and the popup for a flag event.
+## #160 HUD text for CTF: the flag rows under the score and the popup for a flag event.
 ## Static and string-only, so the HUD stays thin and the check can test the wording.
 
 
-## "BLUE 1 - 0 ORANGE  ·  first to 3" plus both flag states, and a hint when you carry the flag.
-static func line(g: Node, my_peer: int) -> String:
+## The rows under the score: only what is not normal. A flag at home says nothing; a carried or dropped one
+## does. When you carry it yourself the row tells you what to do: [[text, colour], ...].
+static func alerts(g: Node, my_peer: int) -> Array:
+	var out: Array = []
 	if g.flags.size() != 2:
-		return ""
-	var s := Language.t("BLUE %d - %d ORANGE  ·  first to %d") % [int(g.ctf_caps[0]), int(g.ctf_caps[1]), CTF.CAPTURES_TO_WIN]
-	s += "\n%s   |   %s" % [CTF.status_text(g, 0), CTF.status_text(g, 1)]
+		return out
 	for t in 2:
-		if int(g.flags[t].carrier) == my_peer and my_peer != 0:
-			s += "\n" + Language.t("YOU HAVE THE FLAG: RUN HOME")
-	return s
+		var f: Dictionary = g.flags[t]
+		if int(f.state) == Objective.AT_HOME:
+			continue
+		if my_peer != 0 and int(f.carrier) == my_peer:
+			out.push_front([Language.t("YOU HAVE THE FLAG: RUN HOME"), HudLayout.POPUP_FRIENDLY])
+		else:
+			out.append([CTF.status_text(g, t), StandingLine.team_tint(t)])
+	return out
 
 
 ## Popup title for a flag event: e.g. "ORANGE FLAG TAKEN", "BLUE SCORES".

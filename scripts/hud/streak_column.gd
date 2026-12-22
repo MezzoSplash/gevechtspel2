@@ -1,14 +1,20 @@
 class_name StreakColumn
 extends RefCounted
-## The scorestreak column on the left of the HUD (part of the HUD): the SCORESTREAK caption, one pip
-## per kill toward LOS, three slots with the picked streak's name and its cost or READY tag, the
-## arrow-key selection, the RC-XD drive line and the announcer lines. The HUD owns the scene nodes
-## and the popups ("UAV by X"); it forwards set_streak / set_rc_drive / ... here. #387: the slots show
-## the player's pick (UAV/RC-XD/LOS by default), set with set_choice.
+## The scorestreak column on the left of the HUD (part of the HUD): the pips (what you have), a slot per
+## picked streak, the arrow-key selection, the RC-XD drive line and the announcer lines. Text only where
+## it helps (#596): the next streak you can earn says what it still needs, the selected ready one which
+## key fires it; a ready slot lights up, a slot without a streak is not drawn. The HUD owns the scene
+## nodes and the popups ("UAV by X"); it forwards set_streak / set_rc_drive / ... here. #387: the slots
+## show the player's pick (UAV/RC-XD/LOS by default), set with set_choice.
 
 ## Unlit pip, and unlit on a reward's kill (UAV, RC-XD, LOS).
 const PIP_OFF := Color(1, 1, 1, 0.12)
 const PIP_MARK := Color(1, 1, 1, 0.26)
+## Slot fills: smoke while it is not earned, lit ice glass once it is ready (pale shell when selected too).
+const IDLE_FILL := Color(CrystalStyle.SMOKE, 0.55)
+const READY_FILL := Color(0.20, 0.42, 0.52, 0.92)
+const NAME_IDLE := Color(0.66, 0.70, 0.75)
+const NAME_READY := Color(0.96, 0.98, 1.0)
 ## "Friendly/Enemy radar online" at most once per RADAR_VOICE_COOLDOWN per type. With 12 bots calling
 ## UAVs the line played all match long. The popup text still shows every time.
 const RADAR_VOICE_COOLDOWN := 20.0
@@ -26,6 +32,9 @@ var sel := 0 # the slot Enter fires
 var radar_left := 0.0
 var rc_on := false
 var rc_hint: Label
+var _rc_hp := 0.0
+var _rc_life := 0.0
+var _keys := "" # the key texts on screen, to see a rebind or a switch to the controller
 var radar_voice_t := {} # "friendly"/"enemy"/... -> last play (s, ticks)
 var radar_voice_log: Array = [] # types that actually played (headless check)
 ## #387: the streak ids this player picked, one per slot. Empty slots read as &"".
@@ -44,12 +53,10 @@ func _init(hud: Control, caption: Label, slot_rects: Array[ColorRect]) -> void:
 	host.add_child(announcer)
 
 
-## #65: small caps caption, the pips under it, a cost/ready tag in each slot.
+## #65: the pips on top, a tag in each slot. The scene's caption stays hidden: the names say enough (#596).
 func build() -> void:
 	if label:
-		label.add_theme_font_size_override("font_size", 13)
-		label.add_theme_color_override("font_color", Color("#E7EDF5")) # #484
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		label.visible = false
 		pips = HBoxContainer.new()
 		pips.name = "Pips"
 		pips.add_theme_constant_override("separation", 4)
@@ -75,6 +82,7 @@ func build() -> void:
 		if slot and i < 3:
 			cost = Label.new()
 			cost.name = "Cost"
+			cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # comes in translated
 			cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cost.anchor_left = 0.0
 			cost.anchor_right = 1.0
@@ -85,7 +93,7 @@ func build() -> void:
 			cost.offset_right = -10.0
 			cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			cost.add_theme_font_size_override("font_size", 11)
+			cost.add_theme_font_size_override("font_size", 13)
 			slot.add_child(cost)
 		costs.append(cost)
 	refresh()
@@ -105,9 +113,11 @@ func set_style_mode(on: bool) -> void:
 func set_streak(kills: int, held: int, earned_bits: int) -> void:
 	var radar_new := (charges & Game.CHARGE_RADAR) == 0 and (held & Game.CHARGE_RADAR) != 0
 	var rcxd_new := (charges & Game.CHARGE_RCXD) == 0 and (held & Game.CHARGE_RCXD) != 0
+	var before := charges
 	n = kills
 	charges = held
 	earned = earned_bits
+	_follow_new(before)
 	refresh()
 	# Both at once is not expected (3 vs 5 kills); the RC-XD line wins then, it is the newer reward.
 	if rcxd_new:
@@ -116,9 +126,23 @@ func set_streak(kills: int, held: int, earned_bits: int) -> void:
 		play_announcer("res://assets/sounds/radar_standby.wav")
 
 
-## Arrow keys: -1 up, +1 down, wrapping over the three slots.
+## A streak that just became ready takes the cursor, unless the cursor is on a ready one already: so the
+## key shows without an arrow press. Not after firing one, or a double tap would fire the next.
+func _follow_new(before: int) -> void:
+	if (charges & _charge_bit(sel)) != 0:
+		return
+	for i in slots.size():
+		if (charges & ~before & _charge_bit(i)) != 0:
+			sel = i
+			return
+
+
+## Arrow keys: -1 up, +1 down, wrapping over the slots that hold a streak.
 func select(step: int) -> void:
-	sel = posmod(sel + step, 3)
+	for i in slots.size():
+		sel = posmod(sel + step, slots.size())
+		if _id_at(sel) != &"":
+			break
 	refresh()
 
 
@@ -154,6 +178,8 @@ func reset() -> void:
 ## While the local camera is in the car. `on` false hides the line.
 func set_rc_drive(on: bool, hp: float, life: float) -> void:
 	rc_on = on
+	_rc_hp = hp
+	_rc_life = life
 	if not on:
 		if rc_hint:
 			rc_hint.visible = false
@@ -177,36 +203,34 @@ func set_rc_drive(on: bool, hp: float, life: float) -> void:
 		rc_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 		rc_hint.add_theme_constant_override("outline_size", 6)
 		host.add_child(rc_hint)
-	rc_hint.text = tr("LMB DETONATE    %d HP    %ds") % [ceili(maxf(hp, 0.0)), ceili(maxf(life, 0.0))]
+	rc_hint.text = tr("%s DETONATE    %d HP    %ds") % [Game.prompt_key("fire"), ceili(maxf(hp, 0.0)), ceili(maxf(life, 0.0))]
 	rc_hint.visible = true
 	refresh()
 
 
-## Slot 0 radar (3), slot 1 RC-XD (5), slot 2 LOS (7). Crystal: idle smoke; a held charge lights the
-## ice seam; the selected held charge is the pale shell (the one Enter fires). Selected but empty is
-## lighter smoke with a white seam (the arrow-key cursor).
+## Slot 0 radar (3), slot 1 RC-XD (5), slot 2 LOS (7). Crystal: smoke while it is not earned; ready is lit
+## ice glass with a white name; ready and selected is the pale shell (the one the key fires). Selected but
+## not ready is smoke with a white seam (the arrow-key cursor).
 func refresh() -> void:
 	_refresh_extras()
 	for i in slots.size():
 		var slot := slots[i]
 		if slot == null:
 			continue
+		slot.visible = _id_at(i) != &""
 		var selected := i == sel
 		var ready := (charges & _charge_bit(i)) != 0
 		var name_l := slot.get_node_or_null("Name") as Label
 		var shell := ready and selected
 		if name_l:
 			name_l.text = _slot_name(i)
-			# The first slot's name always reads (it was never greyed); the others grey out while empty.
-			var col := Color(0.92, 0.95, 0.98) if ready or i == 0 else Color(0.55, 0.58, 0.62)
-			if shell:
-				col = HudLayout.SLOT_TEXT_ON
+			var col := HudLayout.SLOT_TEXT_ON if shell else (NAME_READY if ready else NAME_IDLE)
 			name_l.add_theme_color_override("font_color", col)
 		HudSkin.skin(slot)
-		var bg := Color(CrystalStyle.SMOKE, 0.5 if i > 0 else 0.62)
-		if shell:
-			bg = HudLayout.SLOT_ON
-		elif ready or selected:
+		var bg := IDLE_FILL
+		if ready:
+			bg = HudLayout.SLOT_ON if shell else READY_FILL
+		elif selected:
 			bg = Color(0.11, 0.14, 0.18, 0.8)
 		var edge := Color(0, 0, 0, 0)
 		if ready:
@@ -217,44 +241,75 @@ func refresh() -> void:
 
 
 func _refresh_extras() -> void:
-	if label:
-		# #484 says KILLSTREAKS; #494 says the column counts style points in a style mode, and there the
-		# caption follows the currency (the menu calls it SCORESTREAKS too).
-		label.text = "SCORESTREAKS" if style_mode else "KILLSTREAKS"
 	if pips:
+		var marks := range(slots.size()).map(_price).filter(func(c: int) -> bool: return c > 0)
+		# Kills are one pip each. Style points run into the hundreds: there the row is the way to your
+		# dearest streak.
+		var per_pip := 1.0
+		if style_mode and not marks.is_empty():
+			per_pip = float(marks.max()) / pips.get_child_count()
 		for i in pips.get_child_count():
 			var sb := (pips.get_child(i) as Panel).get_theme_stylebox("panel") as CrystalStyle
-			var lit := i < n
+			var lit := n >= (i + 1) * per_pip
 			# A brighter pip marks each cost the pick actually banks on (UAV/RCXplodie/LOS by default).
-			var mark := _costs().has(i + 1)
+			var mark := marks.any(func(c: int) -> bool: return ceili(c / per_pip) == i + 1)
 			sb.fill = HudLayout.ACCENT if lit else (PIP_MARK if mark else PIP_OFF)
+	var next := _next_slot()
 	for i in costs.size():
 		var c := costs[i]
 		if c == null:
 			continue
-		var is_ready := (charges & _charge_bit(i)) != 0
-		var cost := _cost(i)
-		var s_cost := _cost_style(i)
-		if is_ready:
-			c.text = "READY · ENTER"
-		elif style_mode:
-			c.text = "%d / %d" % [n, s_cost] if s_cost > 0 else "—"
-		else:
-			c.text = tr("%d KILLS") % cost if cost > 0 else "—"
-		var on_shell := is_ready and i == sel # refresh paints that slot pale
-		c.add_theme_color_override("font_color", HudLayout.SLOT_TEXT_ON if on_shell else (HudLayout.ACCENT if is_ready else Color(0.62, 0.66, 0.72, 0.85)))
+		var on_shell := i == sel and (charges & _charge_bit(i)) != 0 # refresh paints that slot pale
+		c.text = ""
+		if on_shell:
+			c.text = Game.prompt_key("use_streak")
+		elif i == next:
+			c.text = _still_needed(_price(i) - n)
+		c.add_theme_color_override("font_color", HudLayout.SLOT_TEXT_ON if on_shell else Color(0.80, 0.84, 0.89))
 
 
-## #387: the HUD follows the player's pick. An empty slot (a pick of one or two) shows a dash.
+## The slot you earn next: the cheapest one you do not have yet and still have to get to. -1: none.
+func _next_slot() -> int:
+	var best := -1
+	for i in slots.size():
+		var price := _price(i)
+		if price > n and (charges & _charge_bit(i)) == 0 and (best < 0 or price < _price(best)):
+			best = i
+	return best
+
+
+func _still_needed(left: int) -> String:
+	if style_mode:
+		return tr("%d STYLE") % left
+	return tr("1 KILL") if left == 1 else tr("%d KILLS") % left
+
+
+## A few times a second: a rebound key or picking up the controller changes the texts that name a key.
+func refresh_keys() -> void:
+	var now := Game.prompt_key("use_streak") + "|" + Game.prompt_key("fire")
+	if now == _keys:
+		return
+	_keys = now
+	if rc_on:
+		set_rc_drive(true, _rc_hp, _rc_life)
+	else:
+		refresh()
+
+
+## #387: the HUD follows the player's pick. A slot without a streak (a pick of one or two) is not drawn.
 func set_choice(ids: Array) -> void:
 	choice = ids
+	if _id_at(sel) == &"":
+		sel = 0
 	refresh()
 
 
-## #494: what slot i costs in style points (0 when the slot is empty).
-func _cost_style(i: int) -> int:
+## What slot i costs in the mode's currency, kills or style points (#494); 0 when the slot is empty.
+func _price(i: int) -> int:
 	var id := _id_at(i)
-	return StreakDefs.style(id) if id != &"" else 0
+	if id == &"":
+		return 0
+	return StreakDefs.style(id) if style_mode else StreakDefs.kills(id)
 
 
 func _id_at(i: int) -> StringName:
@@ -265,25 +320,11 @@ func _id_at(i: int) -> StringName:
 
 func _slot_name(i: int) -> String:
 	var id := _id_at(i)
-	return "—" if id == &"" else StreakDefs.name_of(id)
+	return "" if id == &"" else StreakDefs.name_of(id)
 
 
 func _charge_bit(i: int) -> int:
 	return StreakDefs.bit(_id_at(i))
-
-
-func _cost(i: int) -> int:
-	var id := _id_at(i)
-	return 0 if id == &"" else StreakDefs.kills(id)
-
-
-func _costs() -> Array:
-	var out: Array = []
-	for i in choice.size():
-		var c := _cost(i)
-		if c > 0:
-			out.append(c)
-	return out
 
 
 ## The radar/RC-XD lines on their cooldown (see RADAR_VOICE_COOLDOWN).

@@ -40,15 +40,52 @@ func _ready() -> void:
 	s.announcer.stream = null
 	hud.set_streak(4, Game.CHARGE_RADAR, Game.CHARGE_RADAR)
 	_ok(s.announcer.stream == null and played != null, "a charge already held plays nothing")
-	_ok((hud._streak_slots[0].get_node("Cost") as Label).text == "READY · ENTER", "a held charge reads READY")
-	_ok((hud._streak_slots[1].get_node("Cost") as Label).text == "%d KILLS" % Game.RCXD_AT, "an empty slot shows its cost")
+	_ok((hud._streak_slots[0].get_node("Cost") as Label).text == Game.prompt_key("use_streak"), "the selected ready streak names its key")
+	_ok((hud._streak_slots[1].get_node("Cost") as Label).text == "1 KILL", "the next streak says what it still needs (4 of %d)" % Game.RCXD_AT)
+	_ok((hud._streak_slots[2].get_node("Cost") as Label).text == "", "the one after that says nothing yet")
+	hud.set_streak(7, 7, 7)
+	_ok(range(3).all(func(i: int) -> bool: return ((hud._streak_slots[i].get_node("Cost") as Label).text != "") == (i == s.sel)), "three ready: only the selected one shows the key")
+	var fill := func(i: int) -> Color: return ((hud._streak_slots[i].get_node("Skin") as Panel).get_theme_stylebox("panel") as CrystalStyle).fill
+	hud.set_streak(5, Game.CHARGE_RADAR | Game.CHARGE_RCXD, 3)
+	_ok(fill.call(1).get_luminance() > fill.call(2).get_luminance() + 0.1 and fill.call(1) != fill.call(0), "ready, selected and not ready are three different fills")
+	# A rebind and the controller change the key on screen, no restart needed.
+	var keys := InputMap.action_get_events("use_streak")
+	InputMap.action_erase_events("use_streak")
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_H
+	InputMap.action_add_event("use_streak", k)
+	s.refresh_keys()
+	_ok((hud._streak_slots[0].get_node("Cost") as Label).text == "H", "a rebound key shows up")
+	InputMap.action_erase_events("use_streak")
+	for e in keys:
+		InputMap.action_add_event("use_streak", e)
+	s.refresh_keys()
+	var was_pad := PadInput.active
+	PadInput.active = true
+	hud._process(0.3) # the HUD looks a few times a second
+	var pad_key := (hud._streak_slots[0].get_node("Cost") as Label).text
+	PadInput.active = false
+	hud._process(0.3)
+	var board_key := (hud._streak_slots[0].get_node("Cost") as Label).text
+	PadInput.active = was_pad
+	_ok(pad_key != "" and pad_key != board_key and board_key == Game.prompt_key("use_streak"), "on the controller it shows the pad's button (%s, keyboard %s)" % [pad_key, board_key])
+	# A streak that becomes ready takes the cursor from one that is not; firing one does not move it on.
+	hud.set_streak(0, 0, 0)
+	hud.set_streak(5, Game.CHARGE_RCXD, Game.CHARGE_RCXD)
+	_ok(s.sel == 1, "the cursor goes to the streak that just became ready")
+	hud.set_streak(5, Game.CHARGE_RCXD | Game.CHARGE_LOS, 6)
+	_ok(s.sel == 1, "it stays put on a ready one")
+	hud.set_streak(5, Game.CHARGE_LOS, 6)
+	_ok(s.sel == 1, "after firing it does not jump to the next: a double tap fires one")
+	s.sel = 0
+	hud.set_streak(4, Game.CHARGE_RADAR, Game.CHARGE_RADAR)
 	var lit := 0
 	for pip in s.pips.get_children():
 		if ((pip as Panel).get_theme_stylebox("panel") as CrystalStyle).fill == HudLayout.ACCENT:
 			lit += 1
 	_ok(lit == 4, "the pips count the kills (%d lit)" % lit)
 	hud.set_rc_drive(true, 40.0, 6.0)
-	_ok(s.rc_hint != null and s.rc_hint.visible and s.rc_hint.text.begins_with("LMB DETONATE"), "the RC-XD line shows while driving")
+	_ok(s.rc_hint != null and s.rc_hint.visible and s.rc_hint.text.begins_with(Game.prompt_key("fire") + " DETONATE"), "the RC-XD line shows while driving")
 	hud.reset_session()
 	_ok(s.n == 0 and s.charges == 0 and not s.rc_hint.visible, "leaving the match clears the column")
 

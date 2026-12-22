@@ -175,7 +175,7 @@ func _hud() -> void:
 	hud.set_streak_choice([&"rcxd", &"los"])
 	_ok(_slot_name(hud, 0) == "RCXplodie", "slot 0 names RCXplodie")
 	_ok(_slot_name(hud, 1) == "LOS", "slot 1 names LOS")
-	_ok(_slot_name(hud, 2) == "—", "an empty slot reads a dash")
+	_ok(not (hud._streak_slots[2] as Control).visible, "a slot without a streak is not drawn")
 	hud.set_streak_choice(StreakDefs.default_ids())
 	_ok(_slot_name(hud, 0) == "UAV", "slot 0 names UAV again")
 	_ok(_slot_name(hud, 2) == "LOS", "slot 2 names LOS again")

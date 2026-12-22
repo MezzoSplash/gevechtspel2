@@ -3,6 +3,8 @@ extends VBoxContainer
 ## Trickshot by this machine's pawn (part of the HUD): the big gold word above the crosshair, the
 ## points and combo under it, a sting. Pops in, holds HOLD, fades over FADE. Gold: a trick reward.
 
+const TOP := -250.0 # px from the screen centre; StandingLine.stack pushes it down when a popup needs the room
+const HEIGHT := 110.0
 const HOLD := 1.5
 const FADE := 0.45
 const _SFX := preload("res://assets/sounds/trickshot.wav")
@@ -22,8 +24,8 @@ func _init() -> void:
 	anchor_bottom = 0.5
 	offset_left = -480.0
 	offset_right = 480.0
-	offset_top = -250.0
-	offset_bottom = -140.0
+	offset_top = TOP
+	offset_bottom = TOP + HEIGHT
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("separation", 0)
 	visible = false

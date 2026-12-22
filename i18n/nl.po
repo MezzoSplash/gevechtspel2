@@ -1050,9 +1050,6 @@ msgstr "VOLGENDE RONDE OVER %d"
 msgid "%s: SCORES"
 msgstr "%s: SCORES"
 
-msgid "Class changes at next spawn"
-msgstr "Klasse wisselt bij de volgende spawn"
-
 msgid "Message (Enter send, Esc cancel)"
 msgstr "Bericht (Enter verstuurt, Esc annuleert)"
 
@@ -1074,9 +1071,6 @@ msgstr "Eigen radar online"
 msgid "Enemy radar online"
 msgstr "Vijandelijke radar online"
 
-msgid "ENEMY "
-msgstr "VIJANDELIJKE "
-
 msgid "Friendly RC-XD deployed"
 msgstr "Eigen RC-XD ingezet"
 
@@ -1088,12 +1082,6 @@ msgstr "Radar stand-by"
 
 msgid "RC-XD ready for deployment"
 msgstr "RC-XD klaar voor inzet"
-
-msgid "READY · ENTER"
-msgstr "KLAAR · ENTER"
-
-msgid "LMB DETONATE    %d HP    %ds"
-msgstr "LMB OPBLAZEN    %d HP    %ds"
 
 msgid "No players"
 msgstr "Geen spelers"
@@ -1109,12 +1097,6 @@ msgstr "%d %s wint"
 
 msgid "FREE FOR ALL"
 msgstr "FREE FOR ALL"
-
-msgid "  ·  leader %d"
-msgstr "  ·  leider %d"
-
-msgid "  ·  leading"
-msgstr "  ·  aan kop"
 
 msgid "KILLED BY %s"
 msgstr "GEDOOD DOOR %s"
@@ -1175,9 +1157,6 @@ msgstr "%d STYLE"
 
 msgid "YOUR ROUND  ·  "
 msgstr "JOUW RONDE  ·  "
-
-msgid "BLUE %d - %d ORANGE  ·  first to %d"
-msgstr "BLAUW %d - %d ORANJE  ·  eerst bij %d"
 
 msgid "YOU HAVE THE FLAG: RUN HOME"
 msgstr "JIJ HEBT DE VLAG: REN NAAR HUIS"
@@ -1485,9 +1464,6 @@ msgstr "VLAG VAN %s: GEPAKT DOOR %s"
 msgid "%s FLAG: DROPPED %ds"
 msgstr "VLAG VAN %s: GEVALLEN %ds"
 
-msgid "%s FLAG: HOME"
-msgstr "VLAG VAN %s: THUIS"
-
 msgid "Could not join: the server sent no protocol version (perhaps a much older build)."
 msgstr "Kon niet joinen: de server gaf geen protocolversie terug (mogelijk een veel oudere build)."
 
@@ -1518,12 +1494,6 @@ msgstr "kan niet joinen: protocol v%s, jij v%s%s"
 msgid "Cannot join: protocol version"
 msgstr "Kan niet joinen: protocolversie"
 
-msgid "Class changes at next spawn: %s"
-msgstr "Klasse wisselt bij de volgende spawn: %s"
-
-msgid "Class: %s"
-msgstr "Klasse: %s"
-
 msgid "Clip saved · Menu → Career → Clips"
 msgstr "Clip bewaard · Menu → Carrière → Clips"
 
@@ -1532,3 +1502,36 @@ msgstr "De clip is niet bewaard"
 
 msgid "CHALLENGE DONE  ·  %s"
 msgstr "UITDAGING GEHAALD  ·  %s"
+
+msgid "ENEMY %s"
+msgstr "VIJANDELIJKE %s"
+
+msgid "%s DETONATE    %d HP    %ds"
+msgstr "%s OPBLAZEN    %d HP    %ds"
+
+msgid "1 KILL"
+msgstr "1 KILL"
+
+msgid "ATTACK"
+msgstr "AANVAL"
+
+msgid "DEFEND"
+msgstr "VERDEDIG"
+
+msgid "BOMB PLANTED ON %s"
+msgstr "BOM GEPLANT OP %s"
+
+msgid "DAILY"
+msgstr "DAGELIJKS"
+
+msgid "BEST TRICKSHOT"
+msgstr "BESTE TRICKSHOT"
+
+msgid "%d × %s lost"
+msgstr "%d × %s kwijt"
+
+msgid "next %s"
+msgstr "hierna %s"
+
+msgid "LAST GUN"
+msgstr "LAATSTE WAPEN"

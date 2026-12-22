@@ -11,10 +11,10 @@ var _chat: HudChat
 var _local_peer_id := 0
 var _freeze_left := 0.0
 ## Notice line and streak/flag popup: scripts/hud/notice_layer.gd.
-var _overdrive_label: Label # #388: the Overdrive countdown
 var _notice_layer: HudNotice
 var _player: Player # the local pawn from bind_player; crosshair bloom follows it
-var _standing: StandingLine # FFA place / CTF flags under the clock, made on the first refresh
+var _standing := StandingLine.new() # the score, flags and bomb under the clock; stacks the popups below it
+var _news_up := false # the popup on screen is flag or bomb news
 var _standing_t := 0.0
 
 ## Geometry and palette: shared/hud_layout.gd (one source; check_hud_column compares the scene with it).
@@ -62,13 +62,11 @@ var streaks: StreakColumn
 ]
 @onready var timer_label: Label = $Timer
 @onready var kill_feed: KillFeed = $KillFeed
-@onready var presence_feed: VBoxContainer = $PresenceFeed
 @onready var chat_log: VBoxContainer = $ChatLog
 @onready var chat_input: LineEdit = $ChatInput
 
 const _FEED_ICONS := KillFeed.ICONS # killcam and checks read it here
 const _POPUP_FRIENDLY := HudLayout.POPUP_FRIENDLY
-const POPUP_TOP := HudLayout.POPUP_TOP
 const _POPUP_HOSTILE := HudLayout.POPUP_HOSTILE
 const TRICK_COLOR := HudLayout.TRICK
 ## Trick popup (TrickPopup), the Tab board with its round cards (HudBoard): scripts/hud/.
@@ -124,7 +122,8 @@ func _ready() -> void:
 	_notice_layer.setup(get_node_or_null("Bottom") as VBoxContainer, self)
 	trick = TrickPopup.new()
 	add_child(trick)
-	_chat = HudChat.new(chat_log, chat_input, presence_feed, _name_color)
+	add_child(_standing)
+	_chat = HudChat.new(chat_log, chat_input, _name_color)
 	call_deferred("bind_player", null)
 
 
@@ -249,7 +248,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Chat and the presence feed: scripts/hud/hud_chat.gd. These names stay for the HUD's own callers.
+## Chat, with who joined and left: scripts/hud/hud_chat.gd. These names stay for the HUD's own callers.
 func _open_chat() -> void:
 	_chat.open()
 
@@ -381,7 +380,7 @@ func show_radar_event(by_name: String, team: int, friendly: bool) -> void:
 		show_popup(StreakDefs.name_of(&"uav").to_upper(), _POPUP_FRIENDLY, by_name, team)
 	else:
 		_play_radar_voice("enemy")
-		show_popup(tr("ENEMY ") + StreakDefs.name_of(&"uav").to_upper(), _POPUP_HOSTILE, by_name, team)
+		show_popup(tr("ENEMY %s") % StreakDefs.name_of(&"uav").to_upper(), _POPUP_HOSTILE, by_name, team)
 
 
 ## RC-XD switched on. Own team (and you) get the plain title and "Friendly RC-XD deployed"; the other
@@ -392,7 +391,7 @@ func show_rc_event(by_name: String, team: int, friendly: bool) -> void:
 		show_popup(StreakDefs.name_of(&"rcxd").to_upper(), _POPUP_FRIENDLY, by_name, team)
 	else:
 		_play_radar_voice("rcxd_enemy")
-		show_popup(tr("ENEMY ") + StreakDefs.name_of(&"rcxd").to_upper(), _POPUP_HOSTILE, by_name, team)
+		show_popup(tr("ENEMY %s") % StreakDefs.name_of(&"rcxd").to_upper(), _POPUP_HOSTILE, by_name, team)
 
 
 ## While the local camera is in the car. `on` false hides the line.
@@ -406,10 +405,13 @@ func clear_radar() -> void:
 
 ## Top centre, under the round clock: what was switched on, and by whom (name in team colour).
 ## #160: popup for a flag event, gold when it is good for your team, red when not.
-func _on_flag_event(kind: String, team: int, by_name: String) -> void:
+func _on_flag_event(kind: String, team: int, by_name: String, peer := 0) -> void:
+	_standing_t = 0.0
+	if kind == "taken" and peer != 0 and peer == _local_peer_id:
+		return # yours: the row "YOU HAVE THE FLAG" says it for as long as it is true
 	var good := CtfStatus.is_good(kind, team, Game.local_team())
 	show_popup(CtfStatus.popup_title(kind, team), _POPUP_FRIENDLY if good else _POPUP_HOSTILE, by_name, CtfStatus.actor_team(kind, team))
-	_standing_t = 0.0
+	_news_up = true
 
 
 ## #161: a bomb event as a popup (planted, defused, and for the attackers the carrier, drop and pickup);
@@ -419,11 +421,13 @@ func _on_defuse_event(kind: String, team: int, peer: int) -> void:
 	if my_team < 0 or not Game.is_defuse():
 		return
 	_ensure_defuse_hud()
-	var title := DefuseStatus.popup_title(kind, Defuse.attacking(Game, my_team), peer != 0 and peer == _local_peer_id)
+	var title := DefuseStatus.popup_title(kind, Defuse.attacking(Game, my_team), peer != 0 and peer == _local_peer_id,
+		DefuseStatus.site_name(Game, int(Game.defuse.get("site", -1))) if kind == "planted" else "")
 	if title != "":
 		var good := DefuseStatus.is_good(kind, team, my_team)
 		var mine := peer != 0 and peer == _local_peer_id and kind == "carrier"
 		show_popup(title, _POPUP_FRIENDLY if good else _POPUP_HOSTILE, Game._display_name_for(peer) if peer != 0 and not mine else "", team)
+		_news_up = true
 	var b := DefuseStatus.banner(kind, team, my_team, int(Game.defuse.get("why", 0)), int(Game.defuse.get("attack", 0)))
 	if not b.is_empty():
 		defuse_hud.show_banner(str(b[0]), str(b[1]), bool(b[2]))
@@ -457,42 +461,31 @@ func _tick_defuse(delta: float) -> void:
 	defuse_hud.tick(delta, _player if is_instance_valid(_player) else null, death_layer, watched)
 
 
-## #388: the Overdrive countdown, top centre. 0 hides it. The glow is on the body; this is the timer
-## so the driver knows how long the monster lasts.
+## #388: the Overdrive countdown, a row under the standing. 0 hides it.
 func show_overdrive(seconds: float) -> void:
-	if _overdrive_label == null:
-		_overdrive_label = Label.new()
-		_overdrive_label.name = "OverdriveLabel"
-		_overdrive_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_overdrive_label.add_theme_font_size_override("font_size", 20)
-		_overdrive_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_overdrive_label.position.y += 96.0
-		_overdrive_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_overdrive_label)
-	_overdrive_label.visible = seconds > 0.0
-	if seconds > 0.0:
-		_overdrive_label.text = "OVERDRIVE  %.1f" % seconds
-		_overdrive_label.add_theme_color_override("font_color", Overdrive.GLOW_COLOR)
+	_standing.show_overdrive(seconds)
 
 
 ## LOS came on. Gold, same family as a friendly radar. The box going gold is the unlock; no voice line.
 func show_los(line: String, team: int) -> void:
 	if _notice_layer: # `line` says what happened, it is no name: no "by" in front of it (#576)
 		_notice_layer.show_popup(StreakDefs.name_of(&"los").to_upper(), _POPUP_FRIENDLY,
-			"[center][color=#%s]%s[/color][/center]" % [_name_color(line, team).to_html(false), _bb_escape(line)], _popup_top())
+			"[center][color=#%s]%s[/color][/center]" % [_name_color(line, team).lightened(StandingLine.TEAM_LIFT).to_html(false), _bb_escape(line)], HudLayout.POPUP_TOP)
+		_news_up = false
 
 
 func show_popup(title: String, title_col: Color, by_name: String, team: int) -> void:
 	if _notice_layer == null:
 		return
 	# The layer renders; the colours and the escaped name are this side's job (team/FFA knowledge).
-	var col: Color = _name_color(by_name, team)
+	var col: Color = _name_color(by_name, team).lightened(StandingLine.TEAM_LIFT)
 	var by := "[center][color=#d8dade]%s[/color] [color=#%s]%s[/color][/center]" % [tr("by"),
 		col.to_html(false), _bb_escape(by_name)
 	]
 	if by_name.strip_edges() == "":
 		by = "" # nobody did it (a flag home on its timer) or it is your own news: no dangling "by"
-	_notice_layer.show_popup(title, title_col, by, _popup_top())
+	_notice_layer.show_popup(title, title_col, by, HudLayout.POPUP_TOP)
+	_news_up = false
 
 
 func _hide_popup() -> void:
@@ -505,7 +498,7 @@ func popup_control() -> Control:
 	return _notice_layer.popup_box() if _notice_layer else null
 
 
-## Small line above the weapon boxes ("Class changes at next spawn"). Fades by itself.
+## Small line above the speed meter ("Clip saved"). Fades by itself.
 func show_notice(text: String, seconds: float = 3.0) -> void:
 	if _notice_layer == null:
 		return
@@ -529,8 +522,7 @@ func _play_radar_voice(kind: String) -> void:
 	streaks.play_radar_voice(kind)
 
 
-## Grenade slot: frags on G, throwing knives on F (only shown when the class carries knives).
-## Sits at the right end of the HP row (#65); the key letter is dimmer than the count.
+## Frags and throwing knives, above the HP bar: WeaponBar.
 func set_grenades(n: int, knives: int = 0) -> void:
 	weapons.set_grenades(n, knives)
 
@@ -616,12 +608,12 @@ func set_round_end_calm(on: bool) -> void:
 
 func calm_nodes() -> Array:
 	var out: Array = []
-	for path in ["HpCorner", "WeaponCorner", "StreakSlots", "Minimap", "KillFeed", "PresenceFeed", "Timer", "Death"]:
+	for path in ["HpCorner", "WeaponCorner", "StreakSlots", "Minimap", "KillFeed", "Timer", "Death"]:
 		var n := get_node_or_null(path)
 		if n:
 			out.append(n)
 	out.append_array($Bottom.get_children().filter(func(n: Node) -> bool: return n.name != &"Notice"))
-	for n in [_standing, popup_control(), _death_report, combo_meter, speed_meter, trick, defuse_hud, _overdrive_label, overlay]:
+	for n in [_standing, popup_control(), _death_report, combo_meter, speed_meter, trick, defuse_hud, overlay]:
 		if n != null and is_instance_valid(n):
 			out.append(n)
 	return out
@@ -724,26 +716,11 @@ func style_king_text() -> String:
 
 
 func _refresh_standing() -> void:
-	if _standing == null:
-		_standing = StandingLine.new()
-		add_child(_standing)
-	_standing.refresh(_local_peer_id)
-
-
-func _place_standing() -> void:
-	if _standing:
-		_standing.place()
-
-
-## Top of the streak/flag popup: under the CTF/Defuse status block there, the usual spot otherwise.
-static func _popup_top() -> float:
-	return HudLayout.CTF_TOP + HudLayout.CTF_HEIGHT + HudLayout.POPUP_GAP if Game.is_ctf() or Game.is_defuse() else POPUP_TOP
+	_standing.refresh(_local_peer_id, _freeze_left > 0.0 or not Game._round_active, _news_up and _notice_layer.popup_visible())
 
 
 static func _ordinal(n: int) -> String:
 	return StandingLine.ordinal(n)
-
-
 
 
 ## The Tab board: HudBoard, built by ScoreboardView.
@@ -764,6 +741,9 @@ func _process(delta: float) -> void:
 	if _standing_t <= 0.0:
 		_standing_t = 0.25
 		_refresh_standing()
+		streaks.refresh_keys()
+		weapons.refresh_keys()
+	_standing.stack(popup_control(), trick, defuse_hud)
 	fps_label.visible = Game.perf_label_visible()
 	if Game.perf_label_visible():
 		fps_label.text = _perf_text()
@@ -846,8 +826,7 @@ func _tick_speed_meter(delta: float) -> void:
 		return
 	var p := _player if is_instance_valid(_player) else null
 	var on := p != null and not death_layer.visible and not Game.killcam_active
-	if speed_meter.visible != on:
-		speed_meter.visible = on
 	if on:
 		speed_meter.show_speed(SpeedMeter.flat_speed(p.velocity), SpeedMeter.state_of(p), delta)
-		board.stats.note_speed(speed_meter.speed) # #324 top speed, as the meter showed it
+		board.stats.note_speed(speed_meter.speed) # #324 top speed, as the meter measured it
+	speed_meter.tick_shown(on, delta)

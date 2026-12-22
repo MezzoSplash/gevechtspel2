@@ -6,6 +6,7 @@ extends "res://tools/_check_base.gd"
 func _ready() -> void:
 	_check_helpers()
 	_check_easing()
+	_check_shown()
 	await _check_hud()
 	print("SPEED METER CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAIL", fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -48,6 +49,37 @@ func _check_easing() -> void:
 	_ok(absf(a.lit() - SpeedMeter.fill_of(12.0)) < 0.01, "a second of the same speed settles on it")
 	for n in [m, a, b]:
 		n.queue_free()
+
+
+## #596 A13: from sprint on, without blinking around the edge.
+func _check_shown() -> void:
+	print("-- when it shows")
+	var m := SpeedMeter.new()
+	add_child(m)
+	m.modulate.a = 0.0
+	var run := func(s: float, secs: float) -> void:
+		for i in roundi(secs * 60.0):
+			m.show_speed(s, "", 1.0 / 60.0)
+			m.tick_shown(true, 1.0 / 60.0)
+	run.call(0.0, 1.0)
+	_ok(not m.visible, "standing still: no meter")
+	run.call(5.5, 1.0)
+	_ok(not m.visible or 5.5 >= SpeedMeter.SHOW_AT, "walking: no meter")
+	run.call(Player.SPRINT_SPEED, 0.3)
+	_ok(m.visible and m.modulate.a == 1.0, "sprinting: there it is")
+	var low := 1.0
+	for i in 20: # hovering around the edge, a tenth of a second each way
+		run.call(SpeedMeter.SHOW_AT - 1.0 if i % 2 == 0 else SpeedMeter.SHOW_AT + 0.2, 0.1)
+		low = minf(low, m.modulate.a)
+	run.call(0.0, SpeedMeter.HIDE_DELAY * 0.8)
+	low = minf(low, m.modulate.a)
+	_ok(low == 1.0, "around that speed and on a short stop it does not blink (%.2f)" % low)
+	run.call(0.0, 1.0)
+	_ok(not m.visible, "after a real stop it goes")
+	run.call(Player.SPRINT_SPEED, 0.3)
+	m.tick_shown(false, 1.0 / 60.0)
+	_ok(not m.visible, "without a living pawn it is gone at once")
+	m.queue_free()
 
 
 func _check_hud() -> void:

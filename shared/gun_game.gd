@@ -81,10 +81,8 @@ static func arm(g: Node, peer: int) -> void:
 		g.sync_weapon.rpc(peer, String(id))
 
 
-## HUD line for a step: "RIFLE  →  next LMG", or "PISTOL  ·  LAST GUN".
+## HUD line for a step: "3 / 8  ·  next LMG", or "8 / 8  ·  LAST GUN". The gun you hold is on the weapon bar.
 static func hud_line(level: int) -> String:
-	var now := Game.weapon_display_name(weapon_at(level)).to_upper()
 	var nxt := next_weapon(level)
-	if nxt == &"":
-		return "%s  ·  LAST GUN" % now
-	return "%s  →  next %s" % [now, Game.weapon_display_name(nxt).to_upper()]
+	var tail := Language.t("LAST GUN") if nxt == &"" else Language.t("next %s") % Game.weapon_display_name(nxt).to_upper()
+	return "%d / %d  ·  %s" % [level + 1, LADDER.size(), tail]

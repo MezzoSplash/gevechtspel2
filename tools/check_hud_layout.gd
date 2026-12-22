@@ -18,7 +18,7 @@ func _check_size(sz: Vector2) -> void:
 	print("-- %dx%d" % [sz.x, sz.y])
 	var hud := await _live_hud(sz, Game.MODE_FFA)
 	var rects := {}
-	for n in ["Timer", "FfaStanding", "StreakPopup", "Minimap", "StreakSlots", "PresenceFeed", "ChatLog",
+	for n in ["Timer", "FfaStanding", "StreakPopup", "Minimap", "StreakSlots", "ChatLog",
 			"Bottom/Notice", "Bottom/Reloading", "Speed", "HpCorner/HpWrap", "WeaponCorner/Weapons", "Fps", "KillFeed"]:
 		var c := hud.get_node_or_null(n) as Control
 		if c == null:
@@ -42,8 +42,6 @@ func _check_size(sz: Vector2) -> void:
 	# Left column, top to bottom: minimap, streak slots, chat log.
 	_ok(not _hit(rects, "Minimap", "StreakSlots"), "streak column clear of the minimap")
 	_ok(not _hit(rects, "StreakSlots", "ChatLog"), "streak column clear of the chat log")
-	_ok(not _hit(rects, "PresenceFeed", "StreakPopup"), "presence feed clear of the streak popup")
-	_ok(not _hit(rects, "PresenceFeed", "StreakSlots"), "presence feed clear of the streak column")
 	# The perf overlay carries up to five lines in Full mode; every mode must clear the rest.
 	for mode in range(1, Game.PERF_NAMES.size()):
 		Game.perf_overlay = mode
@@ -124,23 +122,29 @@ func _check_size(sz: Vector2) -> void:
 	await get_tree().process_frame
 
 
-## CTF puts a three-line status block under the clock and moves the popup beneath it.
+## CTF at its fullest: the score, both flags away, Overdrive's timer; the popup hangs under all of it.
 func _check_ctf_stack() -> void:
 	print("-- CTF top stack")
 	var hud := await _live_hud(Vector2(1920, 1080), Game.MODE_CTF)
 	var timer := (hud.get_node("Timer") as Control).get_global_rect()
-	hud._place_standing()
+	Game.flags = [{"state": Objective.DROPPED, "carrier": 0, "drop_t": 9.0}, {"state": Objective.DROPPED, "carrier": 0, "drop_t": 4.0}]
+	hud._standing.refresh(1)
+	hud.show_overdrive(5.0)
+	await get_tree().process_frame
+	hud._standing.stack(hud.popup_control(), hud.trick, null)
 	await get_tree().process_frame
 	var standing := (hud.get_node_or_null("FfaStanding") as Control).get_global_rect()
+	_ok(hud._standing.text.split("\n").size() == 4, "score, two flags and the timer (%s)" % hud._standing.text.c_escape())
 	_ok(timer.end.y <= standing.position.y + 0.5, "CTF status block below the clock (%s / %s)" % [timer, standing])
-	_ok(Hud._popup_top() >= standing.end.y, "CTF popup below the status block")
+	_ok(hud.popup_control().get_global_rect().position.y >= standing.end.y, "CTF popup below the status block")
+	Game.flags = []
 	hud.get_parent().queue_free()
 	await get_tree().process_frame
 
 
 func _live_hud(sz: Vector2, mode: int) -> Hud:
 	Game.mode = mode
-	# The popup and the standing line are built lazily; both need a real HUD in a real rect.
+	# The popup and the standing line need a real HUD in a real rect.
 	var root := Control.new()
 	root.size = sz
 	add_child(root)
@@ -151,13 +155,14 @@ func _live_hud(sz: Vector2, mode: int) -> Hud:
 	var timer := hud.get_node("Timer") as Label
 	timer.visible = true
 	timer.text = "10:00"
-	hud.show_notice("Class: Rifle")
+	hud.show_notice("Clip saved")
 	hud.show_popup("UAV", Color.GOLD, "Bot 3", 0)
 	hud.set_reloading(true)
 	hud.set_grenades(2, 1)
 	hud.speed_meter.visible = true # normally only with a live local pawn
 	hud.set_process(false) # keep the meter shown: _process would hide it without a pawn
-	hud._refresh_standing()
+	hud._standing.refresh(1)
+	hud._standing.stack(hud.popup_control(), hud.trick, null)
 	for i in 3:
 		await get_tree().process_frame
 	return hud

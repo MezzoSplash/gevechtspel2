@@ -29,7 +29,7 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var menu = main.get_node("CanvasLayer/Menu")
 	Game.round_ended.connect(func(w: int, n: String, _s: Dictionary) -> void: ended.append([w, n]))
-	Game.flag_event.connect(func(k: String, t: int, n: String) -> void: events.append([k, t, n]))
+	Game.flag_event.connect(func(k: String, t: int, n: String, _p: int) -> void: events.append([k, t, n]))
 	menu.set_match_choice(&"foundry", Game.MODE_CTF)
 	_ok(menu.selected_mode() == Game.MODE_TDM, "CTF on a map without bases falls back to TDM")
 	_ok(menu._mode_opts[0].is_item_disabled(Game.MODE_CTF), "CTF greyed out on Foundry")
@@ -48,12 +48,15 @@ func _ready() -> void:
 	var me := Game.player_for_peer(1)
 	_ok(me != null and Game.is_ctf() and Game.flags.size() == 2, "CTF round running with two flags")
 	_ok(Game.get_node_or_null("CtfFlags") != null, "flag visuals exist")
-	# HUD layout: the status block sits under the clock, and the popup under the status block.
+	# HUD layout: the score sits under the clock, and the popup under whatever the score column shows.
 	var hud = get_tree().get_first_node_in_group("hud")
 	await get_tree().create_timer(0.4).timeout
 	hud.show_popup("TEST", Color.WHITE, "x", 0)
-	var st: Control = hud._standing
-	_ok(st.offset_top >= 60.0 and hud.popup_control().offset_top >= st.offset_bottom, "CTF status below the clock, popup below it (%d..%d, popup %d)" % [st.offset_top, st.offset_bottom, hud.popup_control().offset_top])
+	var st: StandingLine = hud._standing
+	await _frames(2)
+	_ok(st.offset_top >= 60.0 and hud.popup_control().offset_top >= st.bottom(), "CTF status below the clock, popup below it (%d..%d, popup %d)" % [st.offset_top, st.bottom(), hud.popup_control().offset_top])
+	_ok(st.text == "0 – 0", "both flags home: only the score (%s)" % st.text)
+	hud._hide_popup()
 	var my_t := me.team_id
 	var enemy_t := 1 - my_t
 	var own_base: Vector3 = Game.flags[my_t].home
@@ -61,7 +64,22 @@ func _ready() -> void:
 	# Pick up, then the own flag away: no capture.
 	await _put(me, enemy_base)
 	_ok(int(Game.flags[enemy_t].state) == Objective.CARRIED and int(Game.flags[enemy_t].carrier) == 1, "touching the enemy flag takes it")
-	_ok(CtfStatus.line(Game, 1).contains("YOU HAVE THE FLAG"), "HUD tells the carrier to run home")
+	_ok(str(CtfStatus.alerts(Game, 1)).contains("YOU HAVE THE FLAG"), "HUD tells the carrier to run home")
+	_ok(not hud.popup_control().visible, "and only once: no popup for the carrier (#596)")
+	# Online the event comes in before the new flag state: the popup must not depend on that state.
+	var state := int(Game.flags[1].state)
+	var carrier := int(Game.flags[1].carrier)
+	Game.flags[1].merge({"state": Objective.AT_HOME, "carrier": 0}, true)
+	hud._on_flag_event("taken", 1, "Player", 1)
+	_ok(not hud.popup_control().visible, "also when the event is ahead of the flag state")
+	Game.flags[1].merge({"state": state, "carrier": carrier}, true)
+	# Someone else's news: the popup says it, and the row waits until the popup is gone.
+	hud._on_flag_event("dropped", 0, "Bot 2", -2)
+	hud._refresh_standing()
+	_ok(hud.popup_control().visible and not hud._standing.text.contains("FLAG"), "a popup with flag news hides the rows (%s)" % hud._standing.text.c_escape())
+	hud._hide_popup()
+	hud._refresh_standing()
+	_ok(hud._standing.text.contains("YOU HAVE THE FLAG"), "after it the row is back (%s)" % hud._standing.text.c_escape())
 	Objective.drop(Game.flags[my_t], own_base + Vector3(6, 0, 0), CTF.RETURN_TIME)
 	await _put(me, own_base)
 	_ok(int(Game.ctf_caps[my_t]) == 0, "no capture while the own flag is not home")

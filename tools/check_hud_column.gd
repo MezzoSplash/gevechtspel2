@@ -50,21 +50,15 @@ func _run() -> int:
 	fails += _ok(is_equal_approx(bottom, HudLayout.CLOCK_BOTTOM),
 		"the scene's clock ends at HudLayout.CLOCK_BOTTOM (%.0f)" % bottom)
 
-	# The stack: clock, then the standing/CTF line, then the popup. No row starts before the one above ends.
+	# The stack starts under the clock. What follows has no fixed numbers: StandingLine.stack hangs the popup
+	# under the rows that show (tools/check_hud_layout measures that).
 	fails += _ok(HudLayout.CLOCK_BOTTOM <= HudLayout.STANDING_TOP + 0.5,
-		"the standing line starts under the clock (%.0f >= %.0f)" % [HudLayout.STANDING_TOP, HudLayout.CLOCK_BOTTOM])
-	fails += _ok(HudLayout.STANDING_BOTTOM <= HudLayout.POPUP_TOP + 0.5,
-		"the popup starts under the standing line (%.0f >= %.0f)" % [HudLayout.POPUP_TOP, HudLayout.STANDING_BOTTOM])
-	fails += _ok(HudLayout.CLOCK_BOTTOM <= HudLayout.CTF_TOP + 0.5,
-		"the CTF block starts under the clock (%.0f >= %.0f)" % [HudLayout.CTF_TOP, HudLayout.CLOCK_BOTTOM])
-	fails += _ok(HudLayout.CTF_TOP + HudLayout.CTF_HEIGHT + HudLayout.POPUP_GAP >= HudLayout.POPUP_TOP,
-		"the CTF popup sits below the CTF block (%.0f >= %.0f)"
-			% [HudLayout.CTF_TOP + HudLayout.CTF_HEIGHT + HudLayout.POPUP_GAP, HudLayout.POPUP_TOP])
+		"the standing starts under the clock (%.0f >= %.0f)" % [HudLayout.STANDING_TOP, HudLayout.CLOCK_BOTTOM])
 
 	# hud.gd must not keep its own copy of these numbers: an alias points at the table, and a name
 	# hud.gd no longer needs may go (#315 dropped the unused ones; no copy is the best copy).
 	var hud := FileAccess.get_file_as_string("res://scripts/hud.gd")
-	for name in ["POPUP_TOP", "POPUP_HEIGHT", "CTF_STATUS_TOP", "CTF_STATUS_H", "HUD_ACCENT", "HUD_PANEL"]:
+	for name in ["POPUP_TOP", "POPUP_HEIGHT", "HUD_ACCENT", "HUD_PANEL"]:
 		var line := ""
 		for l in hud.split("\n"):
 			if l.begins_with("const %s :=" % name):

@@ -100,7 +100,7 @@ func _phase(what: String, count: bool) -> void:
 	var e := hud.end_screen
 	_ok(e.card.is_visible_in_tree() and not hud.board.open, "%s: the result is up, the board is closed" % what)
 	_ok(e.foot.visible == count, "%s: %s" % [what, "the count runs (%s)" % e.foot.text if count else "no count yet"])
-	_ok(hud.calm_nodes().size() >= 14 and hud.calm_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 0), "%s: nothing about playing on is drawn (%d pieces)" % [what, hud.calm_nodes().size()])
+	_ok(hud.calm_nodes().size() >= 13 and hud.calm_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 0), "%s: nothing about playing on is drawn (%d pieces)" % [what, hud.calm_nodes().size()])
 	await _tab(what, true)
 
 

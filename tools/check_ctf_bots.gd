@@ -17,7 +17,7 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(main)
 	await get_tree().create_timer(1.0).timeout
 	var menu = main.get_node("CanvasLayer/Menu")
-	Game.flag_event.connect(func(k: String, t: int, n: String) -> void: events.append([k, t, n]))
+	Game.flag_event.connect(func(k: String, t: int, n: String, _p: int) -> void: events.append([k, t, n]))
 	menu.set_match_choice(&"quay", Game.MODE_CTF)
 	for b in menu._bot_boxes:
 		b.value = 5
