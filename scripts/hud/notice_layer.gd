@@ -2,13 +2,13 @@ class_name HudNotice
 extends Control
 ## The two short-lived messages above the weapon boxes and under the clock (#106 split out of hud.gd):
 ##
-## - notice: one line inside the bottom stack ("Class changes at next spawn"), fading by itself.
-## - popup: the streak/flag box under the match clock ("UAV / by NAME"), gold for friendly and red for
-##   hostile, holding `_POPUP_HOLD` seconds and then fading.
+## - notice: one line inside the bottom stack ("Clip saved"), fading by itself.
+## - popup: the streak/flag line under the standing ("UAV by NAME"), gold for friendly and red for
+##   hostile, holding `POPUP_HOLD` seconds and then fading.
 ##
 ## The layer renders; it does not decide. Colours and the "by NAME" line come in already resolved, so the
 ## HUD keeps its game knowledge (team colours, FFA's self colour) and this file stays about layout and
-## timing. Position comes from `HudLayout.popup_top()`.
+## timing. Where the popup hangs is StandingLine's job (`stack`).
 const POPUP_HOLD := 2.4 # hold, then fade
 const POPUP_FADE := 0.6
 const NOTICE_FADE := 0.5
@@ -16,7 +16,7 @@ const NOTICE_COLOR := Color(1, 0.92, 0.55)
 
 var _notice: Label
 var _notice_tween: Tween
-var _popup: VBoxContainer
+var _popup: HBoxContainer
 var _popup_title: Label
 var _popup_by: RichTextLabel
 var _popup_tween: Tween
@@ -52,27 +52,30 @@ func _build_notice(bottom: VBoxContainer) -> void:
 
 
 func _build_popup(parent: Node) -> void:
-	_popup = VBoxContainer.new()
+	_popup = HBoxContainer.new()
+	_popup.alignment = BoxContainer.ALIGNMENT_CENTER
 	_popup.name = "StreakPopup"
 	_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_popup.anchor_left = 0.5
 	_popup.anchor_right = 0.5
-	_popup.offset_left = -220.0
-	_popup.offset_right = 220.0
+	_popup.offset_left = -420.0
+	_popup.offset_right = 420.0
 	_popup.offset_top = HudLayout.POPUP_TOP
 	_popup.offset_bottom = HudLayout.POPUP_TOP + HudLayout.POPUP_HEIGHT
-	_popup.add_theme_constant_override("separation", 0)
+	_popup.add_theme_constant_override("separation", 10)
 	_popup.visible = false
 	parent.add_child(_popup)
 	_popup_title = Label.new()
 	_popup_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_popup_title.add_theme_font_size_override("font_size", 30)
+	_popup_title.add_theme_font_size_override("font_size", 24)
 	_popup_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_popup_title.add_theme_constant_override("outline_size", 8)
 	_popup_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_popup_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_popup.add_child(_popup_title)
 	_popup_by = RichTextLabel.new()
 	_popup_by.name = "By"
+	_popup_by.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_popup_by.bbcode_enabled = true
 	_popup_by.fit_content = true
 	_popup_by.scroll_active = false
@@ -84,8 +87,7 @@ func _build_popup(parent: Node) -> void:
 	_popup.add_child(_popup_by)
 
 
-## `by_html` is the already-escaped "by NAME" line in BBCode, `top` the popup's y for this mode (CTF
-## puts the status block between the clock and the popup).
+## `by_html` is the already-escaped "by NAME" part in BBCode, `top` the popup's y to start from.
 func show_popup(title: String, title_col: Color, by_html: String, top: float) -> void:
 	if _popup == null:
 		return
@@ -94,6 +96,7 @@ func show_popup(title: String, title_col: Color, by_html: String, top: float) ->
 	_popup.offset_bottom = top + HudLayout.POPUP_HEIGHT
 	_popup_title.add_theme_color_override("font_color", title_col)
 	_popup_by.text = by_html
+	_popup_by.visible = by_html != ""
 	if _popup_tween:
 		_popup_tween.kill()
 	_popup.modulate.a = 1.0

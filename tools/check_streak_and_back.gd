@@ -1,5 +1,5 @@
 extends Node
-## #484: the HUD caption is KILLSTREAKS like the menu, every screen has the same dark back button
+## #484: the HUD has no streak caption (#596), every screen has the same dark back button
 ## (160x44, `‹  BACK`, #E7EDF5), white stays for Play/Host/Resume, and the version pill hugs its text.
 
 var _fails := 0
@@ -50,14 +50,9 @@ func _ready() -> void:
 	var play_sb := play.get_theme_stylebox("normal") as StyleBoxFlat
 	_ok(play_sb == null or play_sb.bg_color.v > 0.5, "Play keeps the bright style")
 
-	# 3. The HUD caption.
+	# 3. No caption above the streaks in the HUD: the names say it (#596).
 	var hud = main.get_node_or_null("CanvasLayer/Hud")
-	var caption := ""
-	if hud:
-		for n in hud.find_children("*", "Label", true, false):
-			if (n as Label).text.contains("STREAK"):
-				caption = (n as Label).text
-	_ok(caption == "KILLSTREAKS", "the HUD caption is KILLSTREAKS (%s)" % caption)
+	_ok(hud != null and not (hud.streak_label as Label).visible, "no caption above the HUD's streaks")
 
 	# 4. The version pill hugs its text (#490 leftover).
 	var vl := menu.get_node("VersionLabel") as Label

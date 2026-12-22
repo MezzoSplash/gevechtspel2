@@ -90,7 +90,7 @@ func on_combo_changed(points: int, multiplier: float, time_left: float, moves: S
 		total.text = "%d  ×%s" % [points, mult]
 		total.add_theme_color_override("font_color", FROZEN_COLOR)
 		fill.seam_color = FROZEN_COLOR
-		moves_label.text = "%s  ·  SURF: TIMER HELD" % moves if moves != "" else "SURF: TIMER HELD"
+		moves_label.text = moves # the bar stands still in its own colour, that says it (#596)
 		return
 	frozen = false
 	if state == "build":
@@ -114,7 +114,7 @@ func on_combo_changed(points: int, multiplier: float, time_left: float, moves: S
 	else:
 		total.text = "BAILED"
 		total.add_theme_color_override("font_color", WARN_COLOR)
-		moves_label.text = "%d × %s lost" % [points, mult]
+		moves_label.text = tr("%d × %s lost") % [points, mult]
 	_tw = create_tween()
 	_tw.tween_interval(1.2)
 	_tw.tween_property(self, "modulate:a", 0.0, 0.5)

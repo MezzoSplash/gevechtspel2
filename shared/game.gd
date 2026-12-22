@@ -1145,7 +1145,7 @@ const OVERDRIVE_AT := 7
 const CHARGE_OVERDRIVE := 8
 
 signal flags_changed # #160: flag state or capture score changed
-signal flag_event(kind: String, team: int, by_name: String) # #160: taken / dropped / returned / captured
+signal flag_event(kind: String, team: int, by_name: String, peer: int) # #160: taken / dropped / returned / captured
 signal defuse_changed # #161: the Defuse state changed (any sync or authority change)
 signal defuse_event(kind: String, team: int, peer: int) # #161: see sync_defuse_event
 signal streak_used(peer_id: int, slot: int) # authority: a UAV (0), RC-XD (1) or LOS (2) was spent
@@ -1836,7 +1836,7 @@ func sync_flag_event(kind: String, team: int, peer: int) -> void:
 
 
 func _apply_flag_event(kind: String, team: int, peer: int) -> void:
-	flag_event.emit(kind, team, _display_name_for(peer) if peer != 0 else "")
+	flag_event.emit(kind, team, _display_name_for(peer) if peer != 0 else "", peer)
 
 
 ## #161: the Defuse round, bomb and round wins (authority → everyone, on every change, once a second
@@ -2070,6 +2070,11 @@ func set_language(v: int) -> void:
 ## #430: a key name in a HUD or tutorial prompt; the pad button while a pad is in use.
 func prompt_text(action: String) -> String:
 	return PadInput.prompt(self, action)
+
+
+## The same for a tight spot in the HUD: only the first of its keys, in capitals ("ENTER", "RT").
+func prompt_key(action: String) -> String:
+	return prompt_text(action).get_slice(" / ", 0).to_upper()
 
 
 func set_invert_y(on: bool) -> void:

@@ -4,9 +4,9 @@ extends RefCounted
 ##
 ## The top-centre column is a stack, and everything in it has to stay clear of the row above:
 ##   match clock        CLOCK_TOP .. CLOCK_BOTTOM      (36 px digits, drawn by scenes/hud.tscn)
-##   standing / CTF     STANDING_TOP .. STANDING_BOTTOM (one line, FFA place or the CTF line)
-##   CTF status block   CTF_TOP .. CTF_TOP + CTF_HEIGHT (three 14 px lines, only while CTF runs)
-##   streak/flag popup  POPUP_TOP .. POPUP_TOP + POPUP_HEIGHT
+##   standing           from STANDING_TOP: the score plate, then a row per flag or bomb that needs you
+##   streak/flag popup  POPUP_HEIGHT, POPUP_GAP under the last row that shows (StandingLine.stack)
+##   trick word         its own spot, pushed down when a popup needs the room
 ## The clock lives in the scene, so its numbers are repeated there; `tools/check_hud_column` reads the
 ## .tscn and fails when the two drift apart or when the stack starts to overlap.
 ##
@@ -19,15 +19,12 @@ const CLOCK_TOP := 20.0
 const CLOCK_BOTTOM := 60.0
 const CLOCK_FONT := 36
 const STANDING_TOP := 64.0
-const STANDING_BOTTOM := 86.0
-const STANDING_HEIGHT := STANDING_BOTTOM - STANDING_TOP
-const STANDING_FONT := 16
-const CTF_LINE_FONT := 14 # the CTF line is three rows of 14 px text at the same spot
-const CTF_TOP := 72.0 # a clear gap under the match clock (#160)
-const CTF_HEIGHT := 60.0 # three 14 px lines
-const POPUP_TOP := 92.0 # streak/flag popup: clear of the clock and the standing line
-const POPUP_HEIGHT := 70.0
-const POPUP_GAP := 8.0 # clearance between the CTF status block and the popup that follows it
+const STANDING_FONT := 20
+const SCORE_FONT := 26 # the team score, larger than the words next to it
+const ALERT_FONT := 20 # a flag or bomb row under the plate
+const POPUP_TOP := 104.0 # streak/flag popup without a HUD around it; in a match it hangs under the standing
+const POPUP_HEIGHT := 36.0 # one line: what happened and who did it
+const POPUP_GAP := 6.0 # clearance between the pieces of this column
 
 # --- Palette -----------------------------------------------------------------
 # The crystal palette (docs/ui-crystal/HANDOFF.md): smoke glass, pale shell, ice seams. Gold stays

@@ -235,7 +235,7 @@ func _round_swapped(me: Player) -> void:
 	_ok(me.global_position.z < -40.0, "Blue now starts in the defenders' yard")
 	var carrier := Game.player_for_peer(int(_d().carrier))
 	_ok(carrier != null and carrier.team_id == 1 and int(_d().bomb) == Defuse.CARRIED, "an Orange bot carries the bomb now")
-	_ok(DefuseStatus.line(Game, 1).contains("DEFEND") and DefuseStatus.line(Game, 1).count("\n") == 0, "the status line says Blue defends, on one line")
+	_ok(DefuseStatus.line(Game, 1).begins_with("DEFEND  ·  "), "the status line says Blue defends (%s)" % DefuseStatus.line(Game, 1))
 	# The fuse beats a defuse that would finish on the same tick.
 	await _put(carrier, Maps.bomb_sites(&"quay")[0].pos)
 	Defuse.set_hold(Game, carrier.peer_id, true)

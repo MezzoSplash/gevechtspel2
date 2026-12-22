@@ -66,10 +66,26 @@ func set_index(i: int) -> void:
 	refresh()
 
 
-## Frags on G, throwing knives on F (only shown when the class carries knives).
+var _frags := 0
+var _knives := 0
+
+
+## Frags, and throwing knives when the class carries them, each behind the key or pad button that throws it.
 func set_grenades(n: int, knives: int = 0) -> void:
-	if grenade_label:
-		grenade_label.text = "G  %d" % n if knives <= 0 else "G  %d    F  %d" % [n, knives]
+	_frags = n
+	_knives = knives
+	refresh_keys()
+
+
+## Also a few times a second: a rebound key or picking up the controller changes the text.
+func refresh_keys() -> void:
+	if grenade_label == null:
+		return
+	var line := "%s  %d" % [Game.prompt_key("grenade"), _frags]
+	if _knives > 0:
+		line += "    %s  %d" % [Game.prompt_key("throw_knife"), _knives]
+	if grenade_label.text != line:
+		grenade_label.text = line
 		grenade_label.reset_size() # #483: pil zo breed als de tekst
 
 

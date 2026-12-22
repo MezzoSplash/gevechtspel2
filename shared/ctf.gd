@@ -146,7 +146,7 @@ static func bot_goal(g: Node, p: Player) -> Vector3:
 	return own.home
 
 
-## HUD: one line about a flag, e.g. "BLUE FLAG: HOME", "TAKEN BY Bob", "DROPPED 12s".
+## HUD: one line about a flag that is not home, e.g. "BLUE FLAG: TAKEN BY Bob", "DROPPED 12s".
 static func status_text(g: Node, team: int) -> String:
 	if g.flags.size() != 2:
 		return ""
@@ -157,7 +157,7 @@ static func status_text(g: Node, team: int) -> String:
 			return Language.t("%s FLAG: TAKEN BY %s") % [name, g._display_name_for(int(f.carrier))]
 		Objective.DROPPED:
 			return Language.t("%s FLAG: DROPPED %ds") % [name, ceili(float(f.drop_t))]
-	return Language.t("%s FLAG: HOME") % name
+	return ""
 
 
 ## Every machine, every physics tick in CTF: the authority runs the flags; clients only count the

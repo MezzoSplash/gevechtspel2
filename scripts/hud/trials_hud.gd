@@ -88,7 +88,7 @@ func refresh(run: Node) -> void:
 	var line: Dictionary = run.current_line()
 	# #426: Trials draait op elke map, dus de map staat erbij.
 	var daily: bool = run.is_daily()
-	_line_label.text = "%s  %s · %s" % ["DAILY" if daily else "TRIALS", Maps.display_name(run.map_id), String(line.get("name", ""))]
+	_line_label.text = "%s  %s · %s" % [tr("DAILY") if daily else "TRIALS", Maps.display_name(run.map_id), String(line.get("name", ""))]
 	_clock.text = Trials.format_ms(int(run.run_ms))
 	var best: int = int(run.best)
 	_best.text = (tr("Best %s") % Trials.format_ms(best)) if best > 0 else tr("No time yet")

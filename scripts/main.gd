@@ -143,7 +143,6 @@ func _ready() -> void:
 	$CanvasLayer.add_child(class_select)
 	class_select.picked.connect(_on_class_picked)
 	class_select.back_pressed.connect(_open_pause)
-	Game.loadouts.loadout_applied.connect(_on_loadout_applied)
 	# --name overrides this launch only. Game.set_player_name would write settings.cfg.
 	if args.get("name", "") != "":
 		Game.player_name = Game.clean_name(str(args["name"]))
@@ -578,19 +577,12 @@ func _open_change_class() -> void:
 	class_select.open_change()
 
 
-## Back to the game either way; a mid-match pick only tells you when it lands.
-func _on_class_picked(index: int, queued: bool) -> void:
+## Back to the game. The menu itself said when a mid-match pick lands, and your guns show that it did (#596).
+func _on_class_picked(_index: int, _queued: bool) -> void:
 	if pause_ui:
 		pause_ui.close(hud.visible, false)
 	elif hud.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if queued:
-		hud.show_notice(tr("Class changes at next spawn: %s") % Game.loadouts.class_name_at(index), 3.5)
-
-
-func _on_loadout_applied(loadout: Dictionary, now: bool) -> void:
-	if not now and hud.visible:
-		hud.show_notice(tr("Class: %s") % PlayerClasses.summary(loadout), 2.5)
 
 
 func _resume_game() -> void:

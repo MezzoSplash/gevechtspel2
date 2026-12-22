@@ -39,9 +39,12 @@ func _ready() -> void:
 	_ok(hud.trick_text() == "", "and hides again")
 
 	hud._local_peer_id = 1 # reset_session dropped it
-	hud._refresh_standing()
+	hud._standing.refresh(1)
 	var st := hud._standing
-	_ok(st != null and st.visible and st.text.begins_with("2nd"), "FFA: the line names your place (%s)" % (st.text if st else ""))
+	_ok(st.text.begins_with("2nd"), "FFA: the line names your place (%s)" % st.text)
+	hud._standing.refresh(1, true)
+	_ok(st.text == "", "nothing while the round counts down")
+	_team_score(hud)
 	_ok(StandingLine.ordinal(11) == "11th" and StandingLine.ordinal(22) == "22nd", "ordinals: 11th, 22nd")
 
 	hud.queue_free()
@@ -49,3 +52,19 @@ func _ready() -> void:
 	Game.mode = Game.MODE_TDM
 	print("HUD BOARD CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAIL", fails])
 	get_tree().quit(0 if fails == 0 else 1)
+
+
+## #596 F5: every team mode shows the score, your own team on the left whichever team that is.
+func _team_score(hud: Hud) -> void:
+	for m in [Game.MODE_TDM, Game.MODE_STYLE_TDM]:
+		Game.mode = m
+		for id in Game.scores:
+			Game.scores[id].team = 1 if id == 1 else 0
+			Game.scores[id].merge({"kills": 9 if id == 1 else 4, "style": 9 if id == 1 else 4}, true)
+		Game.team_kills = [4, 9]
+		var others := Game.scores.size() - 1
+		hud._standing.refresh(1)
+		var mine := maxi(Game.local_team(), 0)
+		_ok(hud._standing.text == "%d – %d" % [Game.team_score(mine), Game.team_score(1 - mine)] and others > 0,
+			"%s: own score left, theirs right (%s)" % [Game.mode_name(), hud._standing.text])
+	Game.mode = Game.MODE_FFA

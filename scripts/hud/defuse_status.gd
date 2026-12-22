@@ -1,6 +1,6 @@
 class_name DefuseStatus
 extends RefCounted
-## #161 HUD text for Defuse: the three lines under the clock, the popup for a bomb event and the
+## #161 HUD text for Defuse: the line and the bomb row under the clock, the popup for a bomb event and the
 ## round banner. Static and string-only, like CtfStatus, so the check can test the wording.
 
 
@@ -9,22 +9,16 @@ static func team_name(team: int) -> String:
 	return Defuse.TEAM_NAMES[clampi(team, 0, 1)]
 
 
-## One short line under the clock: the score, your side and who is still standing. Only a planted
-## bomb adds a second line (where it is). No instructions: the tutorial teaches the mode (#429), and
-## playtest found the old three-line block too much text on screen.
+## Next to the score: your side and who is still standing. No instructions: the tutorial teaches the mode
+## (#429), and playtest found the old three-line block too much text on screen.
 static func line(g: Node, my_peer: int) -> String:
 	var d: Dictionary = g.defuse
 	if d.is_empty():
 		return ""
 	var me: Player = g.player_for_peer(my_peer)
 	var my_team := me.team_id if me else 0
-	var role := "ATTACK" if Defuse.attacking(g, my_team) else "DEFEND"
-	var s := "%d - %d  ·  %s  ·  %d v %d" % [Defuse.wins(g, 0), Defuse.wins(g, 1), role,
-		Defuse.alive(g, my_team), Defuse.alive(g, 1 - my_team)]
-	var b := bomb_line(g, my_peer, my_team)
-	if b != "":
-		s += "\n" + b
-	return s
+	var role := Language.t("ATTACK" if Defuse.attacking(g, my_team) else "DEFEND")
+	return "%s  ·  %d v %d" % [role, Defuse.alive(g, my_team), Defuse.alive(g, 1 - my_team)]
 
 
 ## The bomb, only when it changes what you do: where it was planted, or that it lies on the ground
@@ -76,10 +70,10 @@ static func why_text(why: int) -> String:
 
 ## Popup title for an event, or "" for events that get no popup (the round has its banner). `mine`:
 ## this player did it.
-static func popup_title(kind: String, my_team_attacks: bool, mine := false) -> String:
+static func popup_title(kind: String, my_team_attacks: bool, mine := false, site := "") -> String:
 	match kind:
 		"planted":
-			return Language.t("BOMB PLANTED")
+			return Language.t("BOMB PLANTED ON %s") % site if site != "" else Language.t("BOMB PLANTED")
 		"defused":
 			return Language.t("BOMB DEFUSED")
 		"carrier":
