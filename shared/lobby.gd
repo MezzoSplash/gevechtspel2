@@ -100,6 +100,9 @@ static func set_lobby_member(game: GameState, peer_id: int, n: String, team: int
 
 ## Server: removes a peer from the lobby roster and syncs it.
 static func remove_lobby_member(game: GameState, peer_id: int) -> void:
+	# #575: the name stayed reserved, so whoever came back was "Gianni (2)" next to nobody.
+	game.pending_names.erase(peer_id)
+	game.pending_teams.erase(peer_id)
 	if not game.lobby.has(peer_id):
 		return
 	game.lobby.erase(peer_id)

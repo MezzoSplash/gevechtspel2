@@ -537,6 +537,11 @@ func score_word() -> String:
 	return "style" if is_style_mode() else "kills"
 
 
+## What score_word() reads for someone who has done nothing yet: the Gun Game board counts steps from 1.
+func score_start() -> int:
+	return 1 if is_gun_game() else 0
+
+
 ## Scoring, win checks, round clock and round reset live in MatchRules (shared/match_rules.gd).
 func team_score(team_id: int) -> int:
 	return MatchRules.team_score(self, team_id)
@@ -653,8 +658,11 @@ func _show_death_report(a: Array) -> void:
 		hud.show_death_report(str(a[0]), int(a[1]), int(a[2]), int(a[3]), int(a[4]), int(a[5]), str(a[6]).left(32))
 
 
+## #572: every HP change on the authority comes through here, so a regen value that still waits for its batch
+## is dropped here too. Sent later it would overwrite the hit, heal or respawn on every client.
 func set_hp(p: Player, value: float) -> void:
 	p.hp = value
+	_regen_dirty.erase(p.peer_id)
 	if is_networked() and p.peer_id != 0:
 		net_hp[p.peer_id] = value
 
@@ -935,7 +943,8 @@ func broadcast_hurt(peer_id: int, new_hp: float, killed: bool, from_pos: Vector3
 
 
 ## A pickup changed the victim's vitals without damage (#144): heal, armour. No hurt feedback.
-@rpc("authority", "call_local", "reliable", 0)
+## #572: on the channel of broadcast_hurt and sync_regen, so the newest value also arrives last.
+@rpc("authority", "call_local", "reliable", 1)
 func sync_vitals(peer_id: int, hp_now: float, armour_now: float) -> void:
 	var p := player_for_peer(peer_id)
 	if p:
@@ -1812,6 +1821,8 @@ func _apply_flags(packed: Array, caps_a: int, caps_b: int) -> void:
 func sync_flag_event(kind: String, team: int, peer: int) -> void:
 	if multiplayer.is_server():
 		return
+	if kind == "captured":
+		CTF.credit(self, peer) # #574
 	_apply_flag_event(kind, team, peer)
 
 

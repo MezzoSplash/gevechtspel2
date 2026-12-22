@@ -53,6 +53,10 @@ func _ready() -> void:
 	var srv: Dictionary = best.get("server", {})
 	_ok(not srv.is_empty(), "the server half wrote its view")
 	_ok((srv.get("scores", {}) as Dictionary).size() >= 4, "the server had a match going (%d score rows)" % (srv.get("scores", {}) as Dictionary).size())
+	var caps := 0
+	for row: Array in (srv.get("scores", {}) as Dictionary).values():
+		caps += int(row[4])
+	_ok(caps >= 2, "players on the server captured flags, before and after the join (%d)" % caps)
 	for k in ["scores", "team_kills", "flags", "caps", "pads", "pawns"]:
 		var bad_k: Array = (best.get("bad", ["no snapshot"]) as Array).filter(func(b: String) -> bool: return b.begins_with(k))
 		_ok(bad_k.is_empty(), "%s match the server%s" % [k, (": " + ", ".join(bad_k)) if not bad_k.is_empty() else ""])

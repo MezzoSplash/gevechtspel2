@@ -10,6 +10,12 @@ var _t := 0.0
 var _take_t := 0.0
 const TAKE_EVERY := 4.0 # s: keep pad 0 freshly taken, so a late joiner has a non-default pad to get right
 
+# #574: one capture before the client joins (it must be in the board it gets) and one after (it must hear it),
+# one per team so they never decide the round.
+const CAP_AFTER_JOIN := 1.0 # s
+var _capped := [false, false]
+var _joined_t := 0.0
+
 
 func _ready() -> void:
 	_path = OS.get_environment("LATE_JOIN_SNAPSHOT")
@@ -25,6 +31,12 @@ func _process(delta: float) -> void:
 		var pad: Dictionary = Pickups.state[0]
 		if bool(pad["ready"]) and not bots.is_empty():
 			Pickups._take(Game, pad, bots[0])
+	if not multiplayer.get_peers().is_empty():
+		_joined_t += delta
+	if not _capped[0] and _joined_t == 0.0:
+		_capture(0)
+	if not _capped[1] and _joined_t >= CAP_AFTER_JOIN:
+		_capture(1)
 	_t += delta
 	if _path == "" or _t < EVERY:
 		return
@@ -37,13 +49,24 @@ func _process(delta: float) -> void:
 	DirAccess.rename_absolute(_path + ".tmp", _path)
 
 
-## What a late joiner must agree on: scores, team kills, CTF flags and captures, pickup pads, and HP and
+func _capture(team: int) -> void:
+	if not Game.is_ctf() or not Game._round_active:
+		return
+	for p in Game.players():
+		if p.is_bot and p.team_id == team:
+			_capped[team] = true
+			CTF._capture(Game, team, p.peer_id)
+			CTF._broadcast(Game)
+			return
+
+
+## What a late joiner must agree on: scores (with captures per player), team kills, CTF flags and captures, pickup pads, and HP and
 ## armour per pawn. Shared with the client half so both sides describe the game the same way.
 static func snapshot(g: Node) -> Dictionary:
 	var scores := {}
 	for id in g.scores:
 		var r: Dictionary = g.scores[id]
-		scores[str(id)] = [int(r.get("kills", 0)), int(r.get("deaths", 0)), int(r.get("team", 0)), int(r.get("style", 0))]
+		scores[str(id)] = [int(r.get("kills", 0)), int(r.get("deaths", 0)), int(r.get("team", 0)), int(r.get("style", 0)), int(r.get("captures", 0))]
 	var flags := []
 	for fl in g.flags:
 		flags.append([int((fl as Dictionary).get("state", 0)), int((fl as Dictionary).get("carrier", 0))])

@@ -59,8 +59,9 @@ static func apply_bot_loadout(p: Player) -> void:
 static func try_throw_grenade(p: Player) -> void:
 	if p.grenades <= 0 or p.camera == null:
 		return
-	var origin := p.camera.global_position + (-p.camera.global_basis.z) * 0.6
+	var eye := p.camera.global_position
 	var dir := -p.camera.global_basis.z
+	var origin := Throwables.release_point(p, eye, eye + dir * 0.6)
 	if Game.is_networked() and not p.multiplayer.is_server():
 		# Show it now; the server still decides (count, death, freeze) and adopts this copy.
 		var seq := 0
@@ -75,8 +76,9 @@ static func try_throw_grenade(p: Player) -> void:
 static func try_throw_knife(p: Player) -> void:
 	if p.knives <= 0 or p.camera == null or (p.weapon and p.weapon.is_throwing()):
 		return
-	var origin := p.camera.global_position + (-p.camera.global_basis.z) * 0.5 + p.camera.global_basis.x * 0.12
+	var eye := p.camera.global_position
 	var dir := -p.camera.global_basis.z
+	var origin := Throwables.release_point(p, eye, eye + dir * 0.5 + p.camera.global_basis.x * 0.12)
 	if p.weapon:
 		p.weapon.play_throw()
 	if Game.is_networked() and not p.multiplayer.is_server():
