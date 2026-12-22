@@ -14,14 +14,55 @@ var _main: Node
 
 func _ready() -> void:
 	var h := int(OS.get_environment("CHECK_SIZE")) if OS.get_environment("CHECK_SIZE") != "" else 800
+	await _open(h)
+	await _measure(h)
+	await _day_card_fits(h)
+	print("HOME ROWS CHECK: %s (%d fail)" % ["OK" if fail == 0 else "FAIL", fail])
+	get_tree().quit(1 if fail > 0 else 0)
+
+
+func _open(h: int) -> void:
 	get_window().size = Vector2i(1280, h)
 	await get_tree().process_frame
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(_main)
 	await get_tree().create_timer(1.6).timeout
-	await _measure(h)
-	print("HOME ROWS CHECK: %s (%d fail)" % ["OK" if fail == 0 else "FAIL", fail])
-	get_tree().quit(1 if fail > 0 else 0)
+
+
+## #559: de hele dagkaart in beeld op 800 en 720, met en zonder NEW HERE-kaart, met en zonder de regel
+## "World record". Die regel zetten we hier zelf: of de master vandaag een record heeft, wisselt per dag.
+func _day_card_fits(h: int) -> void:
+	var seen := Tutorial.seen()
+	for size_h: int in [h, 720]:
+		for with_offer: bool in [true, false]:
+			if with_offer:
+				Tutorial.reset_seen()
+			else:
+				Tutorial.mark_seen()
+			_main.queue_free()
+			await get_tree().process_frame
+			await _open(size_h)
+			var menu := _main.get_node("CanvasLayer/Menu") as Control
+			var skin := menu.get_node(MenuDailyCard.NAME + "/Skin") as Control
+			var offer := menu.get_node_or_null("TutorialOffer") as Control
+			var world := skin.find_child("WorldBest", true, false) as Label
+			_ok((offer != null and offer.is_visible_in_tree()) == with_offer, "NEW HERE-kaart op home: %s" % with_offer)
+			for record: String in ["World record 0:39.8 ABCDEFGHIJKLMNOP", ""]:
+				world.text = record
+				world.visible = record != ""
+				skin.reset_size()
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var what := "1280x%d, NEW HERE %s, record %s" % [size_h, with_offer, record != ""]
+				print("  dagkaart %s: %s in %s" % [what, _rect(skin), _rect(menu)])
+				_ok(world.is_visible_in_tree() == (record != ""), "de recordregel staat goed (%s)" % what)
+				_ok(_rect(menu).encloses(_rect(skin)), "de dagkaart binnen het scherm (%s)" % what)
+				if with_offer:
+					_ok(not _rect(offer).intersects(_rect(skin)), "de dagkaart ligt niet over NEW HERE (%s)" % what)
+	if seen:
+		Tutorial.mark_seen()
+	else:
+		Tutorial.reset_seen()
 
 
 func _ok(c: bool, what: String) -> void:
