@@ -75,9 +75,9 @@ func _check_pause() -> void:
 	_ok(is_equal_approx((quit.get_theme_stylebox("hover") as CrystalStyle).seam_color.r, CrystalUi.DANGER.r),
 		"pause: quit keeps the red seam")
 	pause._show_settings()
-	_ok(not pause._footer.visible, "pause: the key footer hides behind settings")
 	pause._show_buttons()
-	_ok(pause._footer.visible, "pause: and comes back with the buttons")
+	_ok(pause._resume_key.text == Game.prompt_key("toggle_mouse") and pause._resume_key.text != "",
+		"pause: Resume shows the real key")
 	Game.mode = Game.MODE_TDM
 	Game.scores.clear()
 	Game.team_kills = [0, 0]
@@ -215,7 +215,7 @@ func _check_hud_leftovers() -> void:
 	add_child(hud)
 	hud.set_process(false)
 	await get_tree().process_frame
-	hud.show_death_report("Bot 8", 124, 5, 63, 3, 37, "rifle")
+	hud.show_death_report("Bot 8", 124, 63, 37, "rifle")
 	var dsb := hud._death_report.get_theme_stylebox("panel") as CrystalStyle
 	_ok(dsb != null and dsb.seam_side == CrystalStyle.Side.TOP and dsb.seam_color == CrystalUi.DANGER, "death report: a shard with a red seam")
 	var pips_ok: bool = hud.streaks.pips != null and hud.streaks.pips.get_child_count() == Game.LOS_AT

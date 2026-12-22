@@ -14,7 +14,6 @@ extends Node3D
 ## camera: lopen om te vliegen, Jump omhoog, Crouch omlaag, Sprint sneller, muis of rechterstick kijkt.
 
 enum View { THIRD, FIRST, FREE }
-const VIEW_NAMES := ["3RD PERSON", "1ST PERSON", "FREE CAM"]
 const SLOTS_DEFAULT := 2
 const PLAYERS_MAX := 10 # spelers per server, zoals de oude ENet-limiet van tien clients
 const FIRST_AHEAD := 0.3 # m voor het oog: zo zit de camera niet in het eigen hoofd van de speler
@@ -35,8 +34,7 @@ var _snap := true # de 3e-persooncamera springt bij een nieuwe speler meteen naa
 var _yaw := 0.0
 var _pitch := 0.0
 var _hidden: Array[CanvasItem] = [] # HUD-delen die wij verborgen, om ze terug te zetten
-var _banner: Label
-var _hint: Label
+var _text: SpectateText
 
 
 func _ready() -> void:
@@ -240,7 +238,7 @@ func _hud() -> Hud:
 	return get_parent().get_node_or_null("CanvasLayer/Hud") as Hud
 
 
-## Speler-HUD weg (HP, wapens, streaks, vizier) en de kijkregels erbij; `on` false zet alles terug.
+## Speler-HUD weg (HP, wapens, streaks, vizier) en de kijkregels (SpectateText) erbij; `on` false zet alles terug.
 func _dress_hud(on: bool) -> void:
 	var hud := _hud()
 	var class_btn := get_parent().get_node_or_null("CanvasLayer/Pause/Center/Buttons/ClassButton") as CanvasItem
@@ -253,11 +251,9 @@ func _dress_hud(on: bool) -> void:
 			if is_instance_valid(c):
 				c.visible = true
 		_hidden.clear()
-		for l in [_banner, _hint]:
-			if l and is_instance_valid(l):
-				l.queue_free()
-		_banner = null
-		_hint = null
+		if _text and is_instance_valid(_text):
+			_text.queue_free()
+		_text = null
 		return
 	for path in ["HpCorner", "WeaponCorner", "StreakSlots"]:
 		var c := hud.get_node_or_null(path) as CanvasItem
@@ -267,25 +263,9 @@ func _dress_hud(on: bool) -> void:
 	if hud.overlay and hud.overlay.visible:
 		hud.overlay.visible = false
 		_hidden.append(hud.overlay)
-	_banner = _label(hud, "SpectateBanner", 22, Control.PRESET_CENTER_TOP, 58.0)
-	_hint = _label(hud, "SpectateHint", 15, Control.PRESET_CENTER_BOTTOM, -44.0)
-
-
-func _label(hud: Control, n: String, font_size: int, preset: int, y: float) -> Label:
-	var l := Label.new()
-	l.name = n
-	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # tekst komt al vertaald uit _refresh_text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.add_theme_constant_override("outline_size", 6)
-	hud.add_child(l)
-	l.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE)
-	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	l.offset_top += y
-	l.offset_bottom += y
-	return l
+	_text = SpectateText.new()
+	hud.add_child(_text)
+	_text.show_hint()
 
 
 ## Wie je kunt volgen: elke pawn, op peer-id, zodat doorstappen vast blijft.
@@ -332,6 +312,8 @@ func _set_target(p: Player) -> void:
 func next_view() -> void:
 	view = ((view + 1) % View.size()) as View
 	_snap = true
+	if _text:
+		_text.show_hint()
 	if view == View.FREE:
 		var e := cam.global_transform.basis.get_euler(EULER_ORDER_YXZ)
 		_pitch = e.x
@@ -391,7 +373,8 @@ func _process(delta: float) -> void:
 	# De final killcam neemt de camera; daarna nemen we hem terug.
 	if not Game.killcam_active and not cam.current:
 		cam.current = true
-	_refresh_text()
+	if _text:
+		_text.tick(delta, target.display_name if target and view != View.FREE else "", view == View.FREE)
 
 
 ## 1e persoon: het oog van de speler, met zijn kijkrichting, net voor het gezicht.
@@ -414,13 +397,3 @@ func _fly(delta: float) -> void:
 	dir.y += Input.get_action_strength("jump") - Input.get_action_strength("crouch")
 	var speed := FREE_SPEED * (FREE_FAST if Input.is_action_pressed("sprint") else 1.0)
 	cam.global_transform = Transform3D(basis, cam.global_position + dir.limit_length(1.0) * speed * delta)
-
-
-func _refresh_text() -> void:
-	if _banner == null:
-		return
-	var who: String = target.display_name if target and view != View.FREE else ""
-	var mode := tr(VIEW_NAMES[view])
-	_banner.text = (tr("WATCHING %s") % who + "  ·  " + mode) if who != "" else mode
-	_hint.text = tr("Fire: next player  ·  Aim: previous  ·  Reload: camera") if view != View.FREE \
-		else tr("Move to fly  ·  Jump up  ·  Crouch down  ·  Sprint faster  ·  Reload: camera")

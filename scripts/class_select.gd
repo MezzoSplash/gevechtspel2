@@ -13,13 +13,13 @@ const AUTO_TIME := 10.0
 const WIDE := 560.0
 const STEP := 22.0
 const HINT_GAP := 64.0
+const GUNS_FONT := 14 # what a class carries is what you choose on
 
 var initial := false
 var time_left := 0.0
 var _title: Label
 var _sub: Label
 var _list: VBoxContainer
-var _hint: Label
 var _back: Button
 var _buttons: Array[Button] = []
 var _open_seq := 0
@@ -57,12 +57,8 @@ func close_silently() -> void:
 
 func _show() -> void:
 	_open_seq += 1
-	_title.text = "CHOOSE CLASS" if initial else "CHANGE CLASS"
+	_title.visible = not initial # at the start the countdown says it
 	_back.visible = not initial
-	_hint.text = tr("1–%d  or  click  to pick") % Game.loadouts.classes.size()
-	if not initial:
-		_hint.text += tr("   ·   esc  back")
-	_hint.text = _hint.text.to_upper()
 	_rebuild()
 	_refresh_sub()
 	visible = true
@@ -93,7 +89,7 @@ func _process(delta: float) -> void:
 func _refresh_sub() -> void:
 	var sb := _sub.get_theme_stylebox("normal") as CrystalStyle
 	if initial:
-		_sub.text = tr("AUTO-PICK IN %d S  ·  %s") % [ceili(time_left), Game.loadouts.class_name_at(Game.loadouts.auto_index()).to_upper()]
+		_sub.text = tr("CHOOSE CLASS  ·  %d") % ceili(time_left)
 		# The seam runs out with the clock; red (danger) only in the last 3 s.
 		var late := time_left <= 3.0
 		sb.seam_side = CrystalStyle.Side.BOTTOM
@@ -166,9 +162,13 @@ func _rebuild() -> void:
 		var hint := PlayerClasses.summary(c)
 		if queued:
 			hint = tr("NEXT SPAWN  ·  ") + hint
-		CrystalUi.button_hint(b, hint.to_upper())
+		var guns := CrystalUi.button_hint(b, hint.to_upper())
+		guns.add_theme_font_size_override("font_size", GUNS_FONT)
 		if queued:
 			_mark_queued(b)
+		_tint_guns(b, guns, queued)
+		for sig: Signal in [b.focus_entered, b.focus_exited, b.mouse_entered, b.mouse_exited]:
+			sig.connect(_tint_guns.bind(b, guns, queued))
 		var idx := i
 		b.pressed.connect(func() -> void: _pick(idx))
 		_list.add_child(b)
@@ -193,9 +193,12 @@ func _mark_queued(b: Button) -> void:
 	if pale != null:
 		b.add_theme_stylebox_override("normal", pale)
 	b.add_theme_color_override("font_color", ScoreboardView.DARK)
-	var hint := b.get_node_or_null("Hint") as Label
-	if hint:
-		hint.add_theme_color_override("font_color", Color(ScoreboardView.DARK, 0.6))
+
+
+## The guns stay readable on both shells: dark on the pale one (hover, focus, queued), light on smoke.
+func _tint_guns(b: Button, guns: Label, queued: bool) -> void:
+	var pale := queued or b.has_focus() or b.is_hovered()
+	guns.add_theme_color_override("font_color", Color(ScoreboardView.DARK, 0.85) if pale else CrystalUi.MUTE.lightened(0.45))
 
 
 func _build() -> void:
@@ -217,7 +220,7 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 10)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(box)
-	_title = CrystalUi.caption("", 14, CrystalStyle.ICE)
+	_title = CrystalUi.caption("CHANGE CLASS", 14, CrystalStyle.ICE)
 	_title.name = "Title"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
@@ -245,10 +248,3 @@ func _build() -> void:
 	_back.custom_minimum_size = Vector2(160, 44)
 	_back.pressed.connect(_go_back)
 	box.add_child(_back)
-	# The key hints sit under the column, not at the screen's foot: that is where the HUD's weapon
-	# slots are while a match runs behind this.
-	_hint = Label.new()
-	_hint.name = "Footer"
-	_hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_hint)
-	CrystalUi.footer(_hint)

@@ -64,9 +64,10 @@ func _watch() -> void:
 	_ok(not class_btn.visible, "the pause menu has no Change class")
 	var first := spec.target
 	_ok(first != null and not first.is_dead, "following a living player")
-	var banner := hud.get_node_or_null("SpectateBanner") as Label
-	_ok(banner != null and first != null and banner.text.contains(first.display_name) and banner.text.contains("3RD PERSON"),
-		"banner says who and which camera (%s)" % (banner.text if banner else "none"))
+	var text := hud.get_node_or_null("SpectateText") as SpectateText
+	_ok(text != null and first != null and text.who.text == first.display_name, "the name of who you watch, and nothing else (%s)" % (text.who.text if text else "none"))
+	if text:
+		await _hint_keys(text)
 	# Derde persoon: de camera hangt achter de speler en kijkt langs hem.
 	await get_tree().create_timer(0.6).timeout
 	var t := spec.target
@@ -105,7 +106,7 @@ func _watch() -> void:
 	var moved := spec.cam.global_position - p0
 	_ok(moved.length() > 3.0, "free camera flies (%.1f m in 0.6 s)" % moved.length())
 	_ok(moved.y > 1.5, "Jump goes up (%.1f m)" % moved.y)
-	_ok(banner != null and banner.text.contains("FREE CAM"), "banner says FREE CAM (%s)" % (banner.text if banner else "none"))
+	_ok(text.who.text == "" and text.hint.visible and text.hint.text.begins_with(Game.prompt_key("jump")), "free camera: no name, its own keys (%s)" % text.hint.text)
 	spec._unhandled_input(_action("reload"))
 	_ok(spec.view == Spectator.View.THIRD, "and round to 3rd person")
 	# Combo van wie je volgt, niet van een ander.
@@ -128,9 +129,35 @@ func _watch() -> void:
 	MainSessions.leave_to_menu(_main)
 	await get_tree().process_frame
 	_ok(not spec.active and not spec.cam.current, "leave: no longer watching")
-	_ok(hp.visible and hud.get_node_or_null("SpectateBanner") == null or (hud.get_node_or_null("SpectateBanner") as Node).is_queued_for_deletion(),
-		"leave: the HP corner is back and the banner is gone")
+	_ok(hp.visible and (hud.get_node_or_null("SpectateText") == null or hud.get_node("SpectateText").is_queued_for_deletion()),
+		"leave: the HP corner is back and the name is gone")
 	_ok(class_btn.visible, "leave: Change class is back")
+
+
+## #596: the hint names the keys you really have, for a few seconds, and again after a change of camera.
+func _hint_keys(text: SpectateText) -> void:
+	_ok(text.hint.visible and text.hint.text.begins_with(Game.prompt_key("fire")), "the hint names your keys (%s)" % text.hint.text)
+	var old := InputMap.action_get_events("fire")
+	InputMap.action_erase_events("fire")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_U
+	InputMap.action_add_event("fire", key)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(text.hint.text.begins_with("U "), "rebound: the new key (%s)" % text.hint.text)
+	InputMap.action_erase_events("fire")
+	for e in old:
+		InputMap.action_add_event("fire", e)
+	var mouse := text.hint.text
+	PadInput.active = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(text.hint.text.begins_with(Game.prompt_key("fire")) and text.hint.text != mouse, "on a controller: its buttons (%s)" % text.hint.text)
+	PadInput.active = false
+	text._t = 0.01
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(not text.hint.visible and text.who.visible, "after a few seconds only the name is left")
 
 
 func _action(a: String) -> InputEventAction:

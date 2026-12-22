@@ -1,18 +1,18 @@
 class_name DefuseHud
 extends Control
 ## #161 Defuse pieces of the HUD that are not the status lines (StandingLine shows DefuseStatus.line):
-## the plant/defuse progress shard under the crosshair, the round banner in the middle of the screen,
-## and what the death layer says while a dead player spectates. Full-rect and mouse-transparent; the
-## HUD makes it on the first Defuse frame and feeds it the death layer and the events.
+## the plant/defuse progress shard under the crosshair (under DeathScreen's line while you are dead) and the
+## round banner in the middle of the screen. Full-rect and mouse-transparent; the HUD makes it on the first
+## Defuse frame and feeds it the events.
 
 const BAR_SIZE := Vector2(260, 46)
 const BAR_DROP := 86.0 # px under the screen centre
+const BAR_DROP_DEAD := DeathScreen.LINE_TOP + DeathScreen.LINE_HEIGHT + 8.0
 const BANNER_TIME := Defuse.POST_TIME - 0.4
 const BANNER_TOP := 0.30 # share of the screen height
 const BANNER_TOP_COUNTDOWN := 0.17 # while the round-start countdown (at 0.33) shows: above it
 var column_bottom := 0.0 # y under the standing and its popup (StandingLine.stack); the banner stays below it
 var countdown_on := false # set by the HUD; the side-swap banner lands during the next freeze
-const DEATH_DIM := 0.14 # the death layer's alpha while spectating (the normal one hides the view)
 
 var bar: PanelContainer
 var bar_label: Label
@@ -104,9 +104,9 @@ func banner_text() -> String:
 	return _banner_title.text if banner.visible else ""
 
 
-## Every frame from the HUD while Defuse runs. `death` is the HUD's death layer, `me` the local pawn,
-## `watched` the pawn the spectator camera follows (null when not spectating).
-func tick(delta: float, me: Player, death: ColorRect, watched: Player) -> void:
+## Every frame from the HUD while Defuse runs. `me` is the local pawn, `watched` the pawn the spectator
+## camera follows (null when not spectating).
+func tick(delta: float, me: Player, watched: Player, dead: bool) -> void:
 	var top := BANNER_TOP_COUNTDOWN if countdown_on else BANNER_TOP
 	banner.anchor_top = top
 	banner.anchor_bottom = top
@@ -118,6 +118,8 @@ func tick(delta: float, me: Player, death: ColorRect, watched: Player) -> void:
 		peers.append(watched.peer_id)
 	var prog := progress_for(Game, peers)
 	bar.visible = not prog.is_empty()
+	bar.offset_top = BAR_DROP_DEAD if dead else BAR_DROP
+	bar.offset_bottom = bar.offset_top + BAR_SIZE.y
 	if bar.visible:
 		bar_label.text = str(prog[0])
 		_bar_style.seam_lit = float(prog[1])
@@ -128,44 +130,10 @@ func tick(delta: float, me: Player, death: ColorRect, watched: Player) -> void:
 		banner.modulate.a = clampf(_banner_t / 0.5, 0.0, 1.0)
 		if _banner_t <= 0.0:
 			banner.visible = false
-	_tick_death(death, me, watched)
 
 
-var _death_saved: Dictionary = {} # the death layer as the scene made it, put back by restore_death
-
-
-## While dead in a running Defuse round the death layer is a light dim and says who you watch.
-func _tick_death(death: ColorRect, me: Player, watched: Player) -> void:
-	if death == null or not death.visible or me == null:
-		return
-	var label := death.get_node_or_null("Label") as Label
-	if label == null:
-		return
-	if _death_saved.is_empty():
-		_death_saved = {"alpha": death.color.a, "text": label.text, "top": label.offset_top, "bottom": label.offset_bottom,
-			"left": label.offset_left, "right": label.offset_right}
-	death.color.a = DEATH_DIM if watched else float(_death_saved.alpha)
-	label.text = tr("ELIMINATED") + ("\n%s" % watched.display_name.to_upper() if watched else "")
-	# Low in the middle, under the crosshair and the round banner: the view is the point now.
-	label.offset_top = 150.0
-	label.offset_bottom = 230.0
-	label.offset_left = -320.0
-	label.offset_right = 320.0
-
-
-## Out of Defuse: the death layer says RESPAWNING again, where it always did.
-func restore_death(death: ColorRect) -> void:
-	if _death_saved.is_empty() or death == null:
-		return
-	var label := death.get_node_or_null("Label") as Label
-	death.color.a = float(_death_saved.alpha)
-	if label:
-		label.text = str(_death_saved.text)
-		label.offset_top = float(_death_saved.top)
-		label.offset_bottom = float(_death_saved.bottom)
-		label.offset_left = float(_death_saved.left)
-		label.offset_right = float(_death_saved.right)
-	_death_saved.clear()
+## Out of Defuse.
+func clear() -> void:
 	bar.visible = false
 	banner.visible = false
 	_banner_t = 0.0

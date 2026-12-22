@@ -84,7 +84,7 @@ func _whole_end() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok(not hud.end_screen.card.visible and not hud.end_screen.foot.visible, "and the result is gone")
-	_ok(hud.calm_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 1), "the HUD is back")
+	_ok(hud.quiet.round_end_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 1), "the HUD is back")
 	_ok(hud.style_king_text() == "" and not hud.board.round_card.visible, "the board has no cards of the last round")
 	await _until(func() -> bool: return not Game.round_frozen, 10.0)
 	PawnVitals.die(_me())
@@ -100,7 +100,7 @@ func _phase(what: String, count: bool) -> void:
 	var e := hud.end_screen
 	_ok(e.card.is_visible_in_tree() and not hud.board.open, "%s: the result is up, the board is closed" % what)
 	_ok(e.foot.visible == count, "%s: %s" % [what, "the count runs (%s)" % e.foot.text if count else "no count yet"])
-	_ok(hud.calm_nodes().size() >= 13 and hud.calm_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 0), "%s: nothing about playing on is drawn (%d pieces)" % [what, hud.calm_nodes().size()])
+	_ok(hud.quiet.round_end_nodes().size() >= 13 and hud.quiet.round_end_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 0), "%s: nothing about playing on is drawn (%d pieces)" % [what, hud.quiet.round_end_nodes().size()])
 	await _tab(what, true)
 
 

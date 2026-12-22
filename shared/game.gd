@@ -178,7 +178,13 @@ static func build_version() -> String:
 var is_offline := true
 var is_dedicated := false
 var chat_open := false # T-chat: blocks move/look/fire until Enter/Esc
-var pause_open := false
+signal pause_open_changed(on: bool)
+var pause_open := false: # the pause menu or the class picker is over the match
+	set(on):
+		var was := pause_open
+		pause_open = on
+		if on != was:
+			pause_open_changed.emit(on)
 var in_lobby := false
 var round_frozen := false # look OK, no walk/shoot; bots idle
 var killcam_active := false # final killcam: no walk/look/shoot/damage; bots idle (Killcam.sync_lock)
@@ -659,7 +665,7 @@ func sync_death_report(args: Array) -> void:
 func _show_death_report(a: Array) -> void:
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
 	if hud:
-		hud.show_death_report(str(a[0]), int(a[1]), int(a[2]), int(a[3]), int(a[4]), int(a[5]), str(a[6]).left(32))
+		hud.show_death_report(str(a[0]), int(a[1]), int(a[3]), int(a[5]), str(a[6]).left(32))
 
 
 ## #572: every HP change on the authority comes through here, so a regen value that still waits for its batch

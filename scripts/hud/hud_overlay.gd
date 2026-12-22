@@ -21,6 +21,7 @@ const WALL_EDGE_FADE := 0.30 # deel van de run waarin de rand wegtrekt
 var player: Player # the local pawn: crosshair bloom and the wedges' frame of reference
 var sniper_ads := false
 var sniper_hip := false # sniper in hand and RMB zoom off: draw no crosshair
+var dead := false # no crosshair and no LOS bar: there is nothing to aim
 var hit_timer := 0.0
 var kill_hit := false
 var head_hit := false
@@ -119,8 +120,9 @@ static func dir_angle(view: Transform3D, world_pos: Vector3) -> float:
 func _draw() -> void:
 	var c := size * 0.5
 	_draw_wall_edge()
-	_draw_crosshair(c)
-	_draw_los_bar(c)
+	if not dead:
+		_draw_crosshair(c)
+		_draw_los_bar(c)
 	_draw_hurt()
 	_draw_damage_dirs(c)
 	_draw_hit_marker(c)
