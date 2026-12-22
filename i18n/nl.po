@@ -1242,9 +1242,6 @@ msgstr "Servers online: %d"
 msgid "Online leaderboards"
 msgstr "Online ranglijsten"
 
-msgid "World: asking…"
-msgstr "Wereld: bezig met vragen…"
-
 msgid "Online board unreachable."
 msgstr "Online ranglijst niet bereikbaar."
 

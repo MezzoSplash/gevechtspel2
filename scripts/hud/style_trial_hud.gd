@@ -32,13 +32,8 @@ func _ready() -> void:
 	for l in [_title, _clock, _points, _best]:
 		_box.add_child(l)
 	_build_end()
-	_hint = _label("", 16)
-	_hint.name = "Hint"
-	for l: Label in [_hint, _end_hint]:
-		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_top = -52.0
-	add_child(_hint)
+	_hint = _key_line(52.0)
+	_end_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_hold = ProgressBar.new()
 	_hold.name = "RestartHold"
 	_hold.show_percentage = false

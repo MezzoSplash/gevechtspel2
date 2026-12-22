@@ -256,6 +256,12 @@ func _hud(run: Node) -> void:
 	hud.refresh(run)
 	_ok(hud._hint.visible, "HUD: the keys are back after the finish")
 	run.restart()
+	var online: Node = load("res://scripts/trials_online.gd").new()
+	online.state = "ok"
+	_ok(online.summary() == "", "HUD: no line about a world list without times (%s)" % online.summary())
+	online.line_board = {"top": [{"ms": 39800, "n": "Zed"}]}
+	_ok(online.summary().contains(Trials.format_ms(39800)) and not online.summary().contains("\n"), "HUD: the world record on one line (%s)" % online.summary())
+	online.free()
 	hud.queue_free()
 	await get_tree().process_frame
 
