@@ -343,6 +343,12 @@ static func reset_match_state(m: Node) -> void:
 	m._bot_id_counter = -1
 	m._spawn_i = [0, 0]
 	m._recent_spawns.clear()
+	# #575: closing the session drops every peer without a leave signal. _attempts and _blocks stay: a
+	# cooldown must not end because the host starts again.
+	m._live_per_ip.clear()
+	m._ip_of_peer.clear()
+	m._addr_of_peer.clear()
+	m._join_at.clear()
 	m._match_state = m.MatchState.WARMUP
 	m._state_timer = 0.0
 	m._killcam_sent = false
