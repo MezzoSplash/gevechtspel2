@@ -27,10 +27,12 @@ const BASH_PICK_DEG := 45.0
 const LUNGE_M := 3.0 # #384: how far the hands are pulled toward the picked target
 const LUNGE_STEPS := 10 # #384: the hit counts anywhere along the lunge path
 const COCONUT_SCALE := 0.5 # #384: damage taken while the body sits in the coconut
-const EYE_H := 1.3 # m: where the hands leave the body, and how far the body lands under them
+const EYE_H := 1.3 # m: where the hands leave the body
 const SNAP_RADIUS := 0.45 # m: the body capsule plus a margin; a snap into a wall is worse than none
 const SNAP_SKIN := 0.06 # m: the probe sits this far off the floor, so standing on it is not a hit
-const SNAP_FLOOR := 0.5 # m: a landing needs floor this close under the feet
+const SNAP_DROP := 2.1 # m: a landing needs floor this close under the hands (eye height + 0.5), never a storey down
+const SNAP_FOOT := 0.25 # m: floor on all four sides this far from the middle
+const SNAP_LIFT := 0.02 # m: the feet start just off the floor
 const COAST_MIN := 1.0 # m/s: slower than this, the body just stands
 const ORIGIN_SLACK := 2.5 # m: a client's swing must start near the server's hands
 const SNAP_SEARCH := [0.5, 1.0, 1.5, 2.0] # m: rings tried when the body does not fit under the hands
@@ -520,38 +522,50 @@ func _chain(p: Player) -> void:
 
 
 ## Where the body would stand under the hands, or INF when it would not.
-## The hands are a 0.18 m sphere. The body is a crouchable capsule, and the eye line of a standing
-## pawn put under a crouched target used to compute feet below the floor: one sphere at chest
-## height missed that, the body was shoved through the ground, and nothing brought it back.
-## A spot counts when the standing capsule and the crouched capsule both fit, and a short ray
-## finds floor under the feet. Anything else leaves the body where it is.
+## The hands are a 0.18 m sphere that flies at any height, so the floor is looked up with a ray from the
+## hands down instead of being guessed from an eye height: hands at chest height used to put the feet
+## under the floor, and the body never came along. SNAP_DROP keeps the ray on this storey.
 func _landing() -> Vector3:
 	var p := Game.player_for_peer(owner_peer)
 	if p == null:
 		return Vector3.INF
-	var eye := EYE_H
-	if p.head:
-		eye = maxf(p.head.global_position.y - p.global_position.y, 0.6)
-	var target := Vector3(global_position.x, global_position.y - eye, global_position.z)
 	var space := p.get_world_3d().direct_space_state
-	if _spot_ok(space, target):
-		return target
+	var feet := _stand_at(space, global_position)
+	if feet.is_finite():
+		return feet
 	# The hands fit where the body does not (nose in a corner, under a ledge). Look around them
 	# before giving up: the nearest free spot beats no snap at all.
 	for r in SNAP_SEARCH:
 		for i in SNAP_DIRS:
 			var a := TAU * float(i) / float(SNAP_DIRS)
-			var c := target + Vector3(cos(a), 0.0, sin(a)) * float(r)
-			if _spot_ok(space, c):
-				return c
+			feet = _stand_at(space, global_position + Vector3(cos(a), 0.0, sin(a)) * float(r))
+			if feet.is_finite():
+				return feet
 	return Vector3.INF
 
 
-## Feet at `feet` can hold this pawn: both stances clear the world, and there is floor underneath.
-func _spot_ok(space: PhysicsDirectSpaceState3D, feet: Vector3) -> bool:
-	if not _floor_under(space, feet):
-		return false
-	return _capsule_free(space, feet, Player.STAND_CAPSULE) and _capsule_free(space, feet, Player.CROUCH_CAPSULE)
+## The feet of a body standing on the floor under `at` (a point at the hands' height), or INF: nothing
+## solid between the hands and that spot, floor close below and all round, and both stances clear the world there.
+func _stand_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> Vector3:
+	if not _ray(space, global_position, at).is_empty():
+		return Vector3.INF
+	var hit := _ray(space, at, at + Vector3.DOWN * SNAP_DROP)
+	if hit.is_empty():
+		return Vector3.INF
+	var feet: Vector3 = hit.position + Vector3.UP * SNAP_LIFT
+	for side in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]: # not on a rim or a railing
+		var toe: Vector3 = feet + side * SNAP_FOOT
+		if _ray(space, toe + Vector3.UP * 0.4, toe + Vector3.DOWN * 0.4).is_empty():
+			return Vector3.INF
+	if not _ray(space, global_position, feet).is_empty():
+		return Vector3.INF
+	if _capsule_free(space, feet, Player.STAND_CAPSULE) and _capsule_free(space, feet, Player.CROUCH_CAPSULE):
+		return feet
+	return Vector3.INF
+
+
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Melee.WORLD_MASK))
 
 
 func _capsule_free(space: PhysicsDirectSpaceState3D, feet: Vector3, height: float) -> bool:
@@ -564,12 +578,6 @@ func _capsule_free(space: PhysicsDirectSpaceState3D, feet: Vector3, height: floa
 	q.margin = 0.0
 	q.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (probe.height * 0.5 + SNAP_SKIN))
 	return space.intersect_shape(q, 1).is_empty()
-
-
-func _floor_under(space: PhysicsDirectSpaceState3D, feet: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.2, feet + Vector3.DOWN * SNAP_FLOOR)
-	q.collision_mask = Melee.WORLD_MASK
-	return not space.intersect_ray(q).is_empty()
 
 
 func _take_view(p: Player) -> void:

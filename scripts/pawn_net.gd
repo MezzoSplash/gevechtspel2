@@ -100,6 +100,8 @@ static func push_remote_pose(p: Player, pos: Vector3, sent_ms: int = 0, at_ms: i
 	# client stood still and its claims were all refused or dropped.
 	if p.multiplayer.is_server() and not p.is_bot:
 		return
+	if _before_snap(p, pos):
+		return
 	var arrival := Time.get_ticks_msec() if at_ms < 0 else at_ms
 	var t := arrival
 	if sent_ms > 0:
@@ -325,6 +327,8 @@ static func pump_budget(p: Player, now_ms: int) -> void:
 ## because it compares the shot against the position that same client just claimed.
 static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
 	var now := Time.get_ticks_msec()
+	if _before_snap(p, v):
+		return
 	# A delayed packet can land after a newer one; its pose is older than what we already judged, and
 	# treating it as a jump pulls a client back for a move it never made (#141). Drop it.
 	if now < p._claim_grace_until:
@@ -417,6 +421,8 @@ static func claim_reachable(p: Player, v: Vector3, dt: float) -> bool:
 ## move here, so the claim check does not read the jump as a teleport and pull the body back.
 ## Velocity is dropped: the snap is a cut, not a carry. INF-safe (the caller checks).
 static func apply_snap(p: Player, v: Vector3) -> void:
+	p._snap_from = p.global_position
+	p._snap_until = Time.get_ticks_msec() + p.NET_SNAP_WAIT_MS
 	p.global_position = v
 	p._net_target = v
 	p._net_has = true
@@ -425,6 +431,20 @@ static func apply_snap(p: Player, v: Vector3) -> void:
 	p.velocity = Vector3.ZERO
 	if p._style != null:
 		p._style.forget_position() # a teleport, so it is never counted as a fall
+
+
+## True for a pose sent before its owner heard of the LOS snap: for a round trip it still reports the old
+## spot, and judging that pulled the body back or cost the player a correction. Such a pose only gets
+## dropped, so a client that ignores the snap gains nothing: our copy stays put, and after the wait its
+## claims are judged as usual. The first pose nearer to the landing than to the old spot ends the wait.
+static func _before_snap(p: Player, pos: Vector3) -> bool:
+	if p._snap_until == 0:
+		return false
+	if p.is_dead or Time.get_ticks_msec() >= p._snap_until \
+			or pos.distance_squared_to(p._net_target) <= pos.distance_squared_to(p._snap_from):
+		p._snap_until = 0
+		return false
+	return true
 
 
 ## Client-side pose of a remote human, drawn from the buffer (#361).

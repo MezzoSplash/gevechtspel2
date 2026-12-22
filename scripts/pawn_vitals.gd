@@ -190,6 +190,7 @@ static func apply_respawn_state(p: Player) -> void:
 	# new ones, so the stale-stamp guard dropped every claim for up to five seconds while the player
 	# walked away — a real desync with no correction at all.
 	p._claim_sent_ms = 0
+	p._snap_until = 0
 	p._spawn_protect = p.SPAWN_PROTECT
 	p.collision_layer = 2
 	p.velocity = Vector3.ZERO

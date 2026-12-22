@@ -19,7 +19,7 @@ var _my_id := 0
 # Recorded the moment the second chain kill lands: the hands node may be gone by the time the
 # assertions run (the third kill or the server's window closes it), and reading it then errors.
 var _left_at_2 := 0.0
-var _body_gap_at_2 := 999.0
+var _watch: Node # tools/_los_watch.gd: does the body come along and stay
 
 
 
@@ -56,6 +56,9 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	await get_tree().create_timer(0.5).timeout
+	_watch = (load("res://tools/_los_watch.gd") as GDScript).new()
+	_watch.peer = _my_id
+	add_child(_watch)
 
 	var hands: LosHands = null
 	var kills := 0
@@ -70,7 +73,6 @@ func _ready() -> void:
 			continue
 		launched = Time.get_ticks_msec()
 		_left_at_2 = 0.0
-		_body_gap_at_2 = 999.0
 		kills = await _chain_two(hands, launched)
 		if kills >= 2:
 			break
@@ -83,13 +85,6 @@ func _ready() -> void:
 	var expect := 8.0 - elapsed + 3.0 * float(kills)
 	_ok(kills >= 1 and _left_at_2 > expect - 1.0, "the +3 s per kill reached the client (%.1f s left at the second kill, wanted > %.1f)" % [
 		_left_at_2, expect - 1.0])
-	# The body follows the hands when the server found a landing spot. It sends INF when the hands are
-	# over a roof, a prop or thin air; then there is nothing to snap to and the body stays behind, which
-	# is the same rule the host follows. So this only fails when a snap was possible and did not arrive.
-	if _body_gap_at_2 < 2.5:
-		_ok(true, "the client's body snapped to the hands (%.1f m off)" % _body_gap_at_2)
-	else:
-		print("  NOTE the body stayed %.1f m behind: no valid landing spot was sent (no snap by design)" % _body_gap_at_2)
 	# And then the chain ends: the third kill, or the server's own timer.
 	var gone := false
 	for _i in 300:
@@ -101,6 +96,7 @@ func _ready() -> void:
 		if hands and hands.kills >= 2:
 			await _chase_and_swing(hands)
 	_ok(gone, "the chain ended (third kill or the server's window)")
+	_ok(_watch.seen >= 2 and _watch.fails == 0, "the body came along with every kill and stayed there (%d kills, %d misses)" % [_watch.seen, _watch.fails])
 	_finish()
 
 
@@ -135,10 +131,6 @@ func _chain_two(hands: LosHands, launched: int) -> int:
 		kills = hands.kills
 		if kills >= 2 and _left_at_2 == 0.0:
 			_left_at_2 = hands.time_left
-			if _me != null:
-				var flat := Vector2(_me.global_position.x - hands.global_position.x,
-					_me.global_position.z - hands.global_position.z)
-				_body_gap_at_2 = flat.length()
 	return kills
 
 

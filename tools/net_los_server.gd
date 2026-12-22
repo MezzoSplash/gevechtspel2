@@ -8,17 +8,20 @@ const DIRS := 24
 const APART := 3.5 # m between two bots
 
 var _spots: Array[Vector3] = []
+var _watch: Node = (load("res://tools/_los_watch.gd") as GDScript).new() # its verdicts are read by net_los.sh
 
 
 func _ready() -> void:
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(main) # RPC paths need /root/Main, like the real game
+	add_child(_watch)
 
 
 func _physics_process(_delta: float) -> void:
 	if multiplayer.multiplayer_peer == null or multiplayer.get_peers().is_empty():
 		return
-	var me: Player = Game.player_for_peer(multiplayer.get_peers()[0])
+	_watch.peer = multiplayer.get_peers()[0]
+	var me: Player = Game.player_for_peer(_watch.peer)
 	if me == null or me.is_dead or Game.play_locked() or not Game._round_active:
 		return
 	var bots: Array = Game.players().filter(func(p: Player) -> bool: return p.is_bot)

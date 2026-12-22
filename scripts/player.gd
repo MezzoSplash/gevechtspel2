@@ -382,6 +382,9 @@ var _claim_sent_ms := 0 # server: sender stamp of the last judged claim (#141)
 ## als sprong gelden: de pawn begint per definitie ergens anders. Korte adempauze, en de emmer vol.
 var _claim_grace_until := 0
 const NET_RESPAWN_GRACE_MS := 400
+var _snap_from := Vector3.ZERO # where a LOS snap took the body away, see PawnNet._before_snap
+var _snap_until := 0 # ms: how long poses from there are ignored; 0 = no snap pending
+const NET_SNAP_WAIT_MS := 1000 # a round trip on a bad link
 ## #141: the claim budget, in metres, as a token bucket (see PawnNet.pump_budget). Horizontal and
 ## vertical apart, because a fall and a run have different caps.
 var _claim_budget_h := 0.0

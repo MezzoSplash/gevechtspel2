@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _gun_fires(p)
 	await _activate(p, bot)
 	await _los2(p, bot)
+	await _landings(p, bot)
 	print("LOS CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	finish()
 
@@ -240,10 +241,6 @@ func _activate(p: Player, bot: Player) -> void:
 	if land.is_finite():
 		off = Vector2(land.x - hug.global_position.x, land.z - hug.global_position.z).length()
 	_ok(land.is_finite() and off > 0.3, "a blocked landing moves aside (%.2f m)" % off)
-	# Hands at a crouched head: a standing eye line would put the feet under the floor.
-	hug.global_position = Vector3(-4.0, 0.55, -6.0)
-	var sunk := hug._landing()
-	_ok(not sunk.is_finite(), "hands at crouch height do not snap the body under the floor")
 	hug.global_position = Vector3(-4.0, 0.05 + stand_eye + 5.0, -6.0)
 	_ok(not hug._landing().is_finite(), "no floor under the hands: no snap")
 	LosHands.abort_for(1)
@@ -452,3 +449,127 @@ func _revive(bot: Player) -> void:
 	bot.hp = Player.MAX_HP
 	bot._spawn_protect = 0.0
 	bot.velocity = Vector3.ZERO
+
+
+## The body lands on the floor under the hands, whatever height they fly at, and never in or through
+## something, on another storey, or where there is no floor close by. Every case is a real bash; the
+## body waits at HOME, so "stays" and "came along" cannot be confused.
+const HOME := Vector3(35.0, 0.02, 35.0)
+
+func _landings(p: Player, bot: Player) -> void:
+	print("-- the landing")
+	# The deaths above still have a respawn on the way, which would pull a body out of its case.
+	await get_tree().create_timer(Player.RESPAWN_TIME + 0.2).timeout
+	var came := 0
+	var heights := [0.3, 0.55, 0.8, 1.0, 1.3, 1.65, 2.0]
+	for h in heights:
+		var at := Vector3(-20.0, h, 20.0)
+		var feet: Vector3 = await _bash_at(p, bot, at)
+		var good := feet.is_finite() and absf(feet.y) < 0.1 and _flat(feet, at) < 0.1
+		came += 1 if good else 0
+		_ok(good, "open floor, hands at %.2f m: the body stands under them (%s)" % [h, _at(feet)])
+	print("  open floor: %d of %d bashes brought the body along" % [came, heights.size()])
+
+	# Against a wall (its near face at x = -30): moved aside, on the hands' own side.
+	var wall := _box(Vector3(0.2, 4.0, 8.0), Vector3(-30.1, 2.0, 20.0))
+	for h in [0.55, 1.0, 1.65]:
+		var feet: Vector3 = await _bash_at(p, bot, Vector3(-29.8, h, 20.0))
+		_ok(feet.is_finite() and absf(feet.y) < 0.1 and feet.x > -29.65 and _flat(feet, Vector3(-29.8, 0, 20)) <= 2.05,
+			"against a wall, hands at %.2f m: beside the wall, not in or behind it (%s)" % [h, _at(feet)])
+	wall.free()
+
+	# A slab 1.2 m over the floor: no room to stand under it.
+	var slab := _box(Vector3(8.0, 0.4, 8.0), Vector3(-20.0, 1.4, 20.0))
+	var under: Vector3 = await _bash_at(p, bot, Vector3(-20.0, 0.55, 20.0))
+	_ok(not under.is_finite(), "deep under a low ceiling: the body stays (%s)" % _at(under))
+	var lip: Vector3 = await _bash_at(p, bot, Vector3(-17.0, 0.55, 20.0))
+	_ok(lip.is_finite() and absf(lip.y) < 0.1 and lip.x > -15.6, "at the edge of a low ceiling: just outside it (%s)" % _at(lip))
+	slab.free()
+
+	# A storey 3.2 m up with a hole of 6 x 8 m in it (x -23 .. -17), and the ground floor below.
+	var left := _box(Vector3(6.0, 0.2, 8.0), Vector3(-26.0, 3.1, 20.0))
+	var right := _box(Vector3(6.0, 0.2, 8.0), Vector3(-14.0, 3.1, 20.0))
+	var hole: Vector3 = await _bash_at(p, bot, Vector3(-20.0, 3.9, 20.0))
+	_ok(not hole.is_finite(), "over the middle of a hole: the body stays, no drop to the storey below (%s)" % _at(hole))
+	var rim: Vector3 = await _bash_at(p, bot, Vector3(-18.0, 3.9, 20.0))
+	_ok(rim.is_finite() and absf(rim.y - 3.2) < 0.1 and rim.x > -16.8, "just past the rim: back on the deck (%s)" % _at(rim))
+	var up: Vector3 = await _bash_at(p, bot, Vector3(-14.0, 3.75, 20.0))
+	_ok(up.is_finite() and absf(up.y - 3.2) < 0.1, "on the upper storey: lands there (%s)" % _at(up))
+	var down: Vector3 = await _bash_at(p, bot, Vector3(-14.0, 1.0, 20.0))
+	_ok(down.is_finite() and absf(down.y) < 0.1, "on the ground floor: not lifted a storey (%s)" % _at(down))
+	left.free()
+	right.free()
+
+	# Off the quay: the floor of this check ends at x = -40.
+	var off: Vector3 = await _bash_at(p, bot, Vector3(-43.0, 1.0, 20.0))
+	_ok(not off.is_finite(), "past the edge of the world: the body stays (%s)" % _at(off))
+
+	# A closet too narrow to stand in, with free floor right behind its thin walls.
+	var closet: Array[Node] = []
+	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		closet.append(_box(Vector3(0.1 if d.x != 0.0 else 0.8, 5.0, 0.1 if d.z != 0.0 else 0.8), Vector3(-20.0, 2.5, 20.0) + d * 0.4))
+	await get_tree().physics_frame
+	var hands := _fresh(p)
+	for h in [0.55, 1.65]:
+		hands.global_position = Vector3(-20.0, h, 20.0)
+		var through := hands._landing()
+		_ok(not through.is_finite(), "free floor only behind a wall, hands at %.2f m: the body stays (%s)" % [h, _at(through)])
+	for b in closet:
+		b.free()
+	LosHands.abort_for(1)
+	_revive(bot)
+
+
+## One real bash with the hands at `at`. Returns where the body landed, or INF when it stayed home.
+func _bash_at(p: Player, bot: Player, at: Vector3) -> Vector3:
+	p.is_dead = false
+	p.hp = Player.MAX_HP
+	p._spawn_protect = 0.0
+	p.velocity = Vector3.ZERO
+	p.global_position = HOME
+	_revive(bot)
+	var hands := _fresh(p)
+	hands._yaw = 0.0
+	hands._pitch = 0.0
+	hands.velocity = Vector3.ZERO
+	for _try in 2: # the bot's own respawn can land in the one frame between placing it and the bash
+		_revive(bot)
+		bot.global_position = Vector3(at.x, maxf(at.y - 1.0, 0.02), at.z - 1.0)
+		await get_tree().physics_frame
+		hands.global_position = at
+		hands._pose_cam()
+		hands._swing_cd = 0.0
+		p.weapon._melee_cd = 0.0
+		hands._request_swing()
+		if hands.kills == 1:
+			break
+	if hands.kills != 1:
+		_ok(false, "the bash at %s hit" % _at(at))
+	var moved := p.global_position.distance_to(HOME) > 1.0
+	var feet := p.global_position
+	for _i in 10:
+		await get_tree().physics_frame
+	if moved:
+		_ok(p.global_position.distance_to(feet) < 0.15, "  and it stands still there (%.2f m)" % p.global_position.distance_to(feet))
+	LosHands.abort_for(1)
+	return feet if moved else Vector3.INF
+
+
+func _box(size: Vector3, at: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	col.shape = box
+	body.add_child(col)
+	body.position = at
+	add_child(body)
+	return body
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _at(v: Vector3) -> String:
+	return "%.2f/%.2f/%.2f" % [v.x, v.y, v.z] if v.is_finite() else "stayed"
