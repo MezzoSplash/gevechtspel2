@@ -72,6 +72,7 @@ func _build_end() -> void:
 	_end.visible = false
 	add_child(_end)
 	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER # the line about the record is not always there
 	col.add_theme_constant_override("separation", 4)
 	_end.add_child(col)
 	_result = _label("", 26)
