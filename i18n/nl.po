@@ -984,20 +984,11 @@ msgstr "Video bewaard (AVI): %s"
 msgid "Video saved: %s"
 msgstr "Video bewaard: %s"
 
-msgid "CHOOSE CLASS"
-msgstr "KIES KLASSE"
+msgid "CHOOSE CLASS  ·  %d"
+msgstr "KIES KLASSE  ·  %d"
 
 msgid "CHANGE CLASS"
 msgstr "KLASSE WISSELEN"
-
-msgid "1–%d  or  click  to pick"
-msgstr "1–%d  of  klik  om te kiezen"
-
-msgid "   ·   esc  back"
-msgstr "   ·   esc  terug"
-
-msgid "AUTO-PICK IN %d S  ·  %s"
-msgstr "AUTOMATISCH OVER %d S  ·  %s"
 
 msgid "APPLIES AT YOUR NEXT SPAWN"
 msgstr "GAAT IN BIJ JE VOLGENDE SPAWN"
@@ -1019,9 +1010,6 @@ msgstr "JIJ"
 
 msgid "LEADER"
 msgstr "LEIDER"
-
-msgid "↑ ↓  CHOOSE   ·   ENTER  CONFIRM   ·   ESC  RESUME"
-msgstr "↑ ↓  KIEZEN   ·   ENTER  BEVESTIGEN   ·   ESC  VERDER"
 
 msgid "RESPAWNING"
 msgstr "RESPAWNEN"
@@ -1098,26 +1086,23 @@ msgstr "%d %s wint"
 msgid "FREE FOR ALL"
 msgstr "FREE FOR ALL"
 
+msgid "RESPAWN IN %d"
+msgstr "RESPAWN OVER %d"
+
+msgid "TOOK %d"
+msgstr "KREEG %d"
+
+msgid "GAVE %d"
+msgstr "GAF %d"
+
+msgid "GAVE %d, %d HP LEFT"
+msgstr "GAF %d, NOG %d HP"
+
 msgid "KILLED BY %s"
 msgstr "GEDOOD DOOR %s"
 
 msgid "with %s"
 msgstr "met %s"
-
-msgid "Their damage to you"
-msgstr "Hun schade aan jou"
-
-msgid "Your damage to them"
-msgstr "Jouw schade aan hen"
-
-msgid "hit"
-msgstr "treffer"
-
-msgid "hits"
-msgstr "treffers"
-
-msgid "  ·  %d HP left"
-msgstr "  ·  %d HP over"
 
 msgid "YOUR TEAM WINS"
 msgstr "JOUW TEAM WINT"
@@ -1220,9 +1205,6 @@ msgstr "PLANTEN"
 
 msgid "DEFUSING"
 msgstr "ONTMANTELEN"
-
-msgid "ELIMINATED"
-msgstr "UITGESCHAKELD"
 
 msgid "%s  BACK"
 msgstr "%s  TERUG"
@@ -1368,26 +1350,17 @@ msgstr "Meedoen zonder te spelen: volg de spelers of vlieg vrij rond"
 msgid "Connected as spectator — waiting for the match."
 msgstr "Verbonden als toeschouwer — wachten op de match."
 
+msgid "WATCHING %s"
+msgstr "KIJKT MEE MET %s"
+
+msgid "%s NEXT  ·  %s PREVIOUS  ·  %s CAMERA"
+msgstr "%s VOLGENDE  ·  %s VORIGE  ·  %s CAMERA"
+
+msgid "%s UP  ·  %s DOWN  ·  %s FASTER  ·  %s CAMERA"
+msgstr "%s OMHOOG  ·  %s OMLAAG  ·  %s SNELLER  ·  %s CAMERA"
+
 msgid "Spectating"
 msgstr "Toeschouwer"
-
-msgid "WATCHING %s"
-msgstr "JE VOLGT %s"
-
-msgid "3RD PERSON"
-msgstr "3E PERSOON"
-
-msgid "1ST PERSON"
-msgstr "1E PERSOON"
-
-msgid "FREE CAM"
-msgstr "VRIJE CAMERA"
-
-msgid "Fire: next player  ·  Aim: previous  ·  Reload: camera"
-msgstr "Schieten: volgende speler  ·  Richten: vorige  ·  Herladen: camera"
-
-msgid "Move to fly  ·  Jump up  ·  Crouch down  ·  Sprint faster  ·  Reload: camera"
-msgstr "Bewegen om te vliegen  ·  Springen omhoog  ·  Bukken omlaag  ·  Sprinten sneller  ·  Herladen: camera"
 
 msgid "List online"
 msgstr "Online zetten"

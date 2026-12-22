@@ -13,7 +13,7 @@ var _score_left: PanelContainer
 var _score_clock: PanelContainer
 var _score_right: PanelContainer
 var _score_t := 0.0
-var _footer: Control
+var _resume_key: Label
 
 
 func _ready() -> void:
@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 ## Crystal layout (docs/ui-crystal/mockups/pause.png): the score as three floating shards above a
-## centred column of cut buttons, red seams on leave/quit, the key hints as a footer shard.
+## centred column of cut buttons, a red seam on quit.
 func _crystal() -> void:
 	var title := $Center/Buttons/Title as Label
 	title.text = "PAUSED"
@@ -64,23 +64,12 @@ func _crystal() -> void:
 		b.text = b.text.to_upper()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = 58 if i == 0 else 50
-	CrystalUi.button_hint($Center/Buttons/ResumeButton, "ESC")
+	_resume_key = CrystalUi.button_hint($Center/Buttons/ResumeButton, "")
+	_resume_key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	CrystalUi.stagger(list, [420, 380, 350, 320, 270], true)
 	# #488: only Quit ends the game, so only Quit wears the red seam. Leave to menu goes back to the
 	# menu; two red buttons made a misstep close the game.
 	CrystalUi.seam_color($Center/Buttons/QuitButton, CrystalUi.DANGER)
-	var foot := CenterContainer.new()
-	foot.name = "Footer"
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	foot.offset_top = -84
-	foot.offset_bottom = -40
-	var hint := Label.new()
-	hint.text = "↑ ↓  choose   ·   enter  confirm   ·   esc  resume"
-	foot.add_child(hint)
-	add_child(foot)
-	CrystalUi.footer(hint)
-	_footer = foot
 	var back := $SettingsWrap/BackButton as Button
 	back.theme_type_variation = &"PrimaryButton"
 	back.text = "‹  BACK"
@@ -88,7 +77,7 @@ func _crystal() -> void:
 	back.custom_minimum_size = Vector2(160, 44)
 
 
-## Team modes: the two team scores in their colours around the clock. FFA: you against the
+## Team modes: the two team scores in their colours around the clock, yours on the left as in the HUD. FFA: you against the
 ## leader. Uses the same scores the HUD shows (Game.team_score / player_score).
 func refresh_score() -> void:
 	if _score == null:
@@ -103,8 +92,9 @@ func refresh_score() -> void:
 		CrystalUi.set_score(_score_left, str(me), "YOU", CrystalStyle.ICE)
 		CrystalUi.set_score(_score_right, str(best), "LEADER", Color(CrystalStyle.ICE, 0.5))
 	else:
-		CrystalUi.set_score(_score_left, str(Game.team_score(0)), "", Player.team_color(0))
-		CrystalUi.set_score(_score_right, str(Game.team_score(1)), "", Player.team_color(1))
+		var mine := maxi(Game.local_team(), 0)
+		CrystalUi.set_score(_score_left, str(Game.team_score(mine)), "", Player.team_color(mine))
+		CrystalUi.set_score(_score_right, str(Game.team_score(1 - mine)), "", Player.team_color(1 - mine))
 
 
 func _process(delta: float) -> void:
@@ -157,8 +147,7 @@ func hide_for_overlay() -> void:
 func _show_buttons() -> void:
 	buttons.visible = true
 	settings_wrap.visible = false
-	if _footer:
-		_footer.visible = true
+	_resume_key.text = Game.prompt_key("toggle_mouse")
 	refresh_score()
 	# Keyboard / pad: start on Resume so Enter or A works straight away.
 	($Center/Buttons/ResumeButton as Control).grab_focus.call_deferred()
@@ -167,8 +156,6 @@ func _show_buttons() -> void:
 func _show_settings() -> void:
 	buttons.visible = false
 	settings_wrap.visible = true
-	if _footer:
-		_footer.visible = false
 	# Next frame: OptionButton.clear during the show/layout pass SIGSEGVs Godot 4.7.
 	if settings_panel and settings_panel.has_method("refresh"):
 		settings_panel.refresh.call_deferred()

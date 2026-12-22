@@ -185,8 +185,8 @@ func _round_no_respawn(me: Player) -> void:
 	await _frames(5)
 	_ok(props.spectate.watching() == ally.display_name and props.spectate.cam.current, "the dead player watches the living teammate")
 	var hud = get_tree().get_first_node_in_group("hud")
-	var label := hud.death_layer.get_node("Label") as Label
-	_ok(label.text.contains("ELIMINATED") and hud.death_layer.color.a < 0.3, "the death layer says who you watch, dimmed")
+	_ok(hud.death.line.text.contains(ally.display_name.to_upper()) and hud.death_layer.color.a < 0.3, "the line under the card says who you watch, over a light dim (%s)" % hud.death.line.text)
+	_ok(hud.defuse_hud.bar.offset_top >= DeathScreen.LINE_TOP + DeathScreen.LINE_HEIGHT, "a plant you watch shows its bar under that line")
 	await _kill(ally)
 	_ok(int(_d().winner) == 1 and int(_d().why) == Defuse.WHY_ELIMINATED and Defuse.wins(Game, 1) == 1, "all attackers dead before a plant: the defenders take round 3")
 

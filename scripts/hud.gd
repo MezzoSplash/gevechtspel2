@@ -93,11 +93,13 @@ func _ready() -> void:
 	Game.round_freeze_changed.connect(_on_round_freeze)
 	Game.intermission_started.connect(show_intermission)
 	Game.killcam.finished.connect(_on_killcam_finished)
+	Game.pause_open_changed.connect(_on_pause_open)
 	reload_label.visible = false
 	fps_label.visible = Game.perf_label_visible()
 	Game.hud_settings_changed.connect(_apply_hud_settings)
 	_apply_hud_settings()
 	death_layer.visible = false
+	death = DeathScreen.new(self, death_layer)
 	board = HudBoard.new(scoreboard_container)
 	end_screen = EndScreen.new()
 	add_child(end_screen)
@@ -267,7 +269,7 @@ func _bb_escape(s: String) -> String:
 
 ## Leave to menu: drop streak/radar/death overlay from the old session.
 func reset_session() -> void:
-	set_round_end_calm(false)
+	quiet.apply(false, false)
 	if combo_meter:
 		combo_meter.reset()
 	_player = null
@@ -447,8 +449,9 @@ func _ensure_defuse_hud() -> void:
 func _tick_defuse(delta: float) -> void:
 	if not Game.is_defuse():
 		if defuse_hud:
-			defuse_hud.restore_death(death_layer)
+			defuse_hud.clear()
 			timer_label.modulate = Color.WHITE
+		death.tick(delta, null)
 		return
 	_ensure_defuse_hud()
 	# Once the bomb is down the clock is the fuse: red, so nobody reads it as round time.
@@ -458,7 +461,8 @@ func _tick_defuse(delta: float) -> void:
 	var watched: Player = null
 	if props and props.spectate and props.spectate.watching() != "":
 		watched = props.spectate.target
-	defuse_hud.tick(delta, _player if is_instance_valid(_player) else null, death_layer, watched)
+	death.tick(delta, watched)
+	defuse_hud.tick(delta, _player if is_instance_valid(_player) else null, watched, death_layer.visible)
 
 
 ## #388: the Overdrive countdown, a row under the standing. 0 hides it.
@@ -580,6 +584,12 @@ func _sound_pickup_hint(text: String, col: Color) -> void:
 	vitals.show_toast(text, col)
 
 
+## A menu over the match shows its own score and clock, so nothing here is drawn behind it (#596). On the
+## signal and not in _process: offline the pause stops the tree.
+func _on_pause_open(on: bool) -> void:
+	visibility_layer = 0 if on else 1
+
+
 func _on_health(hp: float, max_hp: float) -> void:
 	if hp_gem and is_instance_valid(_player):
 		hp_gem.set_state(hp, max_hp, _player.armour, Pickups.ARMOUR)
@@ -587,51 +597,27 @@ func _on_health(hp: float, max_hp: float) -> void:
 		overlay.hurt()
 
 
-## #64 "Killed by X" card: scripts/hud/death_report.gd, made on the first death.
-var _death_report: DeathReport
+## Dead: the dim, the "Killed by X" card and the line under it (DeathScreen, scripts/hud/death_screen.gd).
+var death: DeathScreen
+var _death_report: DeathReport:
+	get:
+		return death.report if death else null
 
 
-## #595: while the result is up, nothing about playing on is drawn, the match clock included: only the
-## result stays, with the chat and the notice that answers your own key ("Clip saved"). By the visibility
-## layer, not `visible` or the alpha: those belong to each piece's own show, hide and fade.
-var round_end_calm := false
+## What stays off the screen at the round end and while dead: HudQuiet (scripts/hud/hud_quiet.gd).
+var quiet := HudQuiet.new(self)
 
 
-func set_round_end_calm(on: bool) -> void:
-	# While on, every frame: a death report or popup made during the round end is hidden too.
-	if on == round_end_calm and not on:
-		return
-	round_end_calm = on
-	for n in calm_nodes():
-		(n as CanvasItem).visibility_layer = 0 if on else 1
-
-
-func calm_nodes() -> Array:
-	var out: Array = []
-	for path in ["HpCorner", "WeaponCorner", "StreakSlots", "Minimap", "KillFeed", "Timer", "Death"]:
-		var n := get_node_or_null(path)
-		if n:
-			out.append(n)
-	out.append_array($Bottom.get_children().filter(func(n: Node) -> bool: return n.name != &"Notice"))
-	for n in [_standing, popup_control(), _death_report, combo_meter, speed_meter, trick, defuse_hud, overlay]:
-		if n != null and is_instance_valid(n):
-			out.append(n)
-	return out
-
-
-func show_death_report(killer: String, taken: int, taken_hits: int, dealt: int, dealt_hits: int, killer_hp: int, weapon: String = "") -> void:
-	if _death_report == null:
-		_death_report = DeathReport.new()
-		add_child(_death_report)
-	_death_report.show_report(killer, taken, taken_hits, dealt, dealt_hits, killer_hp, weapon)
+func show_death_report(killer: String, taken: int, dealt: int, killer_hp: int, weapon: String = "") -> void:
+	death.report.show_report(killer, taken, dealt, killer_hp, weapon)
 
 
 func _on_died() -> void:
-	death_layer.visible = true
+	death.died()
 
 
 func _on_respawned() -> void:
-	death_layer.visible = false
+	death.respawned()
 	overlay.clear()
 
 
@@ -716,7 +702,7 @@ func style_king_text() -> String:
 
 
 func _refresh_standing() -> void:
-	_standing.refresh(_local_peer_id, _freeze_left > 0.0 or not Game._round_active, _news_up and _notice_layer.popup_visible())
+	_standing.refresh(_local_peer_id, _freeze_left > 0.0 or not Game._round_active, _news_up and quiet.popup_seen())
 
 
 static func _ordinal(n: int) -> String:
@@ -733,6 +719,7 @@ func _process(delta: float) -> void:
 	_tick_combo_ui(delta)
 	_tick_speed_meter(delta)
 	_tick_defuse(delta)
+	overlay.dead = death_layer.visible
 	overlay.tick(delta)
 	vitals.tick(delta)
 	if hp_gem:
@@ -767,7 +754,7 @@ func _process(delta: float) -> void:
 	board.local_peer_id = _local_peer_id
 	board.tick(delta, Input.is_key_pressed(KEY_TAB) or Input.is_action_pressed("scoreboard")) # #430: pad Back
 	end_screen.tick(delta, board.open)
-	set_round_end_calm(end_screen.showing)
+	quiet.apply(end_screen.showing, death_layer.visible)
 
 
 # ---------------------------------------------------------------------------------------------

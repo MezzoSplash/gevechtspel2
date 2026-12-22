@@ -67,7 +67,7 @@ func _round(what: String, mode: int, winner: int, winner_name: String) -> void:
 	Game.team_kills = [31, 31] if winner == Game.TEAM_DRAW else [31, 28]
 	Game.ctf_caps = [2, 3]
 	hud._on_round_ended(winner, winner_name, {})
-	hud.show_death_report("Bot 12", 151, 3, 0, 0, 100, "revolver") # the playtest screen had one
+	hud.show_death_report("Bot 12", 151, 0, 100, "revolver") # the playtest screen had one
 	hud.death_layer.visible = true
 	await _save(what)
 	if hud.get("end_screen") != null and what in ["ffa_other", "tdm"]:

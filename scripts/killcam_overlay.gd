@@ -119,7 +119,7 @@ static func label(text: String, size: int, col: Color) -> Label:
 
 ## #258/#317: the VHS overlay is `KillcamVhs.paint`; the tape amount comes from the playback clock.
 static func draw_vhs(k: Killcam, canvas: Control) -> void:
-	KillcamVhs.paint(canvas, k._tape_amount(k._pt), k._real_t, Killcam.BAR_H)
+	KillcamVhs.paint(canvas, k._tape_amount(k._pt), k._real_t)
 
 
 ## #258: the payout climbs with the bank and lands on the kill, and the title shows >> while the replay
