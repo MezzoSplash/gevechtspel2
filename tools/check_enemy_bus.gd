@@ -45,5 +45,6 @@ func _ready() -> void:
 			f += 1
 			print("  FAIL own shot at %.1f dB, want %.1f (no boost)" % [mine, Weapon.FIRE_DB])
 	print("enemies=%d mates=%d enemies bus %.1f dB" % [en, mates, AudioServer.get_bus_volume_db(idx)])
-	print("ENEMY BUS CHECK ", "OK" if f == 0 and en > 0 and mates > 0 else "FAILED")
-	get_tree().quit()
+	var ok := f == 0 and en > 0 and mates > 0
+	print("ENEMY BUS CHECK ", "OK" if ok else "FAILED")
+	get_tree().quit(0 if ok else 1)

@@ -92,4 +92,4 @@ func _shoot(me: Player, origin: Vector3, dir: Vector3, def: WeaponDef, back: int
 
 func _done(ok: bool, why: String) -> void:
 	print("LAG COMP CHECK ", "OK" if ok else "FAILED %s" % why)
-	get_tree().quit()
+	get_tree().quit(0 if ok else 1)

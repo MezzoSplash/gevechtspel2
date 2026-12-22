@@ -44,4 +44,4 @@ func _ready() -> void:
 	_ok(menu.host_ip() == "10.1.2.3" and menu.host_port() == 7001, "last server prefilled")
 	Game.set_last_server(saved_last)
 	print("SERVER LIST CHECK ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)
-	get_tree().quit()
+	get_tree().quit(0 if _fails == 0 else 1)

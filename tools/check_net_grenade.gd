@@ -32,7 +32,7 @@ func _ready() -> void:
 			break
 	if me == null:
 		print("NET GRENADE CHECK FAILED (no pawn)")
-		get_tree().quit()
+		get_tree().quit(1)
 		return
 	await get_tree().create_timer(1.0).timeout
 	var booms := 0

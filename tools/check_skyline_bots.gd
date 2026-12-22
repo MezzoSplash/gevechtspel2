@@ -33,9 +33,10 @@ func _ready() -> void:
 			p.global_position = Vector3(0, -8, 33) # the street gap between spawn and tower
 			break
 	await get_tree().create_timer(0.5).timeout
-	print("fall kill zone: ", "ok" if _deaths.has(&"fall") else "FAIL")
+	var ok := _deaths.has(&"fall")
 	var lv := levels.keys()
 	lv.sort()
 	print("heights visited: ", lv)
 	print("deaths by weapon: ", _deaths)
-	get_tree().quit()
+	print("SKYLINE BOTS CHECK ", "OK" if ok else "FAILED (nobody died in the fall kill zone)")
+	get_tree().quit(0 if ok else 1)

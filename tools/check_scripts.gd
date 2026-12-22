@@ -10,15 +10,19 @@ const DIRS := ["res://scripts", "res://shared", "res://tools"]
 var fails := 0
 var checked := 0
 var bad: PackedStringArray = []
+var no_code: PackedStringArray = [] # checks that end with a bare quit(): green on their own, whatever they found
 
 
 func _ready() -> void:
 	for d in DIRS:
 		_walk(d)
-	print("SCRIPTS CHECK: %s (%d scripts, %d failed)" % ["OK" if bad.is_empty() else "FAILED", checked, bad.size()])
+	var ok := bad.is_empty() and no_code.is_empty()
+	print("SCRIPTS CHECK: %s (%d scripts, %d failed, %d checks without an exit code)" % ["OK" if ok else "FAILED", checked, bad.size(), no_code.size()])
 	for b in bad:
 		print("  FAIL %s" % b)
-	get_tree().quit(0 if bad.is_empty() else 1)
+	for c in no_code:
+		print("  FAIL %s ends with quit() and no exit code" % c)
+	get_tree().quit(0 if ok else 1)
 
 
 func _walk(path: String) -> void:
@@ -43,5 +47,15 @@ func _walk(path: String) -> void:
 			var s := load(full) as Script
 			if s == null or not s.can_instantiate():
 				bad.append(full)
+			elif name.begins_with("check_") and _bare_quit(s.source_code):
+				no_code.append(full)
 		name = dir.get_next()
 	dir.list_dir_end()
+
+
+## A line of code (not a comment) that quits without saying how it went.
+func _bare_quit(source: String) -> bool:
+	for line in source.split("\n"):
+		if line.get_slice("#", 0).strip_edges() in ["quit()", "get_tree().quit()"]:
+			return true
+	return false
