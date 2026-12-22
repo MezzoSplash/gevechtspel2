@@ -295,6 +295,14 @@ func _test_run() -> void:
 		_ok(Game.combo_of(me2.peer_id).is_empty(), "Trials: geen combo")
 	main._leave_to_menu()
 	await get_tree().process_frame
+	main._play_tutorial()
+	for i in 30:
+		await get_tree().physics_frame
+	_ok(main.tutorial_hud != null and not (hud.get_node("StreakSlots") as CanvasItem).visible, "geen killstreak-kolom in de tutorial")
+	main._leave_to_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok((hud.get_node("StreakSlots") as CanvasItem).visible, "... en terug in het menu staat hij weer aan")
 	main.queue_free()
 	await get_tree().process_frame
 
