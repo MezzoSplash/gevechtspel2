@@ -27,7 +27,7 @@ LOG="$DIR/server.log"
 trap 'kill "$SRV" 2>/dev/null; [[ $KEEP_DIR == 1 ]] || rm -rf "$DIR"' EXIT
 KEEP_DIR=0 # bij een fout blijft de map staan met de logs
 XDG_DATA_HOME="$DIR/srv" GSP_IP_LIMIT_TEST_PUBLIC=1 GSP_IP_LIMIT_TEST_WINDOW=600 \
-	"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode tdm --bots 0 > "$LOG" 2>&1 &
+	"$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode tdm --bots 0 > "$LOG" 2>&1 &
 SRV=$!
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break

@@ -13,7 +13,7 @@ else echo "Godot not found; set GODOT=..." >&2; exit 2; fi
 source "$(dirname "$0")/net_port.sh"
 PORT="$(net_free_port)"
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_defuse_server.XXXXXX.log")"
-"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode defuse --bots 0 > "$LOG" 2>&1 &
+"$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode defuse --bots 0 > "$LOG" 2>&1 &
 SRV=$!
 trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT
 for _i in $(seq 1 60); do

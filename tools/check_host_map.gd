@@ -22,4 +22,4 @@ func _ready() -> void:
 		print("%s mode %d" % ["PASS" if ok else "FAIL", m])
 		fails += 0 if ok else 1
 	print("HOST MAP CHECK ", "OK" if fails == 0 else "FAILED (%d)" % fails)
-	get_tree().quit()
+	get_tree().quit(0 if fails == 0 else 1)

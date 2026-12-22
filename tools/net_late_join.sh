@@ -17,7 +17,7 @@ PORT="$(net_free_port)"
 DIR="$(mktemp -d)"
 export LATE_JOIN_SNAPSHOT="$DIR/server_view.json"
 LOG="$DIR/server.log"
-XDG_DATA_HOME="$DIR/srv" "$GODOT" --headless --path "$ROOT" res://tools/net_late_join_server.tscn -- --server --port "$PORT" --map quay --mode ctf --bots 6 > "$LOG" 2>&1 &
+XDG_DATA_HOME="$DIR/srv" "$GODOT" --headless --path "$ROOT" res://tools/net_late_join_server.tscn -- --server --master-server none --port "$PORT" --map quay --mode ctf --bots 6 > "$LOG" 2>&1 &
 SRV=$!
 trap 'kill "$SRV" 2>/dev/null; rm -rf "$DIR"' EXIT
 for _i in $(seq 1 60); do

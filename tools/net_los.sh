@@ -15,7 +15,7 @@ source "$(dirname "$0")/net_port.sh"
 PORT="${PORT:-$(net_free_port)}"
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_los_server.XXXXXX.log")"
 : > "$LOG"
-"$GODOT" --headless --path "$ROOT" -- --server --port "$PORT" --map quay --mode ffa --bots 4 \
+"$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 4 \
 	--bot-difficulty easy --test-los --time 10 > "$LOG" 2>&1 &
 SRV=$!
 trap 'kill "$SRV" 2>/dev/null; rm -f "$LOG"' EXIT

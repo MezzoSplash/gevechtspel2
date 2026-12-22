@@ -15,7 +15,7 @@ PORT="$(net_free_port)"
 DIR="$(mktemp -d)"
 export DRAW_VIEW="$DIR/server_view.json"
 LOG="$DIR/server.log"
-XDG_DATA_HOME="$DIR/srv" "$GODOT" --headless --path "$ROOT" res://tools/net_draw_server.tscn -- --server --private --port "$PORT" --map quay --mode tdm --bots 0 > "$LOG" 2>&1 &
+XDG_DATA_HOME="$DIR/srv" "$GODOT" --headless --path "$ROOT" res://tools/net_draw_server.tscn -- --server --master-server none --private --port "$PORT" --map quay --mode tdm --bots 0 > "$LOG" 2>&1 &
 SRV=$!
 trap 'kill "$SRV" 2>/dev/null; rm -rf "$DIR"' EXIT
 for _i in $(seq 1 60); do

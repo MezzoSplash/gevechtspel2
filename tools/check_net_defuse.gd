@@ -1,6 +1,6 @@
 extends "res://tools/_check_base.gd"
 ## #161 client half of a networked Defuse test. Start a dedicated server first (tools/net_defuse.sh does
-## both): godot --headless -- --server --port 7798 --map quay --mode defuse --bots 0
+## both): godot --headless -- --server --master-server none --port 7798 --map quay --mode defuse --bots 0
 ## The client mirrors the round (sync_defuse), is the carrier, flies to site A under the claim limits,
 ## holds Interact (request_defuse_hold) and sees the plant, the fuse counting down between syncs, the
 ## blast and the round going to the attackers, then the next round respawning it in the attackers' yard.
