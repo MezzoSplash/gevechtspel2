@@ -85,12 +85,18 @@ static func tick(g: Node, delta: float) -> void:
 ## Authority: a capture scores for `team`; reaching CAPTURES_TO_WIN ends the round.
 static func _capture(g: Node, team: int, peer: int) -> void:
 	g.ctf_caps[team] = int(g.ctf_caps[team]) + 1
-	if g.scores.has(peer):
-		g.scores[peer]["captures"] = int(g.scores[peer].get("captures", 0)) + 1
+	credit(g, peer)
 	_event(g, "captured", 1 - team, peer)
 	if int(g.ctf_caps[team]) >= CAPTURES_TO_WIN and g._round_active:
 		_broadcast(g) # the final score must reach clients before the round-end screen
 		g._end_round_team(team)
+
+
+## #574: one capture more on `peer`'s scoreboard row. The authority does it in _capture, a client when it
+## hears the "captured" event. Same channel as the full board a late joiner gets, so nothing counts twice.
+static func credit(g: Node, peer: int) -> void:
+	if g.scores.has(peer):
+		g.scores[peer]["captures"] = int(g.scores[peer].get("captures", 0)) + 1
 
 
 ## Flag `team`'s event (taken / dropped / returned / captured) by `peer` (0: nobody, e.g. timer).
@@ -174,4 +180,7 @@ static func apply_flags(g: Node, packed: Array, caps_a: int, caps_b: int) -> voi
 	for t in mini(packed.size(), 2):
 		Objective.unpack(g.flags[t], packed[t])
 	g.ctf_caps = [caps_a, caps_b]
+	if caps_a + caps_b == 0: # a new round: a client's rows start again too (#574)
+		for id in g.scores:
+			g.scores[id].erase("captures")
 	g.flags_changed.emit()
