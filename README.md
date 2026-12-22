@@ -33,7 +33,7 @@ Gevechtspel is a multiplayer first-person shooter built in Godot 4. Matches are 
 
 1. Download the latest Windows or Linux build from [Releases](https://github.com/MezzoSplash/gevechtspel2/releases).
 2. Start the game and pick **Singleplayer** to play against bots, or **Multiplayer** to host or join. Under **Bot skill** you pick Easy, Medium (default) or Hard; Hard is how the bots played up to v0.4.1.
-3. Everyone in a match needs the same version, including the server. If the versions don't match, the server turns you away with a message.
+3. Keep the game and the server up to date. Some versions can play together, and the release notes say which. If yours is too old for a server, it turns you away with a message.
 
 ### Controls
 
