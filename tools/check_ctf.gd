@@ -94,5 +94,11 @@ func _ready() -> void:
 		await _put(me, own_base)
 	await _frames(2)
 	_ok(ended.size() == 1 and int(ended[0][0]) == my_t, "first to %d captures wins (%s)" % [CTF.CAPTURES_TO_WIN, str(ended)])
+	# #574: clients count captures per player too, and forget them with the caps when a round starts.
+	Game.scores[1]["captures"] = 0
+	CTF.credit(Game, 1)
+	_ok(int(Game.scores[1].get("captures", 0)) == 1, "a heard capture lands on the player's row")
+	CTF.apply_flags(Game, [], 0, 0)
+	_ok(int(Game.scores[1].get("captures", 0)) == 0, "a new round starts the captures per player at 0")
 	print("CTF CHECK %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	finish()

@@ -1821,6 +1821,8 @@ func _apply_flags(packed: Array, caps_a: int, caps_b: int) -> void:
 func sync_flag_event(kind: String, team: int, peer: int) -> void:
 	if multiplayer.is_server():
 		return
+	if kind == "captured":
+		CTF.credit(self, peer) # #574
 	_apply_flag_event(kind, team, peer)
 
 

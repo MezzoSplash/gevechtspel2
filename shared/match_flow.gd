@@ -368,6 +368,7 @@ static func apply_all_scores(g: GameState, scores_data: Array) -> void:
 		g._apply_score(pid, int(entry.kills), str(entry.name), int(entry.get("team", 0)))
 		g.scores[pid].style = maxi(int(entry.get("style", 0)), 0)
 		g.scores[pid].deaths = maxi(int(entry.get("deaths", 0)), 0)
+		g.scores[pid]["captures"] = maxi(int(entry.get("captures", 0)), 0) # #574
 
 
 ## Every machine: the round freeze went on or off. On clears the radar and plays the sting and the
