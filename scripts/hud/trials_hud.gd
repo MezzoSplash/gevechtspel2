@@ -42,8 +42,9 @@ func _ready() -> void:
 	_result.offset_top = 220.0
 	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_result)
-	_hint = _label(tr("%s restart  ·  %s next line  ·  Esc menu") % [
-		Game.prompt_text("trials_restart"), Game.prompt_text("trials_next_line")], 16)
+	_hint = _label("", 16)
+	_hint.name = "Hint"
+	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -46.0
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,10 +92,10 @@ func refresh(run: Node) -> void:
 	_line_label.text = "%s  %s · %s" % [tr("DAILY") if daily else "TRIALS", Maps.display_name(run.map_id), String(line.get("name", ""))]
 	_clock.text = Trials.format_ms(int(run.run_ms))
 	var best: int = int(run.best)
-	_best.text = (tr("Best %s") % Trials.format_ms(best)) if best > 0 else tr("No time yet")
-	if daily:
-		var today: int = int(run.daily_best)
-		_best.text = (tr("Today %s") % Trials.format_ms(today) if today > 0 else tr("No time today")) + "   ·   " + _best.text
+	_best.text = (tr("Best %s") % Trials.format_ms(best)) if best > 0 else ""
+	if daily and int(run.daily_best) > 0:
+		_best.text = tr("Today %s") % Trials.format_ms(int(run.daily_best)) + ("   ·   " + _best.text if best > 0 else "")
+	_best.visible = _best.text != "" # no time yet: nothing to say
 	var online: Node = run.get("online")
 	_world.text = online.summary() if online != null and is_instance_valid(online) else ""
 	var d: String = run.delta_vs_best()
@@ -104,6 +105,8 @@ func refresh(run: Node) -> void:
 	if d != "" and run.has_method("ahead_of_best"):
 		col = Color(0.5, 1.0, 0.6) if run.ahead_of_best() else Color(1.0, 0.5, 0.45)
 	_progress.add_theme_color_override("font_color", col)
-	if not run.finished_run:
-		return
-	_clock.text = Trials.format_ms(int(run.run_ms))
+	# #596: the keys while the clock stands still, before a run and after it. On a run you look at the line.
+	_hint.visible = not bool(run.running)
+	if _hint.visible:
+		_hint.text = tr("%s restart  ·  %s next line  ·  %s menu") % [Game.prompt_key("trials_restart"),
+			Game.prompt_key("trials_next_line"), Game.prompt_key("toggle_mouse")]

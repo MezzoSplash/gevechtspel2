@@ -6,7 +6,7 @@ extends CanvasLayer
 ## De kaart is een CrystalStyle-schijf bovenaan; de HUD bouwt geen platte boxen (check_crystal_layout).
 
 const MARGIN := 24.0
-const WIDTH := 780.0
+const MIN_WIDTH := 300.0 # the card is as wide as its line; this keeps a short one from getting cramped
 
 var _run: Node
 var _card: CrystalStyle
@@ -45,7 +45,7 @@ func _ready() -> void:
 	var skin := PanelContainer.new()
 	skin.name = "Skin"
 	skin.add_theme_stylebox_override("panel", _card)
-	skin.custom_minimum_size = Vector2(WIDTH, 86)
+	skin.custom_minimum_size = Vector2(MIN_WIDTH, 86)
 	skin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(skin)
@@ -82,7 +82,7 @@ func _ready() -> void:
 	_hint.offset_top = -40.0
 	_hint.offset_bottom = -18.0
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.text = _controls_hint()
+	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	root.add_child(_hint)
 
 
@@ -134,11 +134,10 @@ func refresh() -> void:
 		_prompt.text = tr("Try anything  ·  %s back to the lesson") % String(Game.prompt_text("trials_restart"))
 
 
-## De hint gebruikt de acties uit Settings, zodat hij meeschuift als de speler ze herbindt.
+## De hint gebruikt de acties uit Settings, zodat hij meeschuift als de speler ze herbindt of een
+## controller pakt. Geen "volgende lijn": de tutorial heeft er maar een (#596).
 func _controls_hint() -> String:
-	var restart := String(Game.prompt_text("trials_restart"))
-	var next := String(Game.prompt_text("trials_next_line"))
-	return tr("%s  restart   ·   %s  next line   ·   Esc  menu") % [restart, next]
+	return tr("%s restart  ·  %s menu") % [Game.prompt_key("trials_restart"), Game.prompt_key("toggle_mouse")]
 
 
 func _process(_delta: float) -> void:
@@ -150,6 +149,6 @@ func _process(_delta: float) -> void:
 		var p: float = _run.act_progress()
 		if p > 0.0:
 			_card.seam_lit = p
-	var hint := _controls_hint()
-	if _hint.text != hint:
-		_hint.text = hint
+	# Net als bij de Trials: alleen zolang de klok stilstaat. Vrij rondlopend staat de toets al op de kaart.
+	_hint.visible = not bool(_run.running) and not bool(_run.get("free_roam"))
+	_hint.text = _controls_hint()

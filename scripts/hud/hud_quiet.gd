@@ -3,11 +3,12 @@ extends RefCounted
 ## Which HUD pieces stay off the screen because you can do nothing with them right now (part of the HUD).
 ##   round end (#595): everything about playing on, the match clock included; the result, the chat and the
 ##     notice that answers your own key ("Clip saved") stay
-##   dead (#596): the trick word, the streak/flag popup and the combo meter
+##   dead, or a mode's own end card (#596): the trick word, the streak/flag popup and the combo meter
 ## Only the picture: by the visibility layer, not `visible`, the alpha or the data behind it. Those belong
 ## to each piece's own show, hide and fade, and score, sound and saving never notice.
 
 var hud: Hud
+var card := false # the end card of the style trial is up
 
 
 func _init(h: Hud) -> void:
@@ -16,7 +17,7 @@ func _init(h: Hud) -> void:
 
 ## Every frame: a popup or meter made while quiet is quiet too.
 func apply(round_end: bool, dead: bool) -> void:
-	var off := round_end_nodes() if round_end else (dead_nodes() if dead else [])
+	var off := round_end_nodes() if round_end else (dead_nodes() if dead or card else [])
 	for n: CanvasItem in round_end_nodes():
 		n.visibility_layer = 0 if off.has(n) else 1
 

@@ -224,9 +224,39 @@ func _test_run() -> void:
 	_ok(run.line_index == 0 and asked.size() == 1, "without multi_map (tutorial, checks) the lines wrap on the same map")
 	run.map_requested.disconnect(on_map)
 
+	await _hud(run)
 	run.queue_free()
 	scene.queue_free()
 	p.queue_free()
+	await get_tree().process_frame
+
+
+## #596: the keys only while the clock stands still, and nothing about a time you do not have.
+func _hud(run: Node) -> void:
+	var hud := CanvasLayer.new()
+	hud.set_script(load("res://scripts/hud/trials_hud.gd"))
+	add_child(hud)
+	run.restart()
+	run.best = 0
+	hud.refresh(run)
+	_ok(not hud._best.visible, "HUD: no line about a missing time (%s)" % hud._best.text)
+	_ok(hud._hint.visible and hud._hint.text.contains(Game.prompt_key("trials_restart") + " ") and hud._hint.text.contains(Game.prompt_key("trials_next_line")), "HUD: the keys before a run (%s)" % hud._hint.text)
+	var kb: String = hud._hint.text
+	PadInput.active = true
+	hud.refresh(run)
+	_ok(hud._hint.text != kb and hud._hint.text.contains(Game.prompt_key("trials_restart")), "HUD: a controller gets its own buttons (%s)" % hud._hint.text)
+	PadInput.active = false
+	run.running = true
+	run.best = 42000
+	hud.refresh(run)
+	_ok(not hud._hint.visible, "HUD: no keys while the clock runs")
+	_ok(hud._best.visible and hud._best.text.contains(Trials.format_ms(42000)), "HUD: the time to beat (%s)" % hud._best.text)
+	run.running = false
+	run.finished_run = true
+	hud.refresh(run)
+	_ok(hud._hint.visible, "HUD: the keys are back after the finish")
+	run.restart()
+	hud.queue_free()
 	await get_tree().process_frame
 
 

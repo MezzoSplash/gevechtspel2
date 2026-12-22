@@ -209,7 +209,17 @@ func _test_run() -> void:
 	_ok(run.result_status() == &"record", "status: record")
 	var end := main.trials_hud.get_node("EndPanel") as Control
 	_ok(end.visible, "eindscherm in beeld")
-	_ok(String(main.trials_hud._end_status.text) == "New record, saved", "eindscherm: %s" % main.trials_hud._end_status.text)
+	# #596: de score staat er één keer; klok, trucwoord en combo-meter (BAILED) wijken voor de kaart.
+	_ok(not main.trials_hud._end_best.visible, "eindscherm: geen tweede score bij een record (%s)" % main.trials_hud._end_best.text)
+	_ok(not panel.visible, "eindscherm: het paneel met klok en score is weg")
+	await get_tree().process_frame
+	_ok(hud.combo_meter != null and hud.combo_meter.visibility_layer == 0 and hud.trick.visibility_layer == 0, "eindscherm: geen combo-meter of trucwoord eromheen")
+	_ok(String(main.trials_hud._end_hint.text).contains("BACKSPACE"), "eindscherm: de echte toets (%s)" % main.trials_hud._end_hint.text)
+	PadInput.active = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(not String(main.trials_hud._end_hint.text).contains("BACKSPACE"), "... en met een controller die van de controller (%s)" % main.trials_hud._end_hint.text)
+	PadInput.active = false
 	_ok(String(main.trials_hud._end_score.text) == "210 style", "eindscherm: score (%s)" % main.trials_hud._end_score.text)
 
 	# Na het einde: de klok staat stil en losse toetsen (R, Spatie, wegrennen) beginnen niets opnieuw.
@@ -230,7 +240,9 @@ func _test_run() -> void:
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	_ok(after_hold, "style_restart %.1f s vasthouden begint opnieuw" % run.RESTART_HOLD)
-	_ok(not end.visible, "eindscherm weg na herstart")
+	_ok(not end.visible and panel.visible and main.trials_hud._hint.visible, "eindscherm weg na herstart, klok en toetsen terug")
+	await get_tree().process_frame
+	_ok(hud.combo_meter.visibility_layer == 1, "... en de combo-meter mag weer")
 	_ok(not run.finished_run and not run.running and is_equal_approx(float(run.time_left), Trials.STYLE_TIME) and int(run.points) == 0, "herstart zet de run terug")
 	_ok(me.global_position.distance_to(run._start) < 0.5, "herstart zet je op de start")
 	var alive := 0
@@ -252,7 +264,7 @@ func _test_run() -> void:
 	_ok(Trials.style_best(&"quay") == 210, "het record blijft 210")
 	await get_tree().process_frame
 	_ok(run.result_status() == &"no_score", "status: geen score")
-	_ok(String(main.trials_hud._end_status.text) == "No score: no combo landed on a target", "eindscherm zegt het bij 0 (%s)" % main.trials_hud._end_status.text)
+	_ok(String(main.trials_hud._end_best.text) == "No combo landed on a target", "eindscherm zegt het bij 0 (%s)" % main.trials_hud._end_best.text)
 	run.points = 120 # onder het record
 	_ok(run.result_status() == &"below_best", "status: onder het record")
 	run.points = 0
