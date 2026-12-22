@@ -76,6 +76,8 @@ jobs:
         run: timeout 600 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --import --path . || true
       - name: Late join
         run: GODOT=~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 tools/net_late_join.sh
+      - name: Draw # #588
+        run: GODOT=~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 tools/net_draw.sh
 
   spectate:
     runs-on: ubuntu-latest

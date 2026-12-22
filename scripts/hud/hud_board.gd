@@ -19,7 +19,7 @@ var _king_line := "" # the style king line, so the awards can be added under it
 var stats := RoundStats.new() # #324: fed by the HUD, reset when a round's freeze starts
 var round_end_timer := 0.0
 var round_end_winner := ""
-var round_end_peer := 0 # FFA: winner peer; TDM: winning team
+var round_end_peer := 0 # FFA: winner peer; team modes: winning team or TEAM_DRAW
 var _refresh_t := 0.0
 
 
@@ -113,7 +113,7 @@ func _hide_cards() -> void:
 
 ## Round end: a compact shard above the scoreboard (never over its header). Small caps line on top,
 ## the name under it, the seam under both in the accent. FFA: ice; "YOU WIN" for this machine's
-## player is pale shell. TDM: the team's colour. No winner: no seam.
+## player is pale shell. TDM: the team's colour. No winner or a draw (#588): no seam, no colour.
 func show_winner(winner_peer_id: int, winner_name: String) -> void:
 	if winner == null:
 		winner = PanelContainer.new()
@@ -142,7 +142,11 @@ func show_winner(winner_peer_id: int, winner_name: String) -> void:
 	var kicker := tr("WINNER")
 	var title := winner_name.to_upper()
 	var pale := false
-	if not Game.is_ffa():
+	if Game.is_draw(winner_peer_id):
+		kicker = tr("ROUND OVER")
+		title = tr("DRAW")
+		accent = Color(0, 0, 0, 0)
+	elif not Game.is_ffa():
 		accent = Player.team_color(clampi(winner_peer_id, Game.TEAM_A, Game.TEAM_B))
 		kicker = tr("YOUR TEAM WINS") if Game.local_team() == winner_peer_id else tr("WINNING TEAM")
 		if Game.is_style_mode():
