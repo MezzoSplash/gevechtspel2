@@ -43,7 +43,7 @@ static func paint_body(mat: StandardMaterial3D, team: int) -> void:
 
 
 static func update_stance(p: Player, delta: float, _on_floor: bool) -> void:
-	var want := p._sliding or p._diving or p._roll_t > 0.0 or ((not p.is_dead) and p._in_crouch)
+	var want := p._sliding or p._diving or p._roll_t > 0.0 or p._mantle.low > 0.0 or ((not p.is_dead) and p._in_crouch)
 	if (not want) and p.crouch > 0.05 and ceiling_blocked(p):
 		want = true
 	var target := 1.0 if want else 0.0
