@@ -1,7 +1,7 @@
 extends "res://tools/_check_base.gd"
-## HudBoard, TrickPopup and StandingLine (scripts/hud/, split out of hud.gd in #315): the round end opens
-## the board with its cards for ROUND_END_SHOW and closes it after, unless Tab is held; Tab opens and
-## closes it; leaving the match hides the cards; the board sorts on the mode's score; a trick shows its
+## HudBoard, TrickPopup and StandingLine (scripts/hud/, split out of hud.gd in #315): Tab, and
+## nothing else, opens the board; leaving the match hides its round cards (the round end itself:
+## check_end_screen); the board sorts on the mode's score; a trick shows its
 ## word with the combo and hides again; the FFA line names your place. Driven through the real HUD.
 ##   godot --headless res://tools/check_hud_board.tscn
 
@@ -28,27 +28,10 @@ func _ready() -> void:
 	_ok(not b.open and not hud.scoreboard_container.visible, "letting go of Tab closes it")
 
 	hud._on_round_ended(1, "Me", {})
-	_ok(b.open and b.winner.visible and (b.winner.get_node("V/Name") as Label).text == "YOU WIN", "round end: the board opens with the winner card")
-	# Playtest: the round end was too busy. While it shows, the play-on HUD goes see-through.
-	hud.show_death_report("Bot 12", 151, 3, 0, 0, 100, "revolver")
-	hud._process(0.016)
-	var calm := hud.calm_nodes().all(func(n): return is_equal_approx((n as CanvasItem).modulate.a, 0.0))
-	_ok(hud.round_end_calm and calm and hud.calm_nodes().size() >= 6, "round end: weapon bar, feeds, death report and popups step back (%d pieces)" % hud.calm_nodes().size())
-	_ok(is_equal_approx(hud.scoreboard_container.modulate.a, 1.0) and is_equal_approx(hud.timer_label.modulate.a, 1.0), "the board and the clock stay")
-	_ok(hud.style_king_text().contains("ME"), "round end: the style king names the style leader")
-	b.tick(HudBoard.ROUND_END_SHOW - 0.5, false)
-	_ok(b.open and b.winner.visible, "the round end holds the board without Tab")
-	b.tick(1.0, false)
-	_ok(not b.open and not b.winner.visible, "and closes it after ROUND_END_SHOW")
-	hud._process(0.016)
-	_ok(not hud.round_end_calm and hud.calm_nodes().all(func(n): return is_equal_approx((n as CanvasItem).modulate.a, 1.0)), "and the HUD comes back with it")
-	hud._on_round_ended(1, "Me", {})
-	b.tick(HudBoard.ROUND_END_SHOW + 0.1, true)
-	_ok(b.open and not b.winner.visible, "Tab held at the end keeps the board, the cards go")
-	hud._on_killcam_finished()
-	_ok(b.winner.visible and b.round_end_timer > 0.0, "the final killcam brings the round end back")
+	_ok(hud.style_king_text().contains("ME"), "after a round: the style king names the style leader")
+	b.tick(0.016, true)
 	hud.reset_session()
-	_ok(not b.winner.visible and b.round_end_winner == "", "leaving the match clears the round end")
+	_ok(not b.open and hud.style_king_text() == "", "leaving the match closes the board and drops the round cards")
 
 	hud.show_trick("AIRSHOT", 150, 1.5)
 	_ok(hud.trick_text() == "AIRSHOT!" and hud.trick.sub.text.contains("x1.5 COMBO"), "a trick shows its word and combo")

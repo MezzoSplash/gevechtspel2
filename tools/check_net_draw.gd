@@ -22,8 +22,8 @@ func _ready() -> void:
 	var menu = main.get_node("CanvasLayer/Menu")
 	Game.round_ended.connect(func(w: int, n: String, _s: Dictionary) -> void:
 		heard.append([w, n])
-		var card: PanelContainer = main.hud.board.winner
-		shown.append([(card.get_node("V/Name") as Label).text, (card.get_theme_stylebox("panel") as CrystalStyle).seam_color.a > 0.0])
+		var card: PanelContainer = main.hud.end_screen.card
+		shown.append([main.hud.end_screen.title.text, (card.get_theme_stylebox("panel") as CrystalStyle).seam_color.a > 0.0])
 		status.append(menu.status_label.text))
 	menu.set_host_ip("127.0.0.1")
 	menu.set_host_port(_port(7797))
@@ -37,7 +37,8 @@ func _ready() -> void:
 	var server: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	_ok(server == JSON.parse_string(JSON.stringify(EXPECT)), "server: 0-0 and 3-3 draw, 4-3 blue, 3-4 orange (%s)" % JSON.stringify(server))
 	_ok(JSON.stringify(heard) == JSON.stringify(EXPECT), "client heard the same (%s)" % JSON.stringify(heard))
-	_ok(shown == [[tr("DRAW"), false], [tr("DRAW"), false], ["BLUE", true], ["ORANGE", true]], "client shows it, a draw without a team colour (%s)" % [shown])
+	var blue := int(Game.scores.get(multiplayer.get_unique_id(), {}).get("team", -1)) == Game.TEAM_A
+	_ok(shown == [[tr("DRAW"), false], [tr("DRAW"), false], ["YOUR TEAM WINS" if blue else "BLUE WINS", true], ["ORANGE WINS" if blue else "YOUR TEAM WINS", true]], "client shows it, a draw without a team colour (%s)" % [shown])
 	_ok(status.size() == 4 and status[0] == tr("Round ended! It's a draw") and status[2] == tr("Round ended! %s wins") % "BLUE", "status line (%s)" % [status])
 	print("NET DRAW CHECK %s" % ("OK" if fails == 0 else "FAILED"))
 	finish()

@@ -76,8 +76,8 @@ func _through_hud() -> void:
 	hud._on_round_ended(1, "Me", {})
 	var own := b.round_card.text if b.round_card else ""
 	_ok(b.round_card != null and b.round_card.visible, "round end shows the own card")
-	_ok(own.contains("TOP SPEED 21.4") and own.contains("LONGEST COMBO 2 MOVES") and own.contains("BEST TRICK +300"),
-		"own card: speed, combo and best trick (%s)" % own.replace("\n", " / "))
+	_ok(own.contains("TOP SPEED 21.4") and own.contains("LONGEST COMBO 2 MOVES") and not own.contains("+300"),
+		"own card: speed and combo (%s)" % own.replace("\n", " / "))
 	var aw: String = b.style_king.text if b.style_king else ""
 	_ok(aw.begins_with("STYLE KING") and aw.contains("BEST TRICK  ·  ME  ·  +300") and aw.contains("MOST TRICK KILLS  ·  ME  ·  2"),
 		"one gold card: the style king with the awards under it (%s)" % aw.replace("\n", " / "))
@@ -86,9 +86,9 @@ func _through_hud() -> void:
 		"the own line sits right under the gold card")
 	b.refresh()
 	_ok(is_instance_valid(b.round_card) and is_instance_valid(b.style_king), "a board refresh keeps the cards")
-	b.tick(HudBoard.ROUND_END_SHOW + 0.1, false)
-	_ok(not b.round_card.visible and not b.style_king.visible, "they hide with the other round-end cards")
+	_ok(hud.end_screen.best.visible and hud.end_screen.best.text.contains("+300"), "the best trick is on the end screen (%s)" % hud.end_screen.best.text)
 	hud._on_round_freeze(true)
+	_ok(not b.round_card.visible and not b.style_king.visible, "the next round's freeze takes them off the board")
 	hud._on_round_ended(1, "Me", {})
 	_ok(not b.round_card.visible, "the next round starts clean: no own line")
 

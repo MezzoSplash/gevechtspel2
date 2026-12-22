@@ -152,7 +152,7 @@ func _check_scoreboard() -> void:
 	hud._local_peer_id = 1
 	await get_tree().process_frame
 	hud._on_round_ended(Game.TEAM_A, "Blue", {})
-	var card := hud.scoreboard_container.get_node("WinnerCard") as PanelContainer
+	var card := hud.end_screen.card as PanelContainer
 	var csb := card.get_theme_stylebox("panel") as CrystalStyle
 	_ok(csb != null and csb.seam_color == Player.team_color(Game.TEAM_A), "winner card: a shard with the team colour on its seam")
 	var king := hud.scoreboard_container.get_node("StyleKing") as Label
