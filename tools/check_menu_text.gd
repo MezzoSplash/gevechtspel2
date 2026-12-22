@@ -44,6 +44,8 @@ func _host_fits(tag: String) -> void:
 	_menu.show_screen("mp")
 	_menu.set_mp_tab(0)
 	var footer := (_menu.get_node("Footer") as Control).get_global_rect()
+	for o in _menu._map_opts:
+		o.select(Maps.ORDER.find(&"quay")) # the map that has every mode
 	for mode in Game.MODE_NAMES.size():
 		_menu._mode_opts[0].select(mode)
 		_menu._match_rows().on_choice_changed()
@@ -82,7 +84,7 @@ func _server_row() -> void:
 	_ok(status.tooltip_text.contains(ADDRESS) and status.tooltip_text.contains("23 ms") and status.tooltip_text.contains("4 bots"),
 		"address, ping and bots are in its tooltip (%s)" % status.tooltip_text)
 	servers.on_server_info(ADDRESS, {"v": "0", "build": "v0.1"}, 23, false)
-	_ok(status.text.contains("v0.1"), "another version is still said in the row itself (%s)" % status.text)
+	_ok(status.text.contains("build 0.1"), "another version is still said in the row itself (%s)" % status.text)
 	rows.free()
 	_menu._server_rows.erase(ADDRESS)
 	await get_tree().process_frame
