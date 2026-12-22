@@ -90,5 +90,25 @@ func _ready() -> void:
 	p._accept_claim(Vector3(50.0, 0.0, 50.0), 4000)
 	_ok(p.position.distance_to(stale_at) < 0.01, "a packet older than the last claim is ignored")
 
+	# 7. A LOS snap: for a round trip the client still claims the old spot. Those poses are dropped without
+	# a refusal, the first claim from the landing counts, and a client that never follows is judged again.
+	p._claim_sent_ms = 0
+	var old_spot := Vector3(30.0, 0.0, 0.0)
+	p.position = old_spot
+	_elapse(p, 10000)
+	p.apply_snap(Vector3.ZERO)
+	p._claim_dist = -1.0 # only a refused claim writes this
+	for i in 6:
+		p._accept_claim(old_spot + Vector3(0.3 * i, 0.0, 0.0))
+	_ok(p.position.length() < 0.01 and p._claim_dist < 0.0, "after a snap, poses from the old spot neither move the body nor cost a correction")
+	p._accept_claim(Vector3(0.4, 0.0, 0.0))
+	_ok(absf(p.position.x - 0.4) < 0.01 and p._snap_until == 0, "the first claim from the landing is accepted")
+	p.position = old_spot
+	p.apply_snap(Vector3.ZERO)
+	p._snap_until = Time.get_ticks_msec() - 1
+	_elapse(p, 10000)
+	p._accept_claim(old_spot)
+	_ok(p.position.length() < 0.01 and p._claim_dist > 29.0, "a client that ignores the snap is refused as usual after the wait")
+
 	print("NET CLAIM RULES CHECK: %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(0 if fails == 0 else 1)
