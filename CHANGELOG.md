@@ -2,6 +2,26 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.9.0** — De maps klinken: elke plek heeft nu zijn eigen geluid, en veel fouten zijn eruit.
+
+**Ambiance.** Elke map heeft een eigen **achtergrondgeluid**: gebrom van de fabriek op Foundry, golven en wind op Quay, stadsgeruis op Rooftops, harde wind op Skyline en een rustige straat op Townhouses. Daarbovenop hoor je losse geluiden uit de plek waar ze vandaan komen, zoals een pers, een krakende tros, een airco, een liftmotor of een radio achter een raam. Binnen en in stegen **galmen** schoten en voetstappen. In de eindfase wordt de omgeving zachter. Onder Instellingen > Audio staat een eigen schuif, **Omgeving**.
+
+**Maps.** Foundry, Townhouses en Rooftops zijn opgeruimd: scheve platen en leidingen die door de muur staken zijn weg. Op Townhouses lopen deuren niet meer door ramen, en fietsen en bootjes zien er weer zo uit. Het gaat alleen om decor. Muren en looproutes zijn gelijk gebleven.
+
+**Gelijkspel.** Staan de teams gelijk als de tijd op is, dan is het nu een **gelijkspel**, ook bij 0-0. Eerst won blauw dan altijd. Dit geldt in Team Deathmatch, Style TDM en Capture the Flag.
+
+**Granaat en mes.** Sta je tegen een muur, dan gaat je worp er niet meer doorheen. En een **werpmes raakt** nu ook een vijand die vlak voor je staat.
+
+**Killcam.** Wie tijdens de herhaling respawnt, komt weer in beeld. Eerst bleef die speler onzichtbaar terwijl zijn schoten doorgingen.
+
+**Online.** Je levenscijfer klopt weer na een hit, herstel of respawn. Wie snel weer weggaat laat geen lege pop achter, je kunt gewoon terug de lobby in, en je heet dan niet meer "(2)".
+
+**Modi.** In **Gun Game** zien anderen na je respawn het juiste wapen, en zonder kills wint niemand op tijd. In **Capture the Flag** telt het scorebord veroverde vlaggen per speler, en een vlag die van de map valt gaat meteen terug. In de **Style Trial** begint de run niet meer opnieuw als je herlaadt: opnieuw beginnen doe je door Backspace (controller: D-pad omlaag) even vast te houden.
+
+**Ook opgelost.** Is je carrièrebestand beschadigd, dan overschrijft het spel het niet meer maar bewaart het een kopie. Speel je in het Engels, dan staan meldingen over vlaggen, wapens en versies nu ook in het Engels.
+
+**Let op: iedereen moet updaten.** Het protocol gaat van 0.5.27 naar 0.5.28, voor het gelijkspel. Een 0.8.0-client zou daar een blauwe winnaar tonen en wordt daarom geweigerd. Server en spelers moeten dus tegelijk over.
+
 **v0.8.0** — Polish: het spel ziet er beter uit en elk schot voelt anders.
 
 **Maps.** Alle vijf maps delen nu één lichtlook: zachtere schaduwen waarin je een speler nog ziet, mist op afstand en wat meer kleur. Townhouses is de nieuwe maatstaf, met eigen kleuren en patronen op de muren en in elke zone een **herkenningspunt**: een hoge schoorsteen in elke steeg en een andere kraan aan de gevel van elke binnenplaats. Zo weet je sneller waar je bent. Het zijn alleen decorstukken: je kunt er niet achter schuilen en ze blokkeren geen zicht.
