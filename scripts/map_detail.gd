@@ -32,7 +32,8 @@ const LAMP_Z_TO := 37.0
 const LAMP_H := 3.6
 const POST_Z := 6.0
 const BIKE_Z := 18.0
-const BIKE_X := 10.4
+const BIKE_X := 10.6
+const WHEEL := 0.64
 
 ## Palet A
 const BRICK := Color(0.62, 0.4, 0.24)
@@ -60,6 +61,7 @@ var _posts: Array[Transform3D] = []
 var _hulls: Array[Transform3D] = []
 var _cabins: Array[Transform3D] = []
 var _bike_rows: Array[Transform3D] = []
+var _bike_wheels: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -306,8 +308,8 @@ func _lamps() -> void:
 	var z := LAMP_Z_FROM
 	while z <= LAMP_Z_TO:
 		for side in [-1.0, 1.0]:
-			_lamp_poles.append(Transform3D(Basis(Vector3.ONE * 0.1, Vector3.UP * LAMP_H, Vector3.ONE * 0.1), Vector3(side * LAMP_X, LAMP_H * 0.5, z)))
-			_lamp_heads.append(Transform3D(Basis(Vector3.ONE * 0.34, Vector3.ONE * 0.34, Vector3.ONE * 0.34), Vector3(side * LAMP_X, LAMP_H + 0.1, z)))
+			_lamp_poles.append(Transform3D(Basis.from_scale(Vector3(0.1, LAMP_H, 0.1)), Vector3(side * LAMP_X, LAMP_H * 0.5, z)))
+			_lamp_heads.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.34), Vector3(side * LAMP_X, LAMP_H + 0.1, z)))
 		z += LAMP_Z
 	_add_boxes(_lamp_poles, _solid(STEEL, 0.5, 0.4), "LampPosts")
 	var head := StandardMaterial3D.new()
@@ -323,37 +325,68 @@ func _mooring() -> void:
 	_posts.clear()
 	var z := -34.0
 	while z <= 34.0:
-		if absf(z) > 2.5: # niet in de doorvaart van de brug
+		# Niet in de doorvaart van de ophaalbrug en niet op de rand van de twee vaste bruggen.
+		if absf(z) > 2.5 and (absf(z) < 18.5 or absf(z) > 25.5):
 			for side in [-1.0, 1.0]:
-				_posts.append(Transform3D(Basis(Vector3.ONE * 0.16, Vector3.UP * 0.9, Vector3.ONE * 0.16), Vector3(side * 5.3, 0.35, z)))
+				_posts.append(Transform3D(Basis.from_scale(Vector3(0.16, 0.9, 0.16)), Vector3(side * 5.3, 0.35, z)))
 		z += POST_Z
 	_add_boxes(_posts, _solid(Color(0.16, 0.13, 0.11), 0.85, 0.0), "MooringPosts")
 
 
-## Drie extra bootjes in de gracht, naast de boten die de map al heeft (BoatA/B).
+## Twee extra bootjes naast de boten die de map al heeft (BoatA/B): één aan elk eind van de gracht, tussen
+## de twee trappen. Daar is het water vrij. Ze liggen diep, want ze hebben geen botsing: de kajuit blijft
+## op 0,85 m, lager dan een gehurkte speler (1 m), zodat niemand zich erin kan verstoppen.
 func _boats() -> void:
 	_hulls.clear()
 	_cabins.clear()
-	for at in [Vector3(2.4, -2.85, -30.0), Vector3(-2.4, -2.85, 31.0), Vector3(2.2, -2.85, 44.0)]:
-		_hulls.append(Transform3D(Basis(Vector3(2.4, 0.9, 5.4), Vector3.UP, Vector3(2.4, 0.9, 5.4)), at))
-		_cabins.append(Transform3D(Basis(Vector3(1.4, 0.7, 2.2), Vector3.UP, Vector3(1.4, 0.7, 2.2)), at + Vector3(0, 0.75, -0.6)))
-	if not _hulls.is_empty():
-		_add_boxes(_hulls, _solid(HULL, 0.7, 0.1), "BoatHulls")
-		_add_boxes(_cabins, _solid(Color(0.4, 0.32, 0.24), 0.8, 0.0), "BoatCabins")
+	for at in [Vector3(0.0, -3.05, -33.0), Vector3(0.0, -3.05, 33.0)]:
+		_hulls.append(Transform3D(Basis.from_scale(Vector3(2.4, 0.9, 5.4)), at))
+		_cabins.append(Transform3D(Basis.from_scale(Vector3(1.4, 0.5, 2.2)), at + Vector3(0, 0.65, -0.6)))
+	_add_boxes(_hulls, _solid(HULL, 0.7, 0.1), "BoatHulls")
+	_add_boxes(_cabins, _solid(Color(0.4, 0.32, 0.24), 0.8, 0.0), "BoatCabins")
 
 
-## Fietsen tegen de kademuur: één dunne vorm per fiets.
+## Fietsen op de kade langs de gevels: twee wielen en een frame van losse buizen.
 func _bikes() -> void:
 	_bike_rows.clear()
+	_bike_wheels.clear()
+	var r := WHEEL * 0.5
+	var back := Vector3(0, r, -0.53)
+	var front := Vector3(0, r, 0.53)
+	var pedals := Vector3(0, 0.3, -0.08)
+	var saddle := Vector3(0, 0.92, -0.26)
+	var head := Vector3(0, 0.8, 0.36)
+	var bars := Vector3(0, 1.02, 0.32)
+	var tubes := [[back, pedals], [pedals, saddle], [pedals, head], [saddle.lerp(pedals, 0.2), head], [back, saddle.lerp(pedals, 0.2)], [front, bars]]
 	var z := -30.0
 	while z <= 30.0:
 		for side in [-1.0, 1.0]:
-			_bike_rows.append(Transform3D(Basis(Vector3(0.12, 1.0, 1.7), Vector3.UP, Vector3(0.12, 1.0, 1.7)), Vector3(side * BIKE_X, 0.5, z)))
+			var at := Vector3(side * BIKE_X, 0.0, z)
+			for hub in [back, front]:
+				_bike_wheels.append(Transform3D(Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(Vector3(WHEEL, 0.04, WHEEL)), at + hub))
+			for t in tubes:
+				_bike_rows.append(_tube(at + t[0], at + t[1]))
+			_bike_rows.append(Transform3D(Basis.from_scale(Vector3(0.5, 0.04, 0.04)), at + bars))
+			_bike_rows.append(Transform3D(Basis.from_scale(Vector3(0.14, 0.06, 0.26)), at + saddle))
 		z += BIKE_Z
-	_add_boxes(_bike_rows, _solid(Color(0.18, 0.18, 0.2), 0.6, 0.3), "Bikes")
+	var paint := _solid(Color(0.18, 0.18, 0.2), 0.6, 0.3)
+	_add_boxes(_bike_rows, paint, "Bikes")
+	var wheels := _multimesh(_bike_wheels, "BikeWheels")
+	var disc := CylinderMesh.new()
+	disc.height = 1.0 # dan is de schaal de maat
+	disc.radial_segments = 16
+	disc.rings = 1
+	wheels.multimesh.mesh = disc
+	wheels.material_override = paint
+	add_child(wheels)
 
 
 # --- helpers ----------------------------------------------------------------
+
+
+## Vierkante buis van 4 cm van `a` naar `b`.
+func _tube(a: Vector3, b: Vector3) -> Transform3D:
+	return Transform3D(Basis.looking_at(b - a, Vector3.RIGHT) * Basis.from_scale(Vector3(0.04, 0.04, a.distance_to(b))), (a + b) * 0.5)
 
 
 func _add_quads(xforms: Array[Transform3D], colors: Array[Color], unshaded: bool, node_name: String) -> void:

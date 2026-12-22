@@ -80,12 +80,13 @@ func _skylights() -> void:
 		var rows := 2
 		for c in cols:
 			for r in rows:
-				var x := -sz.x * 0.3 + float(c) * (sz.x * 0.3)
+				# Naast de trapgaten (x 5,95..9,45), dus de buitenste ramen hangen niet boven een gat.
+				var x := -sz.x * 0.41 + float(c) * (sz.x * 0.41)
 				var z := shell.global_position.z - sz.z * 0.22 + float(r) * (sz.z * 0.44)
 				var at := Vector3(x, top + 0.04, z)
 				var basis := Basis(Vector3.RIGHT, -PI * 0.5) # vlak op het dak
-				pane_frames.append(Transform3D(basis.scaled(Vector3(2.0, 2.6, 1.0)), at))
-				panes.append(Transform3D(basis.scaled(Vector3(1.7, 2.3, 1.0)), at + Vector3.UP * 0.02))
+				pane_frames.append(Transform3D(basis.scaled_local(Vector3(2.0, 2.6, 1.0)), at))
+				panes.append(Transform3D(basis.scaled_local(Vector3(1.7, 2.3, 1.0)), at + Vector3.UP * 0.02))
 
 
 ## Schoorstenen met potten langs de dakranden van de schilden.
@@ -158,6 +159,7 @@ func _build() -> void:
 	if not tank_shells.is_empty():
 		var mmi := _multimesh(tank_shells, "WaterTanks")
 		var cyl := CylinderMesh.new()
+		cyl.height = 1.0 # dan is de schaal de maat
 		cyl.radial_segments = 12
 		cyl.rings = 1
 		mmi.multimesh.mesh = cyl

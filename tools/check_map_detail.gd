@@ -5,6 +5,7 @@ extends "res://tools/_check_base.gd"
 ## - volume: the determinant is not 0, so nothing is squashed flat;
 ## - size: the mesh times its scale is what that part is meant to be;
 ## - place: the part stays inside the outer walls;
+## - Townhouses only: no window behind a door or a shutter;
 ## - Foundry only: every part touches the arena, or another part that does, so nothing floats.
 ## Headless Godot keeps no MultiMesh transforms, so they come from the arrays in the detail script.
 
@@ -33,8 +34,9 @@ const PARTS := {
 		"_lamp_heads": ["LampHeads", Vector3(0.34, 0.34, 0.34)],
 		"_posts": ["MooringPosts", Vector3(0.9, 0.16, 0.16)],
 		"_hulls": ["BoatHulls", Vector3(5.4, 2.4, 0.9)],
-		"_cabins": ["BoatCabins", Vector3(2.2, 1.4, 0.7)],
-		"_bike_rows": ["Bikes", Vector3(1.7, 1.0, 0.12)],
+		"_cabins": ["BoatCabins", Vector3(2.2, 1.4, 0.5)],
+		"_bike_rows": ["Bikes", Vector3(0.74, 0.14, 0.06)],
+		"_bike_wheels": ["BikeWheels", Vector3(0.64, 0.64, 0.04)],
 	},
 	&"rooftops": {
 		"rail_blue": ["RailBlue", Vector3(15.26, 0.1, 0.1)],
@@ -67,12 +69,8 @@ const PARTS := {
 		"neon": ["Neon", Vector3(2.4, 1.1, 0.08)],
 	},
 }
-## Broken before this check existed, fixed in #569. A line that no longer fails must go.
-const KNOWN: Array[String] = [
-	"townhouses/_lamp_poles", "townhouses/_lamp_heads", "townhouses/_posts", "townhouses/_hulls", "townhouses/_cabins",
-	"townhouses/_bike_rows", "rooftops/panes", "rooftops/pane_frames", "rooftops/tank_shells", "quay/bollards", "quay/ropes",
-	"skyline/tanks",
-]
+## Broken before this check existed and not fixed yet. A line that no longer fails must go.
+const KNOWN: Array[String] = ["quay/bollards", "quay/ropes", "skyline/tanks"]
 const SIZE_SLACK := 0.02 # m
 const TOUCH := 0.03 # m; how far apart two parts may be and still count as attached
 
@@ -103,6 +101,9 @@ func _check_map(id: StringName) -> void:
 			_check_attached(id, parts, solids)
 			for half in ["B", "O"]:
 				_check_surf_mark(scene.find_child("SurfFlank_" + half, true, false), scene.get_node("StripFlankMid_%s/Mark" % half))
+	var facades := scene.find_child("KadeblokFacades", true, false)
+	if facades != null:
+		_check_doors(facades)
 	scene.free()
 
 
@@ -173,7 +174,7 @@ func _check_part(id: StringName, detail: Node, prop: String, xforms: Array, wall
 	var part := "%s/%s" % [id, prop]
 	var text := "%s (%d, up to %.2v m)%s" % [part, xforms.size(), big, "" if wrong.is_empty() else ": " + ", ".join(wrong)]
 	if part in KNOWN:
-		_ok(not wrong.is_empty(), ("known, #569: " if not wrong.is_empty() else "fixed, remove from KNOWN: ") + text)
+		_ok(not wrong.is_empty(), ("known: " if not wrong.is_empty() else "fixed, remove from KNOWN: ") + text)
 	else:
 		_ok(wrong.is_empty(), text)
 
@@ -207,3 +208,14 @@ func _check_surf_mark(surf: CSGPolygon3D, mark: MeshInstance3D) -> void:
 		var from_toe := Vector2(p.x, p.y) - toe
 		on_face = on_face and absf(from_toe.cross(up)) < TOUCH and from_toe.dot(up) > 0.0 and from_toe.dot(up) < toe.distance_to(surf.polygon[2])
 	_ok(on_face, "foundry: the line on %s lies on its face" % surf.name)
+
+
+## No window frame of the canal houses shares a spot with a door, shutter or drainpipe (they flicker).
+func _check_doors(facades: Node) -> void:
+	var unit := AABB(Vector3.ONE * -0.5, Vector3.ONE)
+	var frames: Array[AABB] = []
+	var others: Array[AABB] = []
+	for i in facades._trim.size():
+		(frames if facades._trim_colors[i] == facades.FRAME else others).append((facades._trim[i] * unit).grow(-0.002))
+	var clashes := others.filter(func(o: AABB) -> bool: return frames.any(func(f: AABB) -> bool: return f.intersects(o)))
+	_ok(not frames.is_empty() and clashes.is_empty(), "townhouses: %d doors, shutters and pipes, %d through a window frame" % [others.size(), clashes.size()])
