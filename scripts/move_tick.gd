@@ -25,6 +25,7 @@ static func run(p: Player, delta: float) -> void:
 	p.velocity.x = horiz.x
 	p.velocity.z = horiz.z
 	vertical(p, on_floor, delta)
+	p._mantle.drive(p, input_vec, delta)
 	Movement.slide_hug(p)
 	var pre_move := p.velocity
 	p.move_and_slide()
@@ -241,7 +242,9 @@ static func after_move(p: Player, pre_move: Vector3, jumped: bool, on_floor: boo
 	p._apply_carry_fov()
 	p._finish_slide()
 	Movement.tick_boosts(p, delta)
-	p._tick_wallrun(delta, input_vec, locked)
+	p._mantle.look(p, pre_move, input_vec, delta)
+	if p._mantle.left <= 0.0:
+		p._tick_wallrun(delta, input_vec, locked)
 	p._tick_dive_roll(delta)
 	p._tick_move_fx(delta)
 	p._tick_speed_fx(delta)

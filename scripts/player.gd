@@ -277,6 +277,7 @@ var jumps := 0 # +1 on every jump off the ground, only where the pawn is simulat
 ## screen can show a human's ADS and the killcam can replay it; bots never aim.
 @export var ads_amt := 0.0
 var _grapple := Grapple.new()
+var _mantle := Mantle.new()
 var _wallrunning := false
 var _wall_n := Vector3.ZERO
 var _wall_key := "" # collider id + face of the current / last wall
@@ -658,6 +659,7 @@ func add_knockback(imp: Vector3) -> void:
 	velocity += imp
 	_kb_t = KB_TIME
 	_sliding = false
+	_mantle.left = 0.0
 	if is_local() and camera:
 		camera.add_shake(1.4, randf_range(-0.8, 0.8), 3.0)
 
@@ -1504,6 +1506,7 @@ func _reset_style_track() -> void:
 	_surf_t = 0.0
 	_was_surfing = false
 	_grapple.reset()
+	_mantle.reset()
 	grappling = false
 	_strip_cd.clear()
 	_strip_prev = Vector3.INF
