@@ -5,6 +5,7 @@ extends "res://tools/_check_base.gd"
 
 const SIZES := [Vector2i(1280, 720), Vector2i(2560, 1440)]
 const LANGS := ["en", "nl"] # through the TranslationServer: the Language setting stays English in a check
+const PANEL_W := 508.0 # settings: 520 wide, minus the scrollbar
 const ADDRESS := "10.1.2.3:7777"
 
 var _main: Node
@@ -112,12 +113,40 @@ func _settings() -> void:
 					hint.say(str(strip.get_meta(SettingsHint.META)))
 					if hint.get_line_count() > SettingsHint.LINES:
 						_ok(false, "the sentence fits two lines (%s)" % hint.text)
+	await _settings_fit(panel)
 	TranslationServer.set_locale("en")
+	panel.show_tab(1)
+	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok(is_equal_approx(panel.size.y, before), "the list does not move when the sentence changes")
 	var box: CheckBox = panel._vsync
 	var img := box.get_theme_icon("unchecked").get_image()
 	_ok(img.get_pixel(0, 0).get_luminance() > 0.6 and img.get_pixel(0, 0).a > 0.9, "an empty checkbox has a bright edge")
+
+
+## Every tab stays inside the panel in both languages, and no choice in a dropdown is cut short.
+func _settings_fit(panel: ScrollContainer) -> void:
+	for lang: String in LANGS:
+		TranslationServer.set_locale(lang)
+		for i in panel._pages.size():
+			panel.show_tab(i)
+			for f in 3:
+				await get_tree().process_frame
+			var need: float = (panel.get_node("Body") as Control).get_combined_minimum_size().x
+			_ok(need <= PANEL_W, "%s: tab %s fits the panel (%.0f of %.0f px)" % [lang, panel._TABS[i], need, PANEL_W])
+			if need > PANEL_W:
+				for strip: Control in panel._pages[i].get_children():
+					if strip.get_combined_minimum_size().x > PANEL_W:
+						print("       too wide: ", strip.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+			for opt: OptionButton in panel._pages[i].find_children("*", "OptionButton", true, false):
+				var font := opt.get_theme_font("font")
+				var px := opt.get_theme_font_size("font_size")
+				var room := opt.size.x - opt.get_theme_stylebox("normal").get_minimum_size().x - opt.get_theme_icon("arrow").get_width() - opt.get_theme_constant("h_separation")
+				for k in opt.item_count:
+					var said := tr(opt.get_item_text(k))
+					var w := font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+					if w > room:
+						_ok(false, "%s: the choice %s fits its box (%.0f of %.0f px)" % [lang, said, w, room])
 
 
 func _lists() -> void:

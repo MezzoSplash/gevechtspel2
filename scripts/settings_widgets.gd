@@ -86,6 +86,7 @@ static func value_label(r: HBoxContainer) -> Label:
 static func options(r: HBoxContainer, items: Array) -> OptionButton:
 	var opt := OptionButton.new()
 	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opt.fit_to_longest_item = false # the row's width counts: a long choice made the whole tab wider than the panel
 	for item in items:
 		opt.add_item(str(item))
 	r.add_child(opt)

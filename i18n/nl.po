@@ -454,7 +454,7 @@ msgid "Renderer (next start)"
 msgstr "Renderer (volgende start)"
 
 msgid "Auto (build default)"
-msgstr "Auto (standaard van de build)"
+msgstr "Auto (standaard)"
 
 msgid "MOUSE"
 msgstr "MUIS"
@@ -565,7 +565,7 @@ msgid "Trials: restart"
 msgstr "Trials: opnieuw"
 
 msgid "Style Trial: restart (hold)"
-msgstr "Style Trial: opnieuw (vasthouden)"
+msgstr "Style: opnieuw (houd vast)"
 
 msgid "Trials: next line"
 msgstr "Trials: volgende lijn"
@@ -655,10 +655,10 @@ msgid "Colourblind"
 msgstr "Kleurenblind"
 
 msgid "Red/green (blue vs yellow)"
-msgstr "Rood/groen (blauw tegen geel)"
+msgstr "Rood/groen (blauw en geel)"
 
 msgid "Blue/yellow (teal vs red)"
-msgstr "Blauw/geel (groenblauw tegen rood)"
+msgstr "Blauw/geel (cyaan en rood)"
 
 msgid "Less shake"
 msgstr "Minder schudden"
