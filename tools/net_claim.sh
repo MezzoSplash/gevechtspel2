@@ -21,9 +21,12 @@ source "$(dirname "$0")/net_port.sh"
 PORT="$(net_free_port)"
 LOG="$(mktemp "${TMPDIR:-/tmp}/net_claim_server.XXXXXX.log")"
 : > "$LOG"
+# Its own user:// for every process: the player's saved streaks, classes and settings must not decide the
+# result, and a test must not overwrite them.
+DATA="$(mktemp -d)"
 SRV=""
 for _try in 1 2 3 4 5; do
-	timeout 900 "$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
+	XDG_DATA_HOME="$DATA/srv" timeout 900 "$GODOT" --headless --path "$ROOT" -- --server --master-server none --port "$PORT" --map quay --mode ffa --bots 0 > "$LOG" 2>&1 &
 	SRV=$!
 	for _i in $(seq 1 60); do
 		grep -q "Server started on port" "$LOG" && break
@@ -38,7 +41,7 @@ for _try in 1 2 3 4 5; do
 	sleep 2
 done
 KEEP="${TMPDIR:-/tmp}/net_claim_fail_server.log"
-trap 'kill "$SRV" 2>/dev/null; [[ "${rc:-0}" -ne 0 ]] && cp "$LOG" "$KEEP" 2>/dev/null; rm -f "$LOG"' EXIT
+trap 'kill "$SRV" 2>/dev/null; [[ "${rc:-0}" -ne 0 ]] && cp "$LOG" "$KEEP" 2>/dev/null; wait "$SRV" 2>/dev/null; rm -rf "$LOG" "$DATA"' EXIT
 for _i in $(seq 1 60); do
 	grep -q "Server started on port" "$LOG" && break
 	sleep 0.5
@@ -48,7 +51,7 @@ if ! grep -q "Server started on port" "$LOG"; then
 	exit 2
 fi
 OUT="$(mktemp)"
-"$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" 2>&1 | tee "$OUT"
+XDG_DATA_HOME="$DATA/cli" "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" 2>&1 | tee "$OUT"
 rc=${PIPESTATUS[0]}
 sleep 0.5 # the server writes its last lines after the client leaves
 if grep -qE "SCRIPT ERROR" "$LOG"; then
@@ -61,7 +64,7 @@ server=$(grep " correction peer=" "$LOG" | sed -n 's/.*first=1.*/1/p; s/.*count=
 echo "corrections: client=$client server=$server"
 # Flood, second pass: its own connection, so the peer's accepted metres are the flood and nothing else.
 FLOOD_OUT="$(mktemp)"
-GSP_CLAIM_FLOOD_ONLY=1 timeout 300 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$FLOOD_OUT" 2>&1
+XDG_DATA_HOME="$DATA/flood" GSP_CLAIM_FLOOD_ONLY=1 timeout 300 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$FLOOD_OUT" 2>&1
 fl=$(sed -n 's/^FLOOD secs=\([0-9.]*\) cap=\([0-9.]*\).*peer=\([0-9]*\)/\1 \2 \3/p' "$FLOOD_OUT" | tail -1)
 sleep 0.5
 if [[ -n "$fl" ]]; then
@@ -104,7 +107,7 @@ fi
 # #141 phase 5 in its own pass: a client that inflates its own clock. The body's distance says nothing
 # (a respawn or a fall counts in it), so what it must not keep is what the SERVER accepted.
 CHEAT_OUT="/tmp/gsp_cheat_out.log"
-GSP_CLAIM_CHEAT_ONLY=1 timeout 300 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$CHEAT_OUT" 2>&1
+XDG_DATA_HOME="$DATA/cheat" GSP_CLAIM_CHEAT_ONLY=1 timeout 300 "$GODOT" --headless --path "$ROOT" res://tools/check_net_claim.tscn -- "port=$PORT" > "$CHEAT_OUT" 2>&1
 cheat=$(grep -m1 "CHEAT secs=" "$CHEAT_OUT" | tr -d "\r")
 if [[ -n "$cheat" ]]; then
 	read -r cs cc cpeer <<< "${cheat#CHEAT }"
