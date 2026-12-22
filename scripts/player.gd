@@ -33,6 +33,7 @@ const AIR_STEER_RATE := 1.4 # rad/s at full input (~80 deg/s; floaty pass: was 1
 const AIR_STEER_MAX_ANGLE := deg_to_rad(100.0)
 const BOT_AIR_ACCEL := 3.5 # bots never strafe-jump; they keep the old direct air control
 const JUMP_BUFFER := 0.1 # seconds a jump press is kept, so a hop on landing is not eaten
+const COYOTE_TIME := 0.1 # seconds after walking off an edge that a jump still works (#593)
 # Surfing: a slope steeper than floor_max_angle (45°) is not floor. While touching one, the velocity is
 # clipped along its plane (Source ClipVelocity): gravity turns into speed along the ramp, strafing steers.
 const SURF_MIN_NORMAL_Y := 0.05 # flatter than a wall
@@ -188,6 +189,8 @@ var _tag_check_t := 0.0
 var _obs_speed := 0.0 # smoothed ground speed from position deltas (server's view of remote humans)
 var _speed_tell: Node3D = null # #326: lokale gloed en trail voor een neerzet-kopie van een ander
 var _jump_buffer := 0.0
+var _coyote_t := 0.0 # COYOTE_TIME left
+var _coyote_slide := false # the floor was left in a slide
 var _surf_normal := Vector3.ZERO # last steep ramp touched (Vector3.ZERO: none)
 var _surf_t := 0.0
 var _kb_t := 0.0 # seconds of blast-push left: ground friction is low so the push carries
@@ -1468,6 +1471,7 @@ func _reset_style_track() -> void:
 		_style.reset()
 	air_time = 0.0
 	_jump_buffer = 0.0
+	_coyote_t = 0.0
 	_wallrunning = false
 	_wall_key = ""
 	_wall_off_t = 10.0
