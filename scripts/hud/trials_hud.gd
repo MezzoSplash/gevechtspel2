@@ -1,8 +1,7 @@
-extends CanvasLayer
+extends "res://scripts/hud/trial_layer.gd"
 ## HUD voor Trials (#325): klok, checkpoint-voortgang, beste tijd en de besturing. Bouwt zichzelf, zodat
 ## de gewone HUD (levens, munitie, scores) er niets van hoeft te weten.
-
-const MARGIN := 28.0
+## #596: midden-boven, want linksboven ligt de minimap.
 
 var _line_label: Label
 var _clock: Label
@@ -16,17 +15,9 @@ var _run: Node
 
 func _ready() -> void:
 	layer = 8
-	var box := VBoxContainer.new()
-	box.name = "TrialsPanel"
-	box.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	box.offset_left = MARGIN
-	box.offset_right = -MARGIN
-	box.offset_top = MARGIN
-	box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	box.add_theme_constant_override("separation", 2)
-	add_child(box)
-	_line_label = _label("", 22)
-	_clock = _label("0.00s", 64)
+	var box := _panel("TrialsPanel")
+	_line_label = _label("", 20)
+	_clock = _label("0.00s", 56)
 	_progress = _label("", 20)
 	_best = _label("", 18)
 	box.add_child(_line_label)
@@ -38,27 +29,15 @@ func _ready() -> void:
 	_world.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
 	box.add_child(_world)
 	_result = _label("", 28)
-	_result.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_result.offset_top = 220.0
-	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_result)
+	_result.name = "Result"
+	box.add_child(_result) # under the other lines, however many there are
 	_hint = _label("", 16)
 	_hint.name = "Hint"
 	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -46.0
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
-
-
-func _label(text: String, size_px: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size_px)
-	l.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	return l
+	_hide_streaks()
 
 
 func bind(run: Node) -> void:
@@ -71,10 +50,10 @@ func bind(run: Node) -> void:
 		run.line_switched.connect(_on_line_switched)
 
 
-func _on_finished(ms: int, is_best: bool) -> void:
+func _on_finished(_ms: int, is_best: bool) -> void:
 	var day_best: bool = _run != null and bool(_run.daily_record)
 	var head := tr("NEW RECORD  ") if is_best else (tr("BEST TODAY  ") if day_best else tr("FINISHED  "))
-	_result.text = head + Trials.format_ms(ms)
+	_result.text = head.strip_edges() # the time itself stands still on the clock above
 	_result.add_theme_color_override("font_color", Color(1.0, 0.87, 0.4) if is_best or day_best else Color(0.9, 0.97, 1.0))
 
 
@@ -95,7 +74,8 @@ func refresh(run: Node) -> void:
 	_best.text = (tr("Best %s") % Trials.format_ms(best)) if best > 0 else ""
 	if daily and int(run.daily_best) > 0:
 		_best.text = tr("Today %s") % Trials.format_ms(int(run.daily_best)) + ("   ·   " + _best.text if best > 0 else "")
-	_best.visible = _best.text != "" # no time yet: nothing to say
+	# No time yet, or the record you just ran, which is the clock itself: nothing to say.
+	_best.visible = _best.text != "" and not (bool(run.finished_run) and best == int(run.run_ms) and not daily)
 	var online: Node = run.get("online")
 	_world.text = online.summary() if online != null and is_instance_valid(online) else ""
 	var d: String = run.delta_vs_best()

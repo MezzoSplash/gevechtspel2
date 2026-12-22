@@ -289,6 +289,7 @@ func _test_run() -> void:
 	var me2: Player = Game.player_for_peer(main.multiplayer.get_unique_id())
 	_ok(main.trials != null and main.trials.get_script() == load("res://scripts/trials_run.gd"), "daarna een gewone Trials-run")
 	_ok(not Game._round_active, "Trials: ronde niet live")
+	await _test_trials_hud(main, hud)
 	if me2 != null:
 		Game.combo_move(me2.peer_id, Combo.WALLRUN)
 		_ok(Game.combo_of(me2.peer_id).is_empty(), "Trials: geen combo")
@@ -296,3 +297,19 @@ func _test_run() -> void:
 	await get_tree().process_frame
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## #596: the Trials panel lay on top of the minimap, with a killstreak column nobody can use beside it.
+func _test_trials_hud(main: Node, hud: Node) -> void:
+	var run: Node = main.trials
+	run.best = 41230
+	main.trials_hud._on_finished(40110, true) # the tallest it gets: every line plus the result
+	for i in 3:
+		await get_tree().process_frame
+	var panel := (main.trials_hud.get_node("TrialsPanel") as Control).get_global_rect()
+	var mm := (hud.get_node("Minimap") as Control).get_global_rect()
+	_ok(not panel.intersects(mm), "Trials-paneel %s niet over de minimap %s" % [panel, mm])
+	_ok(panel.end.y < get_viewport().get_visible_rect().size.y * 0.5, "Trials-paneel blijft boven het richtkruis (%s)" % panel)
+	_ok(not (hud.get_node("StreakSlots") as CanvasItem).visible, "geen killstreak-kolom in Trials")
+	_ok(String(main.trials_hud._result.text) == "NEW RECORD", "Trials: de tijd staat er een keer, op de klok (%s)" % main.trials_hud._result.text)
+	main.trials_hud._on_line_switched(0)
