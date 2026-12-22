@@ -59,35 +59,58 @@ static func tick_jump(p: Player, delta: float, on_floor: bool, locked: bool) -> 
 		p._jump_buffer = maxf(p._jump_buffer - delta, 0.0)
 	if (not p.is_dead) and (not locked) and Input.is_action_just_pressed("jump"):
 		p._jump_buffer = Player.JUMP_BUFFER
-	var jumped := false
-	if not on_floor:
-		p.velocity.y += float(p.get_gravity().y) * delta * Movement.gravity_scale(p)
-		p._sliding = false
-		if (p._wallrunning or p._wall_off_t <= Player.WALLRUN_COYOTE) and (not p.is_dead) and (not locked) and p._jump_buffer > 0.0:
-			p._wall_jump()
-			p._jump_buffer = 0.0
-	elif (not p.is_dead) and (not locked) and p._jump_buffer > 0.0 and p._sliding and p._dive_cd <= 0.0:
-		p._sliding = false
-		p._start_dive(true) # sprint + crouch (slide), then jump: dive
-		jumped = true
+	var pressed := (not p.is_dead) and (not locked) and p._jump_buffer > 0.0
+	if on_floor:
+		p._coyote_t = Player.COYOTE_TIME
+		p._coyote_slide = p._sliding
+		return pressed and ground_jump(p)
+	var late := coyote(p, delta)
+	p.velocity.y += float(p.get_gravity().y) * delta * Movement.gravity_scale(p)
+	p._sliding = false
+	if pressed and (p._wallrunning or p._wall_off_t <= Player.WALLRUN_COYOTE):
+		p._wall_jump()
 		p._jump_buffer = 0.0
-	elif (not p.is_dead) and (not locked) and p._jump_buffer > 0.0 and not p._roll_jump_locked():
+	elif pressed and late:
+		p._sliding = p._coyote_slide # a slide off the edge still jumps as a dive
+		return ground_jump(p)
+	return false
+
+
+## #593: whether the floor was left so recently, by walking off it, that a jump still counts as one from
+## the ground. Anything else that took the body off the floor ends it: the own jump (ground_jump), a push
+## up, a wall, a surf ramp, a dive or the grapple.
+static func coyote(p: Player, delta: float) -> bool:
+	p._coyote_t = maxf(p._coyote_t - delta, 0.0)
+	if p.velocity.y > 0.0 or p._wallrunning or p._surf_t > 0.0 or p._diving or p._grapple.active:
+		p._coyote_t = 0.0
+	return p._coyote_t > 0.0
+
+
+## The jump from the ground: a dive out of a slide, else the plain or crouched jump. Returns whether the
+## body left the floor.
+static func ground_jump(p: Player) -> bool:
+	var jumped := false
+	if p._sliding and p._dive_cd <= 0.0:
+		p._start_dive(true) # sprint + crouch (slide), then jump: dive
+		p._sliding = false
+		jumped = true
+	elif not p._roll_jump_locked():
 		p._sliding = false
 		var out_of_roll := p._roll_t > 0.0
 		p._roll_t = 0.0
-		if p.crouch > 0.2:
-			if not p._ceiling_blocked():
-				p.crouch = 0.0
-				p._apply_stance()
-				p.velocity.y = Player.JUMP_SPEED
-				jumped = true
-		else:
-			p.velocity.y = Player.JUMP_SPEED
+		if p.crouch <= 0.2:
+			jumped = true
+		elif not p._ceiling_blocked():
+			p.crouch = 0.0
+			p._apply_stance()
 			jumped = true
 		if jumped:
-			p._jump_buffer = 0.0
+			p.velocity.y = Player.JUMP_SPEED
 			if out_of_roll:
 				p._cap_roll_jump_speed()
+	if jumped:
+		p._jump_buffer = 0.0
+		p._coyote_t = 0.0
 	return jumped
 
 
