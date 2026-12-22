@@ -68,12 +68,18 @@ static func slide_speed(p: Player, speed: float, delta: float) -> float:
 
 ## Points a slide down along the ramp instead of level (#592). Level, the floor snap (0.2 m) had to pull the
 ## body back every tick and lost it on ramps from 8 degrees up, and a slide without a floor is over.
-## Downhill only: uphill this would launch the body off the top.
+## Downhill only: uphill this would launch the body off the top. Halfway over a flat edge the round foot
+## also reports a slanted floor; there is none under the middle of the body then, and it must not be pushed down.
 static func slide_hug(p: Player) -> void:
 	if not p._sliding or not p.is_on_floor():
 		return
 	var n := p.get_floor_normal()
-	if n.y > 0.5:
+	if n.y > 0.5 and n.y < 0.999:
+		var feet := p.global_position
+		var q := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.3, feet + Vector3.DOWN * 0.4, 1, [p.get_rid()])
+		var under := p.get_world_3d().direct_space_state.intersect_ray(q)
+		if under.is_empty() or (under.normal as Vector3).dot(n) < 0.98:
+			return
 		p.velocity.y = minf(-(n.x * p.velocity.x + n.z * p.velocity.z) / n.y, p.velocity.y)
 
 

@@ -1,6 +1,6 @@
 extends "res://tools/_check_base.gd"
 ## #591 headless: the local camera moves every drawn frame, not every physics tick. A real pawn sprints,
-## crouches, wall-runs and grapples on a test floor at 240 frames a second; each frame must make its own
+## crouches, wall-runs, grapples and pulls itself up on a test floor at 240 frames a second; each frame must make its own
 ## step, as long as the frame was. A teleport, respawn, correction or snap is a cut and never a sweep,
 ## turning the mouse shows on the very next frame, and a shot fired mid-strafe goes where the camera looks.
 ##   godot --headless --path . res://tools/check_smooth_camera.tscn   → "SMOOTH CAMERA CHECK OK"
@@ -114,6 +114,7 @@ func _ready() -> void:
 	await _stance()
 	await _wallrun()
 	await _grapple()
+	await _mantle()
 	await _look()
 	await _cuts()
 	await _shots()
@@ -185,6 +186,35 @@ func _grapple() -> void:
 	var share := _still_share(rows, func(r): return r.rope.length())
 	_ok(share < 0.05, "grapple: the rope moves every frame (%d%% stood still)" % roundi(share * 100.0))
 	me._grapple.release()
+
+
+## #593: the pull-up changes the velocity at once, but the body still walks its own path: no frame may show
+## more of it than the frame was long. A cut there would show a whole tick (four frames) in one.
+func _mantle() -> void:
+	_box(BASE + Vector3(-60, 0.85, 40), Vector3(6, 1.7, 20)) # its face is at z = 50
+	await _place(BASE + Vector3(-60, 0.05, 54))
+	Input.action_press("sprint")
+	Input.action_press("move_forward")
+	await _ticks(4)
+	Input.action_press("jump")
+	for i in 60:
+		await get_tree().physics_frame
+		if me._mantle.left > 0.0:
+			break
+	_ok(me._mantle.left > 0.0, "pull-up started")
+	var rows := await _record(60) # 0.25 s: the climb and the first steps on top
+	_ok(me._mantle.count == 1 and me.global_position.y > BASE.y + 1.6, "pull-up: on top")
+	var still := 0
+	var worst := 0.0
+	var down := 0.0
+	for i in range(1, rows.size()):
+		var d: Vector3 = rows[i].eye - rows[i - 1].eye
+		still += int(d.length() < 0.0001)
+		worst = maxf(worst, d.length() - Player.SPRINT_SPEED * 1.1 * rows[i].dt)
+		down = maxf(down, -d.y)
+	_ok(still == 0, "pull-up: every frame makes its own step (%d of %d stood still)" % [still, rows.size()])
+	_ok(worst < 0.002, "pull-up: no jump in the picture (worst %.1f mm above a sprint)" % (worst * 1000.0))
+	_ok(down < 0.005, "pull-up: the eye does not bob back down (%.1f mm)" % (down * 1000.0))
 
 
 ## The mouse is applied whole on the next frame, also between two ticks.
