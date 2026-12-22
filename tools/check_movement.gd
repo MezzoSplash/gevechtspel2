@@ -4,7 +4,7 @@ extends "res://tools/_check_base.gd"
 ##   godot --headless res://tools/check_movement.tscn      → "MOVEMENT CHECK OK"
 ##   online (the pawn flies to the test area under the claim limits; the server does not score the
 ##   wallruns there, it has no such walls (#B2); a refused claim puts the client back (#338)):
-##     godot --headless -- --server --port 7799 --map quay --mode ffa --bots 0
+##     godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 0
 ##     godot --headless res://tools/check_movement.tscn -- --net
 var net := false
 var combo_label := ""

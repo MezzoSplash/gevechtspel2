@@ -1,6 +1,6 @@
 extends "res://tools/_check_base.gd"
 ## #595: the end of a round through a real match (main.tscn, FFA with bots). From the last kill to the next
-## freeze the scoreboard never opens by itself, and Tab opens it in every phase: before and after the final
+## freeze the scoreboard never opens by itself, and Tab opens it in every phase (Esc the pause menu): before and after the final
 ## killcam, in the intermission, and while dead in the next round. The result stays all that time, makes
 ## room for the open board, and its count reaches zero when the round starts. The HUD that is about playing
 ## on is not drawn meanwhile and comes back after. Then the words per mode, and what a pad reads.
@@ -93,7 +93,7 @@ func _whole_end() -> void:
 	_ok(not opened_alone, "in all that time the board was never open without Tab")
 
 
-## The result is up, and Tab swaps it for the board and back.
+## The result is up, and Tab swaps it for the board and back. Esc opens the pause menu over it.
 func _phase(what: String, count: bool) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -102,6 +102,29 @@ func _phase(what: String, count: bool) -> void:
 	_ok(e.foot.visible == count, "%s: %s" % [what, "the count runs (%s)" % e.foot.text if count else "no count yet"])
 	_ok(hud.quiet.round_end_nodes().size() >= 13 and hud.quiet.round_end_nodes().all(func(n: CanvasItem) -> bool: return n.visibility_layer == 0), "%s: nothing about playing on is drawn (%d pieces)" % [what, hud.quiet.round_end_nodes().size()])
 	await _tab(what, true)
+	await _pause(what)
+
+
+## Esc opens the pause menu over the result, Esc again closes it, and the match goes on from there.
+func _pause(what: String) -> void:
+	var menu: Control = main.pause_ui
+	await _esc()
+	_ok(menu.is_visible_in_tree() and menu.buttons.is_visible_in_tree() and Game.pause_open, "%s: Esc opens the pause menu" % what)
+	_ok(menu.get_parent() == hud.get_parent() and menu.get_index() > hud.get_index(), "%s: and it lies over the result" % what)
+	await _esc()
+	_ok(not menu.visible and not Game.pause_open and not get_tree().paused, "%s: Esc again closes it" % what)
+	_ok(hud.end_screen.card.visible, "%s: and the result is still up" % what)
+
+
+func _esc() -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_ESCAPE
+		ev.physical_keycode = KEY_ESCAPE
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 
 func _tab(what: String, result: bool) -> void:

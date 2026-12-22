@@ -1,6 +1,6 @@
 extends Node
 ## Client half of the Overdrive network check (#388). Start the server with tools/net_overdrive.sh,
-## which runs:  godot --headless -- --server --port 7802 --map quay --mode ffa --bots 2 --test-overdrive
+## which runs:  godot --headless -- --server --master-server none --port 7802 --map quay --mode ffa --bots 2 --test-overdrive
 ## Everything below is asserted on the CLIENT, because the point is what a joined player gets: the
 ## faster movement, a server that does not pull him back, the glow the other team must see, and the
 ## end of the buff. A net check needs its own server, so it is not part of run_checks.

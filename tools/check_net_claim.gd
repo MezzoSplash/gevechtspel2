@@ -1,6 +1,6 @@
 extends Node
 ## Client half of the #141 correction test. Start a dedicated server first:
-##   godot --headless -- --server --port 7799 --map quay --mode ffa --bots 0
+##   godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 0
 ##   godot --headless res://tools/check_net_claim.tscn
 ## Three phases:
 ##   1. standing still is not a crime: no correction;

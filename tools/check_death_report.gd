@@ -1,7 +1,7 @@
 extends Node
 ## #64: after you die you get the killer's damage to you and yours to them.
 ##   offline: godot --headless res://tools/check_death_report.tscn
-##   online:  start `godot --headless -- --server --port 7799 --map quay --mode ffa --bots 8`, then
+##   online:  start `godot --headless -- --server --master-server none --port 7799 --map quay --mode ffa --bots 8`, then
 ##            godot --headless res://tools/check_death_report.tscn -- --net
 func _ready() -> void:
 	var net := OS.get_cmdline_user_args().has("--net")
@@ -45,10 +45,10 @@ func _ready() -> void:
 			# names a weapon, so assert those instead of the 100 the old assumption needed.
 			var ok := taken > 0 and str(v.get_node("Weapon").text).begins_with("with ")
 			print("DEATH REPORT CHECK ", "OK" if ok else "FAILED (taken %d)" % taken)
-			get_tree().quit()
+			get_tree().quit(0 if ok else 1)
 			return
 	print("DEATH REPORT CHECK FAILED (never died / no report)")
-	get_tree().quit()
+	get_tree().quit(1)
 
 
 ## The live bot closest to the player, or null when the match has none left.

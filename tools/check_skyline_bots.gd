@@ -27,15 +27,19 @@ func _ready() -> void:
 				ys.append("%.0f" % p.global_position.y)
 				levels[snappedf(p.global_position.y, 1.0)] = true
 		print("t=%2ds map=%s bot y: %s" % [(t + 1) * 5, Game.map_id, ", ".join(ys)])
+	var moved: Player = null
 	for n in get_tree().get_nodes_in_group("player"):
 		var p := n as Player
 		if p and p.is_bot and not p.is_dead:
+			moved = p
 			p.global_position = Vector3(0, -8, 33) # the street gap between spawn and tower
 			break
 	await get_tree().create_timer(0.5).timeout
-	print("fall kill zone: ", "ok" if _deaths.has(&"fall") else "FAIL")
+	# This very bot: others fall off the roofs during the minute, that says nothing about the zone.
+	var ok := moved != null and moved.is_dead and _deaths.has(&"fall")
 	var lv := levels.keys()
 	lv.sort()
 	print("heights visited: ", lv)
 	print("deaths by weapon: ", _deaths)
-	get_tree().quit()
+	print("SKYLINE BOTS CHECK ", "OK" if ok else "FAILED (the moved bot did not die in the fall kill zone)")
+	get_tree().quit(0 if ok else 1)
