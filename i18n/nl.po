@@ -558,6 +558,9 @@ msgstr "CONTROLLER"
 msgid "Stick look"
 msgstr "Kijken met stick"
 
+msgid "Vibration"
+msgstr "Trilling"
+
 msgid "Right stick: 1.00 = default, with a deadzone and a curve for fine aim. Aim / scope and Invert Y apply too. L3 sprints until you let go of the stick; Back shows the scoreboard; Start pauses."
 msgstr "Rechterstick: 1.00 = standaard, met een deadzone en een curve voor fijn richten. Richten / scope en Y omkeren gelden ook. L3 sprint tot je de stick loslaat; Back toont het scorebord; Start pauzeert."
 

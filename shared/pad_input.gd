@@ -13,6 +13,8 @@ const MOVE_DEADZONE := 0.2
 const TRIGGER_DEADZONE := 0.4 # LT / RT: a light touch does not fire or aim yet (Godot's default is 0.2)
 const SENS_MIN := 0.2
 const SENS_MAX := 3.0
+const RUMBLE_FALL_MIN := 6.0 # m/s: softer landings do not shake the pad
+const RUMBLE_FALL_MAX := 20.0
 const SAVE_PREFIX := "pad_"
 const LOOK_ACTIONS := ["look_left", "look_right", "look_up", "look_down"]
 const MOVE_ACTIONS := ["move_left", "move_right", "move_forward", "move_back"]
@@ -39,6 +41,7 @@ const AXIS_NAMES := {
 }
 
 static var active := false # the last input came from a pad (prompts follow it)
+static var device := 0 # the pad that was used last, the one that shakes
 static var sprint_latch := false # L3 toggles sprint; letting go of the stick ends it
 
 
@@ -217,6 +220,20 @@ static func sprinting() -> bool:
 	return sprint_latch
 
 
+## #594: a short shake in the pad in your hands: `weak` is the light motor, `strong` the heavy one (0..1).
+## Nothing while you play on the keys, or with Settings > Controls > Vibration off.
+static func rumble(weak: float, strong: float, secs: float) -> void:
+	if active and Game.pad_rumble:
+		Input.start_joy_vibration(device, weak, strong, secs)
+
+
+## A landing at `fall` m/s down. A plain jump comes down at about 7 and barely shows.
+static func rumble_land(fall: float) -> void:
+	var k := clampf((fall - RUMBLE_FALL_MIN) / (RUMBLE_FALL_MAX - RUMBLE_FALL_MIN), 0.0, 1.0)
+	if k > 0.0:
+		rumble(0.15 + 0.45 * k, 0.1 + 0.7 * k, 0.08 + 0.14 * k)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# One watcher: a second one would flip the L3 latch back in the same press.
@@ -227,6 +244,8 @@ func _ready() -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	if is_pad(ev):
+		device = ev.device
 	if ev is InputEventJoypadButton:
 		active = true
 		if ev.pressed and ev.is_action("sprint"):

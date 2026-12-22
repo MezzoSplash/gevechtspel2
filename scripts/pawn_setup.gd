@@ -39,6 +39,8 @@ static func ready(p: Player) -> void:
 		p._bot_brain.setup(p, p.get_node_or_null("NavigationAgent3D") as NavigationAgent3D)
 	if p.is_bot:
 		p.call_deferred("_apply_bot_loadout")
+	if not Game.is_dedicated:
+		p.add_child(MoveSound.new(p))
 	if p.is_local():
 		p._whoosh = AudioStreamPlayer.new()
 		p._whoosh.stream = p.WHOOSH

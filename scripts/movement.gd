@@ -352,8 +352,8 @@ static func wall_jump(p: Player) -> void:
 	p._dive_used = false # a wall jump earns a fresh dive
 	p.walljumps += 1
 	p._air_steer_locked = true # #152: the jump-off line is the player's choice; W must not bend it back
-	if p.land_sfx:
-		p.land_sfx.play()
+	if p.is_local():
+		PadInput.rumble(0.35, 0.15, 0.10)
 
 
 ## In the air: crouch pressed while holding sprint and moving. On the ground the slide jump does it.
@@ -417,8 +417,6 @@ static func start_dive(p: Player, from_ground: bool) -> void:
 	p._roll_dir = dir
 	p.crouch = 1.0
 	p._apply_stance()
-	if p.slide_sfx:
-		p.slide_sfx.play()
 
 
 ## Dive lands into a roll; the roll keeps speed and then ends.

@@ -144,6 +144,8 @@ func _check_loop(id: StringName, what: String, path: String, min_s: float, max_s
 	if s is AudioStreamWAV:
 		var wv := s as AudioStreamWAV
 		ok = wv.loop_mode == AudioStreamWAV.LOOP_FORWARD and wv.loop_begin == 0 and wv.loop_end > 0
+		var plays: float = wv.loop_end / float(wv.mix_rate)
+		_ok(absf(plays - w.secs) < 0.02, "%s/%s: speelt de hele loop (%.1f van %.1f s)" % [id, what, plays, w.secs])
 	elif s is AudioStreamOggVorbis:
 		ok = (s as AudioStreamOggVorbis).loop
 	_ok(ok, "%s/%s: speelt als loop" % [id, what])

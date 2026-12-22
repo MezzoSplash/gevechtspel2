@@ -102,6 +102,8 @@ static func tick_move_fx(p: Player, delta: float) -> void:
 		var right := p.transform.basis.x
 		# Speed FX leans a touch further into the wall run; the away-from-wall direction is the feel (#80).
 		roll_target = -signf(right.dot(p._wall_n)) * p.WALLRUN_TILT * (1.1 if Game.speed_fx else 1.0) * Game.shake_scale()
+	elif p._sliding:
+		roll_target = p.SLIDE_TILT * Game.shake_scale()
 	p.camera.move_roll = lerpf(p.camera.move_roll, roll_target, 1.0 - exp(-10.0 * delta))
 	if p._roll_t > 0.0:
 		var t := 1.0 - p._roll_t / p.ROLL_TIME
@@ -127,6 +129,7 @@ static func tick_speed_fx(p: Player, delta: float) -> void:
 		p._was_fall = false
 	elif p.is_on_floor():
 		if p._was_fall:
+			PadInput.rumble_land(-p._fall_vy)
 			if Game.speed_fx and not (p._roll_t > 0.0 or p._diving):
 				p._land_cam_pitch = minf(p._land_cam_pitch, p.speed_land_dip(-p._fall_vy))
 			p._fall_vy = 0.0
