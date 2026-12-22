@@ -56,7 +56,7 @@ func _host_fits(tag: String) -> void:
 			tag, Game.mode_short_name(mode), top, back.end.y, footer.position.y])
 		var hint := _menu._mode_hints[1] as Label
 		_ok(hint.get_line_count() == 1 and hint.text.begins_with(Game.mode_name(mode)),
-			"%s: one line says the mode and what wins it (%s)" % [tag, hint.text])
+			"%s: one line says the mode and what wins it (%s; %.0f px of %.0f)" % [tag, hint.text, hint.get_theme_font("font").get_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, hint.get_theme_font_size("font_size")).x, hint.size.x])
 
 
 func _corner() -> void:
