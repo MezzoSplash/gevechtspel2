@@ -212,20 +212,22 @@ func _input(event: InputEvent) -> void:
 		return
 	if Game.pause_open:
 		return
+	var slot := Keybinds.streak_slot(event) # #615: 3 / 4 / 5
 	# Driving the car or the hands: that camera has the mouse and LMB. Streak keys and chat wait.
 	if Game.rc_view or Game.los_view:
 		# LOS: the same key that fired the streak brings the hands back early, without a snap.
-		if Game.los_view and event.is_action_pressed("use_streak"):
+		if Game.los_view and (event.is_action_pressed("use_streak") or streaks.is_los(slot)):
 			LosHands.recall_local()
 		if (
 			event.is_action_pressed("ui_up")
 			or event.is_action_pressed("ui_down")
 			or event.is_action_pressed("use_streak")
+			or slot >= 0
 			or event.is_action_pressed("chat")
 		):
 			get_viewport().set_input_as_handled()
 		return
-	# Arrows pick a streak box. Enter asks the server to fire it. Chat keeps Enter.
+	# A streak key fires its own box; arrows pick a box and Enter fires it. The server decides. Chat keeps both.
 	# #430: not the left stick, which is also ui_up / ui_down; walking would flip the streak. The d-pad picks.
 	if not Game.chat_open and not event.is_echo() and not (event is InputEventJoypadMotion):
 		if event.is_action_pressed("ui_up"):
@@ -238,6 +240,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed("use_streak"):
 			Game.request_use_streak(streaks.sel)
+			get_viewport().set_input_as_handled()
+			return
+		if slot >= 0:
+			Game.request_use_streak(slot)
 			get_viewport().set_input_as_handled()
 			return
 	if Game.chat_open:

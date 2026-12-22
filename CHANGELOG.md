@@ -2,6 +2,10 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**Nog niet uitgebracht**
+
+**Killstreaks.** Een streak die klaar is vuur je nu met **één toets** af: **3**, **4** of **5**. Je hoeft niet meer eerst te kiezen en je handen blijven op WASD en de muis. In beeld staat bij elke klare streak zijn eigen toets. Bij LOS haalt diezelfde toets je handen ook weer terug. De toetsen zijn om te zetten onder Instellingen > Besturing (**Streak 1**, **2** en **3**). Had je zelf al iets op 3, 4 of 5 gezet, dan blijft dat zo. Pijltjes en Enter werken nog, en op de controller verandert er niets.
+
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
 **Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.

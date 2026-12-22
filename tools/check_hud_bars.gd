@@ -2,7 +2,7 @@ extends "res://tools/_check_base.gd"
 ## WeaponBar and StreakColumn (scripts/hud/, split out of hud.gd in #315): the held slot shows its
 ## ammo and is pale, names are upper-cased and the index clamped, the grenade pill shows knives only
 ## when carried; streak selection wraps, a new charge plays its announcer line once, a held charge
-## reads READY, the pips count the kills, and reset clears it all. Driven through the real HUD.
+## names its own key (#615), the pips count the kills, and reset clears it all. Driven through the real HUD.
 ##   godot --headless res://tools/check_hud_bars.tscn
 
 
@@ -40,35 +40,38 @@ func _ready() -> void:
 	s.announcer.stream = null
 	hud.set_streak(4, Game.CHARGE_RADAR, Game.CHARGE_RADAR)
 	_ok(s.announcer.stream == null and played != null, "a charge already held plays nothing")
-	_ok((hud._streak_slots[0].get_node("Cost") as Label).text == Game.prompt_key("use_streak"), "the selected ready streak names its key")
+	_ok((hud._streak_slots[0].get_node("Cost") as Label).text == "3", "a ready streak names its own key (#615)")
 	_ok((hud._streak_slots[1].get_node("Cost") as Label).text == "1 KILL", "the next streak says what it still needs (4 of %d)" % Game.RCXD_AT)
 	_ok((hud._streak_slots[2].get_node("Cost") as Label).text == "", "the one after that says nothing yet")
 	hud.set_streak(7, 7, 7)
-	_ok(range(3).all(func(i: int) -> bool: return ((hud._streak_slots[i].get_node("Cost") as Label).text != "") == (i == s.sel)), "three ready: only the selected one shows the key")
+	var texts := func() -> Array: return range(3).map(func(i: int) -> String: return (hud._streak_slots[i].get_node("Cost") as Label).text)
+	_ok(texts.call() == ["3", "4", "5"], "three ready: each names its own key %s" % [texts.call()])
 	var fill := func(i: int) -> Color: return ((hud._streak_slots[i].get_node("Skin") as Panel).get_theme_stylebox("panel") as CrystalStyle).fill
 	hud.set_streak(5, Game.CHARGE_RADAR | Game.CHARGE_RCXD, 3)
 	_ok(fill.call(1).get_luminance() > fill.call(2).get_luminance() + 0.1 and fill.call(1) != fill.call(0), "ready, selected and not ready are three different fills")
 	# A rebind and the controller change the key on screen, no restart needed.
-	var keys := InputMap.action_get_events("use_streak")
-	InputMap.action_erase_events("use_streak")
+	var keys := InputMap.action_get_events("streak_1")
+	InputMap.action_erase_events("streak_1")
 	var k := InputEventKey.new()
 	k.physical_keycode = KEY_H
-	InputMap.action_add_event("use_streak", k)
+	InputMap.action_add_event("streak_1", k)
 	s.refresh_keys()
 	_ok((hud._streak_slots[0].get_node("Cost") as Label).text == "H", "a rebound key shows up")
-	InputMap.action_erase_events("use_streak")
+	InputMap.action_erase_events("streak_1")
 	for e in keys:
-		InputMap.action_add_event("use_streak", e)
+		InputMap.action_add_event("streak_1", e)
 	s.refresh_keys()
 	var was_pad := PadInput.active
 	PadInput.active = true
 	hud._process(0.3) # the HUD looks a few times a second
 	var pad_key := (hud._streak_slots[0].get_node("Cost") as Label).text
+	var pad_other := (hud._streak_slots[1].get_node("Cost") as Label).text
 	PadInput.active = false
 	hud._process(0.3)
 	var board_key := (hud._streak_slots[0].get_node("Cost") as Label).text
 	PadInput.active = was_pad
-	_ok(pad_key != "" and pad_key != board_key and board_key == Game.prompt_key("use_streak"), "on the controller it shows the pad's button (%s, keyboard %s)" % [pad_key, board_key])
+	_ok(pad_key != "" and pad_key != board_key and board_key == "3", "on the controller it shows the pad's button (%s, keyboard %s)" % [pad_key, board_key])
+	_ok(pad_other == "", "and there only the selected one shows it (%s)" % pad_other)
 	# A streak that becomes ready takes the cursor from one that is not; firing one does not move it on.
 	hud.set_streak(0, 0, 0)
 	hud.set_streak(5, Game.CHARGE_RCXD, Game.CHARGE_RCXD)

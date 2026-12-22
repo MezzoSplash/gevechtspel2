@@ -58,9 +58,9 @@ func _defaults() -> void:
 	_ok(PadInput.first_pad_code("ui_accept") == "jb:0" and PadInput.first_pad_code("ui_cancel") == "jb:1", "A = ui_accept, B = ui_cancel")
 	var unbound: PackedStringArray = []
 	for pair in Game.REBIND_ACTIONS:
-		if PadInput.pad_text(pair[0]) == "" and not str(pair[0]).begins_with("weapon_") and pair[0] != "chat":
+		if PadInput.pad_text(pair[0]) == "" and not str(pair[0]).begins_with("weapon_") and not str(pair[0]).begins_with("streak_") and pair[0] != "chat":
 			unbound.append(pair[0])
-	_ok(unbound.is_empty(), "alles behalve chat en wapen 1-4 heeft een pad-knop (%s)" % ", ".join(unbound))
+	_ok(unbound.is_empty(), "alles behalve chat, wapen 1-2 en streak 1-3 heeft een pad-knop (%s)" % ", ".join(unbound))
 
 
 func _press(button: JoyButton, on: bool) -> void:

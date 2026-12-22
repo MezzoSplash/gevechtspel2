@@ -7,12 +7,14 @@ extends RefCounted
 ## #553: which actions are live in which mode. Two live actions in one mode may not share a default key or
 ## pad button, unless the pair is in SHARED_OK with a reason (tools/check_keybind_modes). Keys: "a+b", sorted.
 const COMMON := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "grapple",
-	"fire", "zoom", "reload", "switch_weapon", "weapon_1", "weapon_2", "weapon_3", "weapon_4", "melee", "grenade",
+	"fire", "zoom", "reload", "switch_weapon", "weapon_1", "weapon_2", "melee", "grenade",
 	"throw_knife", "chat", "scoreboard", "toggle_mouse"]
+## #615: one press fires streak slot 0, 1 or 2 (index = slot), next to the arrows + use_streak.
+const STREAK_ACTIONS := ["streak_1", "streak_2", "streak_3"]
 const MODE_ACTIONS := {
-	"match": COMMON + ["interact", "use_streak", "save_clip"],
+	"match": COMMON + STREAK_ACTIONS + ["interact", "use_streak", "save_clip"],
 	"trials": COMMON + ["trials_restart", "trials_next_line"], # no kills, so no streaks or killcam
-	"style": COMMON + ["use_streak", "save_clip", "style_restart"], # no plant / defuse
+	"style": COMMON + STREAK_ACTIONS + ["use_streak", "save_clip", "style_restart"], # no plant / defuse
 }
 const SHARED_OK := {
 	"interact+reload": "pad X: tap reloads, hold plants / defuses",
@@ -62,8 +64,9 @@ static func bind_inputs(g: GameState) -> void:
 	key(g, "switch_weapon", KEY_Q)
 	key(g, "weapon_1", KEY_1)
 	key(g, "weapon_2", KEY_2)
-	key(g, "weapon_3", KEY_3)
-	key(g, "weapon_4", KEY_4)
+	key(g, "streak_1", KEY_3) # #615: next to the two guns, so WASD and the mouse keep your hands
+	key(g, "streak_2", KEY_4)
+	key(g, "streak_3", KEY_5)
 	key(g, "use_streak", KEY_ENTER) # not ui_accept: that one includes Space (jump)
 	key(g, "use_streak", KEY_KP_ENTER)
 	mouse(g, "fire", MOUSE_BUTTON_LEFT)
@@ -84,11 +87,36 @@ static func bind_inputs(g: GameState) -> void:
 	key(g, "interact", KEY_X) # #161 Defuse: hold to plant or defuse (E is melee, F the knife)
 	mouse(g, "grapple", MOUSE_BUTTON_XBUTTON1) # the thumb button: grapple without leaving WASD
 	for a in g._saved_keys:
-		var ev := event_from_code(g, str(g._saved_keys[a]))
-		if ev != null and InputMap.has_action(a):
+		if not InputMap.has_action(a):
+			continue # an action that is gone (weapon_3) or a pad code: PadInput.bind reads those
+		var code := str(g._saved_keys[a])
+		var ev := event_from_code(g, code)
+		if ev != null or code == "": # "": a swap left it without a key, and that has to survive a restart
 			PadInput.erase_keys(a) # #430: the pad button of the action stays
+		if ev != null:
 			InputMap.action_add_event(a, ev)
+	_yield_streak_keys(g)
 	PadInput.bind(g)
+
+
+## #615: 3, 4 and 5 were free before the streak keys, so a player may have put something else there. That
+## choice wins: the streak key then starts without a key instead of sharing one.
+static func _yield_streak_keys(g: GameState) -> void:
+	for a in STREAK_ACTIONS:
+		if g._saved_keys.has(a):
+			continue
+		var code := first_code(g, a)
+		for pair in g.REBIND_ACTIONS:
+			if pair[0] != a and str(g._saved_keys.get(pair[0], "")) == code:
+				PadInput.erase_keys(a)
+
+
+## #615: the streak slot this press fires, or -1. A held key repeats as echo and does not count.
+static func streak_slot(event: InputEvent) -> int:
+	for i in STREAK_ACTIONS.size():
+		if event.is_action_pressed(STREAK_ACTIONS[i]):
+			return i
+	return -1
 
 
 ## Short save code for a key or mouse event ("k:87", "m:1").

@@ -47,10 +47,11 @@ All keys can be changed in **Settings**.
 | Wallrun: hold sprint + forward in the air along a wall; jump to wall jump | **Shift** + **W** |
 | Fire / aim or scope | **Left mouse** / **Right mouse** |
 | Reload | **R** |
-| Switch weapon | **Q**, or **1**–**4** |
+| Switch weapon | **Q**, or **1** / **2** |
 | Frag grenade / throwing knife | **G** / **F** |
 | Melee | **E** |
-| Pick a scorestreak / use it | **Up**/**Down** / **Enter** |
+| Use scorestreak 1 / 2 / 3 | **3** / **4** / **5** |
+| Pick a scorestreak / use the picked one | **Up**/**Down** / **Enter** |
 | Chat | **T** |
 | Scoreboard | **Tab** |
 | Pause menu | **Esc** |
