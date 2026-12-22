@@ -1,12 +1,10 @@
-extends CanvasLayer
+extends "res://scripts/hud/trial_layer.gd"
 ## HUD voor de style-trial (#325): de map, de resterende tijd, de punten van deze run en het record. De
 ## combo zelf staat in de gewone combo-meter van de HUD; deze laag toont alleen wat de trial erbij weet.
 ## #553: midden-boven (linksboven ligt de minimap), een eindscherm bij nul en de herstart als vasthouden.
 ## #596: bij het eindscherm staat de score alleen op de kaart; klok, trucwoord en combo-meter wijken.
 ## De killstreak-kolom hoort niet bij de trial en is zolang verborgen.
 
-const MARGIN := 28.0
-const PANEL_W := 520.0
 const END_W := 460.0
 
 var _title: Label
@@ -22,29 +20,17 @@ var _end_best: Label
 var _box: VBoxContainer
 var _end_hint: Label
 var _run: Node
-var _hidden: Array[CanvasItem] = []
 
 
 func _ready() -> void:
 	layer = 8
-	var box := VBoxContainer.new()
-	_box = box
-	box.name = "StylePanel"
-	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	box.offset_left = -PANEL_W * 0.5
-	box.offset_right = PANEL_W * 0.5
-	box.offset_top = MARGIN
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 0)
-	add_child(box)
+	_box = _panel("StylePanel")
 	_title = _label("", 20)
 	_clock = _label("", 56)
 	_points = _label("", 24)
 	_best = _label("", 17)
 	for l in [_title, _clock, _points, _best]:
-		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(l)
+		_box.add_child(l)
 	_build_end()
 	_hint = _label("", 16)
 	_hint.name = "Hint"
@@ -52,7 +38,6 @@ func _ready() -> void:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -52.0
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
 	_hold = ProgressBar.new()
 	_hold.name = "RestartHold"
@@ -95,34 +80,7 @@ func _build_end() -> void:
 	_end_hint = _label("", 16)
 	_end_hint.add_theme_color_override("font_color", Color(0.75, 0.82, 0.9))
 	for l in [_result, _end_score, _end_best, _end_hint]:
-		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(l)
-
-
-func _label(text: String, size_px: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size_px)
-	l.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-## De killstreak-kolom van de gewone HUD (een zus van deze laag onder main's CanvasLayer).
-func _hide_streaks() -> void:
-	var hud := _match_hud()
-	if hud == null:
-		return
-	var slots := hud.get_node_or_null("StreakSlots") as CanvasItem
-	if slots != null and slots.visible:
-		slots.visible = false
-		_hidden.append(slots)
-
-
-func _match_hud() -> Hud:
-	return get_parent().get_node_or_null("Hud") as Hud if get_parent() != null else null
 
 
 ## De kaart in of uit beeld. De gewone HUD houdt zijn trucwoord en combo-meter er dan buiten.
@@ -136,10 +94,7 @@ func _show_end(on: bool) -> void:
 
 func _exit_tree() -> void:
 	_show_end(false)
-	for n in _hidden:
-		if is_instance_valid(n):
-			n.visible = true
-	_hidden.clear()
+	super()
 
 
 func bind(run: Node) -> void:
