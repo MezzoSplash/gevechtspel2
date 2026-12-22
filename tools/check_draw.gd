@@ -61,21 +61,21 @@ func _draw_card(what: String) -> void:
 
 func _no_colour(what: String) -> void:
 	var box := _box()
-	_ok(_text("Kicker") == tr("ROUND OVER") and _text("Name") == tr("DRAW"), "%s: the card says so (%s / %s)" % [what, _text("Kicker"), _text("Name")])
+	_ok(_title() == tr("DRAW"), "%s: the card says so (%s)" % [what, _title()])
 	_ok(box.seam_side == CrystalStyle.Side.NONE and box.seam_color.a == 0.0, "%s: no team colour on the card" % what)
 
 
 func _team_card(what: String, team: int) -> void:
 	_ok(ended == [[team, Game.TEAM_NAMES[team]]], "%s: %s wins (%s)" % [what, Game.TEAM_NAMES[team], ended])
-	_ok(_text("Name") == Game.TEAM_NAMES[team] and _box().seam_color == Player.team_color(team), "%s: the card is %s" % [what, Game.TEAM_NAMES[team]])
+	_ok(_title() == (tr("YOUR TEAM WINS") if team == Game.TEAM_A else tr("%s WINS") % tr(Game.TEAM_NAMES[team])) and _box().seam_color == Player.team_color(team), "%s: the card is %s" % [what, Game.TEAM_NAMES[team]])
 
 
 func _box() -> CrystalStyle:
-	return hud.board.winner.get_theme_stylebox("panel") as CrystalStyle
+	return hud.end_screen.card.get_theme_stylebox("panel") as CrystalStyle
 
 
-func _text(node: String) -> String:
-	return (hud.board.winner.get_node("V/" + node) as Label).text
+func _title() -> String:
+	return hud.end_screen.title.text
 
 
 ## What must not change: FFA has no draw (and its winner -1 is a bot), and a limit still gives a winner.
@@ -87,7 +87,7 @@ func _others() -> void:
 		Game._round_active = true
 		Game._round_timer = Game.round_time
 		Game.update_round_timer(0.01)
-		_ok(ended == [[-1, "Bot 1"]] and _text("Name") == "BOT 1", "%s: bot -1 wins, that is no draw (%s, %s)" % [Game.MODE_NAMES[mode], ended, _text("Name")])
+		_ok(ended == [[-1, "Bot 1"]] and _title() == tr("%s WINS") % "BOT 1", "%s: bot -1 wins, that is no draw (%s, %s)" % [Game.MODE_NAMES[mode], ended, _title()])
 	_score(Game.MODE_TDM, Game.win_kills(), Game.win_kills())
 	Game._round_active = true
 	Game._check_win_team(Game.TEAM_B)

@@ -1041,11 +1041,11 @@ msgstr "Ronde voorbij! %s wint"
 msgid "Round ended! It's a draw"
 msgstr "Ronde voorbij! Gelijkspel"
 
-msgid "INTERMISSION"
-msgstr "PAUZE"
+msgid "NEXT ROUND IN %d"
+msgstr "VOLGENDE RONDE OVER %d"
 
-msgid "INTERMISSION - NEXT ROUND SOON"
-msgstr "PAUZE - VOLGENDE RONDE KOMT ERAAN"
+msgid "%s: SCORES"
+msgstr "%s: SCORES"
 
 msgid "Class changes at next spawn"
 msgstr "Klasse wisselt bij de volgende spawn"
@@ -1134,20 +1134,14 @@ msgstr "treffers"
 msgid "  ·  %d HP left"
 msgstr "  ·  %d HP over"
 
-msgid "WINNER"
-msgstr "WINNAAR"
-
 msgid "YOUR TEAM WINS"
 msgstr "JOUW TEAM WINT"
 
-msgid "WINNING TEAM"
-msgstr "WINNEND TEAM"
+msgid "%s WINS"
+msgstr "%s WINT"
 
 msgid "YOU WIN"
 msgstr "JIJ WINT"
-
-msgid "ROUND OVER"
-msgstr "RONDE VOORBIJ"
 
 msgid "NO WINNER"
 msgstr "GEEN WINNAAR"
@@ -1161,8 +1155,20 @@ msgstr "TOPSNELHEID %.1f m/s"
 msgid "LONGEST COMBO %d MOVES"
 msgstr "LANGSTE COMBO %d MOVES"
 
-msgid "BEST TRICK +%d"
-msgstr "BESTE TRICK +%d"
+msgid "YOUR BEST TRICK  ·  %s  ·  +%d"
+msgstr "JOUW BESTE TRICK  ·  %s  ·  +%d"
+
+msgid "YOUR BEST TRICK  ·  +%d"
+msgstr "JOUW BESTE TRICK  ·  +%d"
+
+msgid "  ·  YOU #%d WITH %d"
+msgstr "  ·  JIJ #%d MET %d"
+
+msgid "LEVEL %d"
+msgstr "LEVEL %d"
+
+msgid "%d STYLE"
+msgstr "%d STYLE"
 
 msgid "YOUR ROUND  ·  "
 msgstr "JOUW RONDE  ·  "

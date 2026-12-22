@@ -9,7 +9,6 @@ extends Control
 var _perf := PerfOverlay.new()
 var _chat: HudChat
 var _local_peer_id := 0
-var _intermission_timer := 0.0
 var _freeze_left := 0.0
 ## Notice line and streak/flag popup: scripts/hud/notice_layer.gd.
 var _overdrive_label: Label # #388: the Overdrive countdown
@@ -61,7 +60,6 @@ var streaks: StreakColumn
 	$StreakSlots/Slot1,
 	$StreakSlots/Slot2,
 ]
-@onready var intermission_label: Label = $Intermission
 @onready var timer_label: Label = $Timer
 @onready var kill_feed: KillFeed = $KillFeed
 @onready var presence_feed: VBoxContainer = $PresenceFeed
@@ -73,9 +71,10 @@ const _POPUP_FRIENDLY := HudLayout.POPUP_FRIENDLY
 const POPUP_TOP := HudLayout.POPUP_TOP
 const _POPUP_HOSTILE := HudLayout.POPUP_HOSTILE
 const TRICK_COLOR := HudLayout.TRICK
-## Trick popup (TrickPopup), the Tab board and round-end cards (HudBoard): scripts/hud/.
+## Trick popup (TrickPopup), the Tab board with its round cards (HudBoard): scripts/hud/.
 var trick: TrickPopup
 var board: HudBoard
+var end_screen: EndScreen # #595: who won, until the next round
 
 
 func _ready() -> void:
@@ -102,7 +101,8 @@ func _ready() -> void:
 	_apply_hud_settings()
 	death_layer.visible = false
 	board = HudBoard.new(scoreboard_container)
-	intermission_label.visible = false
+	end_screen = EndScreen.new()
+	add_child(end_screen)
 	if countdown_label:
 		countdown_label.visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -279,17 +279,20 @@ func reset_session() -> void:
 	_hide_popup()
 	_hide_notice()
 	_hide_trick()
-	board.reset()
+	board.set_open(false)
+	board.clear_cards()
+	end_screen.clear()
 	_freeze_left = 0.0
-	_intermission_timer = 0.0
 	death_layer.visible = false
-	intermission_label.visible = false
 	if countdown_label:
 		countdown_label.visible = false
 
 
 ## Freeze is the round start: show the countdown (the build-up music starts in Game).
 func _on_round_freeze(on: bool) -> void:
+	if on:
+		end_screen.clear()
+		board.clear_cards()
 	if on and not Defuse.between_rounds(Game):
 		board.stats.reset() # #324: a new round starts its own card (#161: a Defuse match is one card)
 	_freeze_left = Game.FREEZE_TIME if on else 0.0
@@ -596,10 +599,9 @@ func _on_health(hp: float, max_hp: float) -> void:
 var _death_report: DeathReport
 
 
-## Playtest: the round end was too busy - a streak popup through the winner card, the death report and
-## RESPAWNING over the board, the weapon bar over the cards. While the round-end board is up, everything
-## that is about playing on goes see-through: only the clock, the winner card, the board and its cards
-## stay. Alpha, not visible, so each piece keeps its own show/hide logic and comes back as it was.
+## #595: while the result is up, nothing about playing on is drawn, the match clock included: only the
+## result stays, with the chat and the notice that answers your own key ("Clip saved"). By the visibility
+## layer, not `visible` or the alpha: those belong to each piece's own show, hide and fade.
 var round_end_calm := false
 
 
@@ -609,16 +611,17 @@ func set_round_end_calm(on: bool) -> void:
 		return
 	round_end_calm = on
 	for n in calm_nodes():
-		(n as CanvasItem).modulate.a = 0.0 if on else 1.0
+		(n as CanvasItem).visibility_layer = 0 if on else 1
 
 
 func calm_nodes() -> Array:
 	var out: Array = []
-	for path in ["Bottom", "StreakSlots", "Minimap", "KillFeed", "PresenceFeed", "Death"]:
+	for path in ["HpCorner", "WeaponCorner", "StreakSlots", "Minimap", "KillFeed", "PresenceFeed", "Timer", "Death"]:
 		var n := get_node_or_null(path)
 		if n:
 			out.append(n)
-	for n in [_standing, _notice_layer, _death_report, combo_meter, overlay]:
+	out.append_array($Bottom.get_children().filter(func(n: Node) -> bool: return n.name != &"Notice"))
+	for n in [_standing, popup_control(), _death_report, combo_meter, speed_meter, trick, defuse_hud, _overdrive_label, overlay]:
 		if n != null and is_instance_valid(n):
 			out.append(n)
 	return out
@@ -681,19 +684,16 @@ func _sort_scores(a: Dictionary, b: Dictionary) -> bool:
 
 func _on_round_ended(winner_peer_id: int, winner_name: String, _scores: Dictionary) -> void:
 	board.local_peer_id = _local_peer_id
-	board.round_ended(winner_peer_id, winner_name)
+	board.round_ended()
+	end_screen.show_result(winner_peer_id, winner_name, _local_peer_id, board.stats.best_of(_local_peer_id))
 
 
-## The final killcam hid the round-end board; show it again for its full time.
 func _on_killcam_finished() -> void:
-	board.local_peer_id = _local_peer_id
-	board.killcam_finished()
+	end_screen.killcam_finished()
 
 
 func show_intermission() -> void:
-	_intermission_timer = 10.0
-	intermission_label.text = "INTERMISSION - NEXT ROUND SOON"
-	intermission_label.visible = true
+	end_screen.intermission()
 
 
 ## Trickshot by this machine's pawn: big word in the middle, points and combo under it, a sting.
@@ -786,12 +786,8 @@ func _process(delta: float) -> void:
 
 	board.local_peer_id = _local_peer_id
 	board.tick(delta, Input.is_key_pressed(KEY_TAB) or Input.is_action_pressed("scoreboard")) # #430: pad Back
-	set_round_end_calm(board.round_end_timer > 0.0)
-
-	if _intermission_timer > 0.0:
-		_intermission_timer -= delta
-		if _intermission_timer <= 0.0:
-			intermission_label.visible = false
+	end_screen.tick(delta, board.open)
+	set_round_end_calm(end_screen.showing)
 
 
 # ---------------------------------------------------------------------------------------------
