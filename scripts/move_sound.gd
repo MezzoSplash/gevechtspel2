@@ -125,11 +125,13 @@ func simulated() -> bool:
 	return p.is_local() or (p.is_bot and p._bot_brain != null)
 
 
-## Another player's slide is not on the network, but a low body on the floor at this speed is one.
+## Another player's slide is not on the network, but a low body on the floor at this speed is one. It has to
+## be clearly over a walk to start, or crouching while walking would sound for a moment.
 func is_sliding() -> bool:
 	if p._sliding or simulated() or p.is_bot:
 		return p._sliding
-	return p.crouch > 0.7 and not p._was_air and p.move_fx == Player.MOVE_NONE and p._obs_speed > Player.WALK_SPEED * 0.95
+	var least := Player.WALK_SPEED * (0.95 if slide.playing else 1.1)
+	return p.crouch > 0.7 and not p._was_air and p.move_fx == Player.MOVE_NONE and p._obs_speed > least
 
 
 func _speed() -> float:
