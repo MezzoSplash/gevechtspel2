@@ -452,7 +452,7 @@ static func tick_regen(game: GameState, delta: float) -> void:
 		var new_hp := minf(cur + Player.REGEN_RATE * delta, Player.MAX_HP)
 		game.set_hp(p, new_hp)
 		p.apply_regen_hp(new_hp)
-		game._regen_dirty[p.peer_id] = new_hp
+		game._regen_dirty[p.peer_id] = new_hp # after set_hp, which drops the old entry (#572)
 		if new_hp >= Player.MAX_HP:
 			to_send = true
 	if not game.is_networked():

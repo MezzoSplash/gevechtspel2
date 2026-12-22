@@ -15,7 +15,7 @@ const SRC := "res://shared/game.gd"
 
 const GAMEPLAY: Array[String] = [
 	"request_weapon_fire", "request_weapon_switch", "request_grenade", "request_knife",
-	"notify_hit", "broadcast_hurt", "sync_knockback", "correct_position", "sync_weapon", "sync_regen",
+	"notify_hit", "broadcast_hurt", "sync_knockback", "correct_position", "sync_weapon", "sync_regen", "sync_vitals",
 	"sync_los_spawn", "sync_los_pose", "sync_los_end", "sync_los_chain", "los_input", "los_melee", "los_recall",
 	"sync_overdrive", "sync_overdrive_end",
 	"request_streak", "rc_drive", "rc_detonate", "sync_rc_kick", "sync_rc_spawn", "sync_rc_pose",
