@@ -159,7 +159,7 @@ static func on_peer_connected(m: Node, id: int) -> void:
 		var link: MultiplayerPeer = m.multiplayer.multiplayer_peer
 		m.get_tree().create_timer(0.15).timeout.connect(func() -> void:
 			if m.multiplayer.multiplayer_peer == link and link.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
-				link.disconnect_peer(id)
+				drop_peer(m, id)
 		)
 		return
 	# Pas na de acceptatie: een geweigerde peer komt nooit in de boekhouding, dus zijn leave kan de
@@ -180,6 +180,17 @@ static func on_peer_connected(m: Node, id: int) -> void:
 	if Game.in_lobby:
 		return
 	m.call_deferred("_finish_peer_join", id)
+
+
+## Server: cut a peer off. Through SceneMultiplayer, not the ENet link: the link keeps the peer in get_peers()
+## until its goodbye is answered, and every broadcast in that time (pings, poses) logs "Unable to send packet
+## on channel …" (#576). This way it is out of the list at once, but then peer_disconnected does not come here
+## any more (the other clients do hear it), so the leave is handled right away.
+static func drop_peer(m: Node, id: int) -> void:
+	if not m.multiplayer.get_peers().has(id):
+		return # gone by itself in the meantime
+	(m.multiplayer as SceneMultiplayer).disconnect_peer(id)
+	m._on_peer_disconnected(id)
 
 
 static func on_peer_disconnected(m: Node, id: int) -> void:
