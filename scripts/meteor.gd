@@ -107,7 +107,9 @@ static func begin(peer: int, home: Vector3, top: Vector3) -> void:
 	if not Game.is_dedicated:
 		m._fx = MeteorFx.new()
 		m.add_child(m._fx)
-		m._fx.launch(p)
+		m._fx.launch(p, p.is_local())
+		if p.is_local():
+			p.camera.add_shake(1.2, 0.0, 3.0)
 
 
 ## Player._physics_process, instead of its own movement. False when this body moves by itself.

@@ -40,6 +40,11 @@ var _rest := false # a client's copy that is down and waits for the server's wor
 var _fx: GravityBombFx
 
 
+## Every bomb out there on this machine.
+static func live() -> Array:
+	return _live.values()
+
+
 ## Authority. `dir`: where to throw (bots); zero follows the player's look.
 static func launch(p: Player, dir := Vector3.ZERO) -> bool:
 	if p == null or p.is_dead or Game.play_locked() or not Game._is_match_authority():

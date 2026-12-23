@@ -68,6 +68,8 @@ static func action_at(frames: Array, events: Array, i: int, killer: int, victim 
 		return true
 	if maxf(killer_speed(frames, i, killer), KillcamStreaks.speed(frames, i, killer)) >= DULL_SPEED:
 		return true
+	if KillcamFx.busy(frames[i], killer): # up with a Meteor, or a Gravity Bomb out
+		return true
 	var t := float(frames[i][0])
 	for e in events:
 		if absf(float(e[0]) - t) <= DULL_PAD and event_hits(e, killer, victim):

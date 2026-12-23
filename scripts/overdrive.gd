@@ -213,14 +213,25 @@ func _exit_tree() -> void:
 
 ## The glow around the body and a trail behind it. Built on every machine, so the other team sees it.
 func _build_fx(p: Player) -> void:
-	_glow = MeshInstance3D.new()
-	_glow.name = "OverdriveGlow"
+	_glow = make_glow()
+	_trail = make_trail()
+	_sfx = make_sfx()
+	for part: Node in [_glow, _trail, _sfx]:
+		p.add_child(part)
+	if _sfx.stream:
+		_sfx.play()
+
+
+## The parts, also for the killcam's ghosts.
+static func make_glow() -> MeshInstance3D:
+	var glow := MeshInstance3D.new()
+	glow.name = "OverdriveGlow"
 	var sphere := SphereMesh.new()
 	sphere.radius = GLOW_RADIUS
 	sphere.height = GLOW_RADIUS * 3.1
 	sphere.radial_segments = 10
 	sphere.rings = 5
-	_glow.mesh = sphere
+	glow.mesh = sphere
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -230,28 +241,30 @@ func _build_fx(p: Player) -> void:
 	m.emission_enabled = true
 	m.emission = GLOW_COLOR
 	m.emission_energy_multiplier = 0.55
-	_glow.material_override = m
-	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glow.position = Vector3(0.0, 1.05, 0.0)
-	p.add_child(_glow)
+	glow.material_override = m
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.position = Vector3(0.0, 1.05, 0.0)
+	return glow
 
-	_trail = CPUParticles3D.new()
-	_trail.name = "OverdriveTrail"
-	_trail.amount = TRAIL_AMOUNT
-	_trail.lifetime = 0.6
-	_trail.emitting = true
-	_trail.gravity = Vector3.ZERO
+
+static func make_trail() -> CPUParticles3D:
+	var trail := CPUParticles3D.new()
+	trail.name = "OverdriveTrail"
+	trail.amount = TRAIL_AMOUNT
+	trail.lifetime = 0.6
+	trail.emitting = true
+	trail.gravity = Vector3.ZERO
 	# Local space with a backward push: the trail streams behind the body no matter how it moves, which
 	# is what a speed buff should look like to the player watching it come at them.
-	_trail.local_coords = true
-	_trail.direction = Vector3(0.0, 0.0, 1.0)
-	_trail.spread = 10.0
-	_trail.initial_velocity_min = 2.0
-	_trail.initial_velocity_max = 3.5
-	_trail.scale_amount_min = 0.14
-	_trail.scale_amount_max = 0.3
-	_trail.color = Color(GLOW_COLOR.r, GLOW_COLOR.g, GLOW_COLOR.b, 0.8)
-	_trail.position = Vector3(0.0, 0.9, 0.0)
+	trail.local_coords = true
+	trail.direction = Vector3(0.0, 0.0, 1.0)
+	trail.spread = 10.0
+	trail.initial_velocity_min = 2.0
+	trail.initial_velocity_max = 3.5
+	trail.scale_amount_min = 0.14
+	trail.scale_amount_max = 0.3
+	trail.color = Color(GLOW_COLOR.r, GLOW_COLOR.g, GLOW_COLOR.b, 0.8)
+	trail.position = Vector3(0.0, 0.9, 0.0)
 	var draw := BoxMesh.new()
 	draw.size = Vector3(0.16, 0.16, 0.16)
 	# Unlit and additive, so the trail reads as light instead of grey cubes.
@@ -262,26 +275,30 @@ func _build_fx(p: Player) -> void:
 	tm.vertex_color_use_as_albedo = true
 	tm.albedo_color = Color(GLOW_COLOR.r, GLOW_COLOR.g, GLOW_COLOR.b, 0.85)
 	draw.material = tm
-	_trail.mesh = draw
-	p.add_child(_trail)
+	trail.mesh = draw
+	return trail
 
-	_sfx = AudioStreamPlayer3D.new()
-	_sfx.name = "OverdriveSfx"
+
+static func make_sfx() -> AudioStreamPlayer3D:
+	var sfx := AudioStreamPlayer3D.new()
+	sfx.name = "OverdriveSfx"
 	var stream := load(SFX) as AudioStream
 	if stream:
-		_sfx.stream = stream
-	_sfx.unit_size = 40.0 # heard from far: the enemy must hear it coming
-	_sfx.max_distance = 140.0
-	_sfx.pitch_scale = 0.72
-	p.add_child(_sfx)
-	if _sfx.stream:
-		_sfx.play()
+		sfx.stream = stream
+	sfx.unit_size = 40.0 # heard from far: the enemy must hear it coming
+	sfx.max_distance = 140.0
+	sfx.pitch_scale = 0.72
+	return sfx
+
+
+## The glow breathes: its size at `t` seconds.
+static func glow_size(t: float) -> float:
+	return 1.0 + 0.05 * sin(t * 9.0)
 
 
 func _fx_tick(delta: float) -> void:
 	if _glow and is_instance_valid(_glow):
-		var t := Time.get_ticks_msec() * 0.001
-		_glow.scale = Vector3.ONE * (1.0 + 0.05 * sin(t * 9.0))
+		_glow.scale = Vector3.ONE * glow_size(Time.get_ticks_msec() * 0.001)
 	_hud_t += delta
 	var p := Game.player_for_peer(owner_peer)
 	if p == null or not p.is_local():

@@ -29,7 +29,6 @@ const SFX_BREAK := preload("res://assets/sounds/shield_break.wav")
 var owner_peer := 0
 var left := SHIELD
 var _ring: Node3D
-var _mat: StandardMaterial3D
 var _flash := 0.0
 
 static var _live: Dictionary = {} # owner_peer -> CrystalShield
@@ -85,7 +84,7 @@ static func _wear_new(p: Player, left_now: float, armour_now: float) -> void:
 	s.left = left_now
 	s._draw_ring(p)
 	if grew:
-		s._say(p, SFX_UP, -4.0)
+		say(p, SFX_UP, -4.0)
 
 
 ## Every machine, after any change of `p.armour` (Player.set_armour): a drop comes off the shield first.
@@ -101,7 +100,7 @@ static func on_armour(p: Player, before: float) -> void:
 	s._flash = FLASH
 	if s.shards_left() < shards:
 		s._fling(p, s.shards_left())
-		s._say(p, SFX_CRACK, -6.0)
+		say(p, SFX_CRACK, -6.0)
 
 
 ## Dying breaks it with the body.
@@ -122,14 +121,18 @@ static func abort_all() -> void:
 
 
 func shards_left() -> int:
-	return ceili(left / SHARD_WORTH - 0.01)
+	return shards_of(left)
+
+
+static func shards_of(amount: float) -> int:
+	return ceili(amount / SHARD_WORTH - 0.01)
 
 
 func _end(p: Player, loud: bool) -> void:
 	_live.erase(owner_peer)
 	if loud:
 		_fling(p, 0)
-		_say(p, SFX_BREAK, 0.0)
+		say(p, SFX_BREAK, 0.0)
 	_free_ring()
 	queue_free()
 
@@ -151,29 +154,39 @@ func _draw_ring(p: Player) -> void:
 	if Game.is_dedicated:
 		return
 	if _ring == null:
-		_ring = Node3D.new()
-		_ring.name = "CrystalShieldRing"
-		_mat = StandardMaterial3D.new()
-		_mat.albedo_color = Color(TINT, 0.5)
-		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mat.roughness = 0.12
-		_mat.metallic = 0.3
-		_mat.emission_enabled = true
-		_mat.emission = TINT
-		_mat.emission_energy_multiplier = 0.5
-		for i in SHARDS:
-			var m := MeshInstance3D.new()
-			m.mesh = CrystalMesh.part(&"shield_shard")
-			m.material_override = _mat
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var a := TAU * i / SHARDS
-			var high := i % 2 == 1
-			m.position = Vector3(sin(a) * RADIUS, HIGH_Y if high else LOW_Y, cos(a) * RADIUS)
-			m.rotation = Vector3(0.12 if high else -0.12, a, 0.16 if i % 4 < 2 else -0.16)
-			_ring.add_child(m)
+		_ring = make_ring()
 		p.add_child(_ring)
+	show_shards(_ring, shards_left())
+
+
+## All ten shards; the killcam hangs the same ring on its ghosts.
+static func make_ring() -> Node3D:
+	var ring := Node3D.new()
+	ring.name = "CrystalShieldRing"
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(TINT, 0.5)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.12
+	mat.metallic = 0.3
+	mat.emission_enabled = true
+	mat.emission = TINT
+	mat.emission_energy_multiplier = 0.5
 	for i in SHARDS:
-		(_ring.get_child(_order(i)) as Node3D).visible = i < shards_left()
+		var m := MeshInstance3D.new()
+		m.mesh = CrystalMesh.part(&"shield_shard")
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * i / SHARDS
+		var high := i % 2 == 1
+		m.position = Vector3(sin(a) * RADIUS, HIGH_Y if high else LOW_Y, cos(a) * RADIUS)
+		m.rotation = Vector3(0.12 if high else -0.12, a, 0.16 if i % 4 < 2 else -0.16)
+		ring.add_child(m)
+	return ring
+
+
+static func show_shards(ring: Node3D, count: int) -> void:
+	for i in SHARDS:
+		(ring.get_child(_order(i)) as Node3D).visible = i < count
 
 
 ## Shard number i to go last: opposite sides in turn, so a worn shield stays a ring with gaps.
@@ -183,33 +196,41 @@ static func _order(i: int) -> int:
 
 ## The shards from number `keep` on fly off.
 func _fling(p: Player, keep: int) -> void:
-	if _ring == null or not _ring.is_inside_tree():
-		return
+	if _ring != null and _ring.is_inside_tree():
+		fling_from(_ring, keep, p.velocity * 0.6, _ring.is_visible_in_tree())
+
+
+static func fling_from(ring: Node3D, keep: int, vel: Vector3, seen: bool) -> void:
 	var fx := CrystalShatter.get_fx()
 	for i in range(keep, SHARDS):
-		var m := _ring.get_child(_order(i)) as MeshInstance3D
+		var m := ring.get_child(_order(i)) as MeshInstance3D
 		if not m.visible:
 			continue
 		m.visible = false
-		if fx != null and _ring.is_visible_in_tree():
-			var out := m.global_position - (p.global_position + Vector3.UP * m.position.y)
-			fx.fling(m.mesh, _mat, m.global_transform, p.velocity * 0.6 + out.normalized() * randf_range(1.5, 3.5) + Vector3.UP * randf_range(1.0, 2.5))
+		if fx != null and seen:
+			var out := m.global_position - ((ring.get_parent() as Node3D).global_position + Vector3.UP * m.position.y)
+			fx.fling(m.mesh, m.material_override, m.global_transform, vel + out.normalized() * randf_range(1.5, 3.5) + Vector3.UP * randf_range(1.0, 2.5))
 
 
 func _process(delta: float) -> void:
 	if _ring == null:
 		return
-	_ring.rotation.y += TURN * delta
 	var p := get_parent() as Player
-	_ring.scale.y = p.head.position.y / Player.STAND_EYE # it ducks along, also out of your own eyes
-	_ring.position.y = -OWN_DROP * _ring.scale.y if p.is_local() else 0.0
 	_flash = maxf(_flash - delta, 0.0)
-	_mat.emission_energy_multiplier = 0.5 + 2.5 * _flash / FLASH
+	pose_ring(_ring, delta, p.head.position.y, p.is_local(), _flash)
+
+
+static func pose_ring(ring: Node3D, delta: float, eye_y: float, own: bool, flash: float) -> void:
+	ring.rotation.y += TURN * delta
+	ring.scale.y = eye_y / Player.STAND_EYE # it ducks along, also out of your own eyes
+	ring.position.y = -OWN_DROP * ring.scale.y if own else 0.0
+	var mat := (ring.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	mat.emission_energy_multiplier = 0.5 + 2.5 * flash / FLASH
 
 
 ## A sound at the pawn that outlives this node: the last one is the shield breaking.
-func _say(p: Player, stream: AudioStream, db: float) -> void:
-	if Game.is_dedicated or not p.is_inside_tree():
+static func say(on: Node3D, stream: AudioStream, db: float) -> void:
+	if Game.is_dedicated or not on.is_inside_tree():
 		return
 	var sfx := AudioStreamPlayer3D.new()
 	sfx.stream = stream
@@ -218,5 +239,5 @@ func _say(p: Player, stream: AudioStream, db: float) -> void:
 	sfx.max_distance = 70.0
 	sfx.position = Vector3(0.0, 1.0, 0.0)
 	sfx.finished.connect(sfx.queue_free)
-	p.add_child(sfx)
+	on.add_child(sfx)
 	sfx.play()

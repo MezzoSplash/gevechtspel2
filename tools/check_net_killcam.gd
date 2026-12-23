@@ -1,5 +1,5 @@
 extends "res://tools/_check_base.gd"
-## One of the two clients of tools/net_killcam.sh (#624), `-- port=N role=killer|victim streak=los|rcxd`.
+## One of the two clients of tools/net_killcam.sh (#624), `-- port=N role=killer|victim streak=los|rcxd|meteor|gravity`.
 ## The killer makes the round's last kill with that streak. Both watch the final killcam, each from what
 ## their own machine received, and both must see it the way the killer played it.
 const KILLER := Vector3(-14.0, 0.0, 28.0)
@@ -12,6 +12,7 @@ var _killer := 0
 var _live := PackedVector3Array() # where this machine saw the hands or the car
 var _t_live := 0.0 # s it was out
 var _spot := Vector3.INF # the victim, just before the kill
+var _down := Vector3.INF # the last place this machine had for the Meteor's landing or the bomb
 
 
 func _ready() -> void:
@@ -41,9 +42,12 @@ func _ready() -> void:
 		_me = Game.player_for_peer(multiplayer.get_unique_id())
 		_them = Game.players().filter(func(p: Player) -> bool: return p != _me)[0]
 		_killer = (_me if _role == "killer" else _them).peer_id
-		Game.request_streak_choice.rpc_id(1, ["uav" if _role == "killer" else "shield", "rcxd", "los"])
+		Game.request_streak_choice.rpc_id(1, ["uav" if _role == "killer" else "shield", "rcxd" if _streak == "los" else _streak, "los"])
 		if await _play_round():
-			await _watch_replay()
+			if _streak in ["meteor", "gravity"]:
+				await _watch_from_the_body()
+			else:
+				await _watch_replay()
 	print("NET KILLCAM (%s, %s) %s (%d failures)" % [_streak, _role, "OK" if fails == 0 else "FAILED", fails])
 	finish()
 
@@ -51,14 +55,20 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var out := _out()
 	if out != null:
-		_live.append(out.global_position)
+		_live.append(out.global_position if out is Node3D else Game.player_for_peer(_killer).global_position)
 		_t_live += delta
+		if _streak in ["meteor", "gravity"]:
+			_down = out.get("target" if _streak == "meteor" else "global_position")
 
 
-## The killer's hands or car on this machine, null when there is none.
-func _out() -> Node3D:
+## The killer's hands, car, Meteor or bomb on this machine, null when there is none.
+func _out() -> Node:
 	if _killer == 0:
 		return null
+	if _streak == "meteor":
+		return Meteor.for_owner(_killer)
+	if _streak == "gravity":
+		return null if GravityBomb.live().is_empty() else GravityBomb.live()[0]
 	if _streak == "los":
 		return LosHands.for_owner(_killer)
 	for c: RcXd in RcXdSpawn.cars(): # for_owner only knows the server's own copy
@@ -82,16 +92,32 @@ func _play_round() -> bool:
 	return dead
 
 
+func _look_at(at: Vector3) -> void:
+	var to := at - _me.head.global_position
+	_me._yaw = atan2(-to.x, -to.z)
+	_me._pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	_me.rotation.y = _me._yaw
+	_me.head.rotation.x = _me._pitch
+
+
 func _kill(v: Player) -> void:
-	Game.request_streak.rpc_id(1, StreakSelect.slot_for(Game, _killer, StringName(_streak)))
+	if _streak == "gravity":
+		_look_at(v.global_position + Vector3.UP * 0.5) # it leaves the hand the way the thrower looks
+		await get_tree().create_timer(0.4).timeout
+	Game.request_streak.rpc_id(1, 2 if _streak == "los" else 1)
 	if not await _until(func() -> bool: return _out() != null, 3.0):
 		_ok(false, "the streak starts")
+		return
+	if _streak in ["meteor", "gravity"]:
+		while _streak == "meteor" and is_instance_valid(_out()) and not v.is_dead:
+			_look_at(v.global_position)
+			await get_tree().physics_frame
 		return
 	Input.action_press("move_forward")
 	var near := 3.2 if _streak == "los" else 1.8
 	var end := Time.get_ticks_msec() + 4000
 	while is_instance_valid(_out()) and Time.get_ticks_msec() < end:
-		var to := v.global_position - _out().global_position
+		var to: Vector3 = v.global_position - _out().get("global_position")
 		if _streak == "los":
 			to.y += 1.0
 			_out()._yaw = atan2(-to.x, -to.z)
@@ -103,7 +129,7 @@ func _kill(v: Player) -> void:
 		await get_tree().physics_frame
 	Input.action_release("move_forward")
 	if is_instance_valid(_out()):
-		print("[killcam] %.1f m from the victim after %.1f s" % [_out().global_position.distance_to(v.global_position), _t_live])
+		print("[killcam] %.1f m from the victim after %.1f s" % [v.global_position.distance_to(_out().get("global_position")), _t_live])
 	while not v.is_dead and is_instance_valid(_out()) and Time.get_ticks_msec() < end:
 		if _streak == "los":
 			_out()._swing_cd = 0.0
@@ -111,6 +137,46 @@ func _kill(v: Player) -> void:
 		else:
 			_out()._detonate()
 		await get_tree().create_timer(0.6).timeout
+
+
+## A Meteor and a bomb are watched from the killer's own eyes: up and down again, or at the bomb.
+func _watch_from_the_body() -> void:
+	var kc: Killcam = Game.killcam
+	if not await _until(func() -> bool: return kc.is_playing(), 8.0):
+		_ok(false, "the final killcam plays")
+		return
+	var top := 0.0
+	var off := INF
+	var shown := 0.0
+	var pulled := false
+	var last := kc._pt
+	var booms: Array = kc._clip.events.filter(func(e: Array) -> bool: return e[1] == "boom")
+	var early := kc._t_kill - float(booms.back()[0]) if not booms.is_empty() else INF # s; the rider's own touchdown is ahead of the server
+	while kc.is_playing():
+		var fx := kc._streaks._fx
+		if kc._pt < kc._t_kill - 0.05:
+			var cam := get_viewport().get_camera_3d().global_position
+			top = maxf(top, cam.y)
+			var at := Vector3.INF
+			if _streak == "meteor" and fx._meteors.has(_killer):
+				var ring: Node3D = fx._meteors[_killer]._mark
+				at = ring.global_position if ring != null and ring.is_visible_in_tree() else _down + Vector3.UP * 99.0
+			elif _streak == "gravity" and not fx._bombs.is_empty():
+				at = (fx._bombs.values()[0].root as Node3D).global_position
+				pulled = pulled or fx._bombs.values()[0].pull
+			if at.is_finite():
+				shown += maxf(kc._pt - last, 0.0)
+				off = minf(off, at.distance_to(_down))
+		last = kc._pt
+		await get_tree().process_frame
+	_ok(shown > 0.8, "the %s is in the replay (%.2f s of it; it was out for %.2f s)" % [_streak, shown, _t_live])
+	_ok(off < 0.6, "where this machine had it (%.2f m off)" % off)
+	if _streak == "meteor":
+		_ok(top > 12.0, "and the camera goes up with the killer (%.1f m)" % top)
+	else:
+		_ok(pulled, "and it pulls before the blast")
+	_ok(absf(early) < 0.7, "the blast is in the clip (%.2f s before the kill)" % early)
+	await _nothing_left(kc)
 
 
 func _watch_replay() -> void:
@@ -152,6 +218,10 @@ func _watch_replay() -> void:
 	_ok(off < 0.5, "along the way this machine saw it go (%.2f m off at most)" % off)
 	_ok(at_kill < 3.6, "to the kill (%.1f m)" % at_kill)
 	print("[killcam] after the slow motion the camera is %s" % (("with " + tail) if tail != "" else "in the body"))
+	await _nothing_left(kc)
+
+
+func _nothing_left(kc: Killcam) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok(get_tree().root.find_children("KillcamStreaks*", "Node3D", true, false).is_empty() and kc._streaks == null, "nothing stays behind")

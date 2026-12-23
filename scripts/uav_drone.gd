@@ -86,7 +86,7 @@ static func spawn(g: GameState, id: int, team_id: int, peer: int, c: Vector3, r:
 	cs.shape = sphere
 	d.add_child(cs)
 	if not Game.is_dedicated:
-		d._build_visual(Player.team_color(team_id))
+		d._light = add_visual(d, Player.team_color(team_id))
 	scene.add_child(d)
 	d.global_transform = path_transform(c, r, h, phase, 0.0)
 	return d
@@ -175,9 +175,10 @@ func _physics_process(delta: float) -> void:
 		_light.light_energy = 2.0 + sin(age * 6.0) * 0.8 # slow team-coloured pulse
 
 
-func _build_visual(col: Color) -> void:
+## The model with its light and marker, on the drone or on the killcam's copy of it. Returns the light.
+static func add_visual(to: Node3D, col: Color) -> OmniLight3D:
 	var model := MODEL.instantiate() as Node3D
-	add_child(model)
+	to.add_child(model)
 	var box := _model_aabb(model, Transform3D.IDENTITY)
 	var span := maxf(box.size.x, box.size.z)
 	if span > 0.01:
@@ -186,11 +187,11 @@ func _build_visual(col: Color) -> void:
 	model.rotation.y = MODEL_YAW_OFFSET
 	model.position = Basis(Vector3.UP, MODEL_YAW_OFFSET) * model.position
 	Weapon.no_shadows(model)
-	_light = OmniLight3D.new()
-	_light.light_color = col
-	_light.omni_range = 7.0
-	_light.position = Vector3(0, -0.6, 0)
-	add_child(_light)
+	var light := OmniLight3D.new()
+	light.light_color = col
+	light.omni_range = 7.0
+	light.position = Vector3(0, -0.6, 0)
+	to.add_child(light)
 	var marker := MeshInstance3D.new()
 	var m := SphereMesh.new()
 	m.radius = 0.1
@@ -198,7 +199,8 @@ func _build_visual(col: Color) -> void:
 	marker.mesh = m
 	marker.material_override = CrystalMesh.glow_material(col)
 	marker.position = Vector3(0, -0.3, 0)
-	add_child(marker)
+	to.add_child(marker)
+	return light
 
 
 static func _model_aabb(n: Node, xf: Transform3D) -> AABB:

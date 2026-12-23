@@ -59,6 +59,10 @@ func pull(seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	tick(delta)
+
+
+func tick(delta: float) -> void:
 	_t += delta
 	_core.rotation.y += (7.0 if _total == 0.0 else 4.0 + 14.0 * _t / _total) * delta
 	if _total == 0.0:
