@@ -37,18 +37,18 @@
       "t": 35
     },
     {
-      "hash": 3027095140,
+      "hash": 2891492385,
       "t": 40
     },
     {
-      "hash": 3257916646,
+      "hash": 556811004,
       "t": 45
     }
   ],
   "idle": {
     "bots": {
       "-1": {
-        "ammo": 4,
+        "ammo": 5,
         "dist": 28.0,
         "max_s": 0.3,
         "rc": false,
@@ -84,7 +84,7 @@
         "style": "chaos"
       },
       "-5": {
-        "ammo": 25,
+        "ammo": 27,
         "dist": 9.0,
         "max_s": 0.5,
         "rc": false,
@@ -126,15 +126,15 @@
   "moves": {
     "dive": 6,
     "grapple": 0,
-    "roll": 6,
+    "roll": 5,
     "slide": 8,
-    "wallrun": 32
+    "wallrun": 33
   },
   "seed": 1234,
   "stance_pct": {
-    "dive": 1.3,
+    "dive": 1.2,
     "plain": 0.5,
-    "roll": 1.3,
+    "roll": 1.2,
     "slide": 1.4
   },
   "teams": [

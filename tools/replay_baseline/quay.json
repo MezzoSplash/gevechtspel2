@@ -32,45 +32,45 @@
       "t": 30
     },
     {
-      "hash": 3677113715,
+      "hash": 3785926404,
       "t": 35
     },
     {
-      "hash": 280624738,
+      "hash": 254474555,
       "t": 40
     },
     {
-      "hash": 763842706,
+      "hash": 32500250,
       "t": 45
     }
   ],
   "idle": {
     "bots": {
       "-1": {
-        "ammo": 1,
-        "dist": 12.0,
-        "max_s": 0.5,
+        "ammo": 12,
+        "dist": 17.0,
+        "max_s": 0.8,
         "rc": false,
-        "spd": 5.3,
-        "state": "HUNT_FLANK",
+        "spd": 11.7,
+        "state": "FIGHT",
         "style": "aggressive"
       },
       "-2": {
-        "ammo": 4,
-        "dist": 29.0,
-        "max_s": 0.5,
+        "ammo": 8,
+        "dist": 13.0,
+        "max_s": 0.4,
         "rc": false,
-        "spd": 10.9,
-        "state": "HUNT_FLANK",
+        "spd": 6.2,
+        "state": "FIGHT",
         "style": "holder"
       },
       "-3": {
-        "ammo": 5,
+        "ammo": 6,
         "dist": 9.0,
         "max_s": 0.5,
         "rc": false,
         "spd": 10.9,
-        "state": "RETREAT",
+        "state": "HUNT_FLANK",
         "style": "flanker"
       },
       "-4": {
@@ -79,39 +79,38 @@
         "max_s": 0.4,
         "rc": false,
         "spd": 6.2,
-        "state": "HUNT_FLANK",
+        "state": "FIGHT",
         "style": "chaos"
       },
       "-5": {
-        "ammo": 35,
+        "ammo": 84,
         "dist": 6.0,
         "max_s": 1.0,
         "rc": false,
         "spd": 6.2,
-        "state": "HUNT_FLANK",
+        "state": "FIGHT",
         "style": "aggressive"
       }
     },
     "by_state": {
       "aggressive/FIGHT": 1.0,
       "aggressive/HUNT_DIRECT": 0.0,
-      "aggressive/HUNT_FLANK": 0.5,
+      "aggressive/HUNT_FLANK": 0.8,
       "aggressive/RETREAT": 0.2,
       "chaos/FIGHT": 0.4,
-      "chaos/HUNT_FLANK": 0.4,
+      "chaos/HUNT_FLANK": 0.3,
       "chaos/RETREAT": 0.3,
-      "flanker/FIGHT": 0.1,
       "flanker/HUNT_FLANK": 0.5,
-      "flanker/RETREAT": 0.3,
-      "holder/FIGHT": 0.3,
+      "flanker/RETREAT": 0.1,
+      "holder/FIGHT": 0.4,
       "holder/HUNT_DIRECT": 0.3,
-      "holder/HUNT_FLANK": 0.5
+      "holder/HUNT_FLANK": 0.3
     },
     "styles": {
       "aggressive": 1.0,
       "chaos": 0.4,
       "flanker": 0.5,
-      "holder": 0.5
+      "holder": 0.4
     }
   },
   "kills": {
@@ -123,22 +122,22 @@
   "map": "quay",
   "mode": "Team Deathmatch",
   "moves": {
-    "dive": 2,
+    "dive": 3,
     "grapple": 0,
-    "roll": 2,
-    "slide": 8,
-    "wallrun": 16
+    "roll": 3,
+    "slide": 11,
+    "wallrun": 15
   },
   "seed": 1234,
   "stance_pct": {
-    "dive": 0.5,
-    "plain": 0.3,
-    "roll": 0.3,
-    "slide": 1.4
+    "dive": 0.8,
+    "plain": 0.4,
+    "roll": 0.6,
+    "slide": 2.0
   },
   "teams": [
-    6,
-    6
+    5,
+    7
   ],
   "ticks": 2700
 }
