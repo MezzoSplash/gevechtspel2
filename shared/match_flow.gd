@@ -94,6 +94,7 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 	if game.killcam_active:
 		game.killcam.send_lock_to(peer_id)
 	Blackout.send_to(game, peer_id) # #618: after the freeze, which clears every streak
+	GravityBomb.send_to(peer_id) # #620
 	if game._round_active:
 		game.sync_round_time.rpc_id(peer_id, game.get_round_time_left())
 

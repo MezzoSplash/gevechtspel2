@@ -21,6 +21,8 @@ const CATALOG: Array[Dictionary] = [
 		"blurb": "Drive a remote car and blow it up next to the enemy.", "bots": true},
 	{"id": &"meteor", "kills": 5, "style": 1000, "name": "Meteor",
 		"blurb": "Shoot up, pick a spot and come down on it.", "bots": false},
+	{"id": &"gravity", "kills": 5, "style": 1000, "name": "Gravity Bomb",
+		"blurb": "Throw it: it pulls enemies in and then blows up.", "bots": true},
 	{"id": &"los", "kills": 7, "style": 1600, "name": "LOS",
 		"blurb": "Your hands leave the body and fight on their own.", "bots": false},
 	{"id": &"overdrive", "kills": 7, "style": 1600, "name": "Overdrive",
@@ -79,6 +81,8 @@ static func bit(id: StringName) -> int:
 			return GameState.CHARGE_BLACKOUT
 		&"meteor":
 			return GameState.CHARGE_METEOR
+		&"gravity":
+			return GameState.CHARGE_GRAVITY
 	return 0
 
 

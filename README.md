@@ -22,7 +22,7 @@ Gevechtspel is a multiplayer first-person shooter built in Godot 4. Matches are 
 - **Custom classes:** up to 8 loadouts, each with a primary, a secondary and 3 throwables
 - **Scorestreaks:** pick up to three, one per number of kills in one life:
   - 3 kills: **UAV** (enemies show on the minimap), **Crystal Shield** (50 extra armour until it breaks) or **Blackout** (20 seconds of noise on the enemy's minimap, and their UAV comes down)
-  - 5 kills: **RCXplodie** (a drivable explosive car) or **Meteor** (shoot up, pick a spot and come down on it)
+  - 5 kills: **RCXplodie** (a drivable explosive car), **Meteor** (shoot up, pick a spot and come down on it) or **Gravity Bomb** (pulls enemies in for 2 seconds, then blows up)
   - 7 kills: **LOS** (your hands leave your body and fight on their own) or **Overdrive** (10 seconds of extra speed)
 - **Style tricks:** bonus points for NOSCOPE, 360 NOSCOPE, AIRSHOT, LONGSHOT, SURF KILL, RUN & GUN, SIX SHOOTER, MOW DOWN, SLUG SNIPE, YEET and more
 - **Surfing and air strafing:** ride the ramps, keep your speed, and cross a LINE strip for extra points

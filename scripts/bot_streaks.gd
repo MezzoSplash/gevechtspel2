@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Spends one banked streak when the profile's cooldown allows it: the UAV first (it needs nothing),
 ## then the Crystal Shield (#617, not while the last one is whole), then Overdrive (#388: allowed for
-## bots, no target needed), then the RC-XD when the enemy is far or out of sight. The slot for each
+## bots, no target needed), then the Gravity Bomb at an enemy in sight (#620), then the RC-XD when the enemy is far or out of sight. The slot for each
 ## comes from the bot's own pick (#387), not a fixed index.
 static func tick(b: BotBrain, delta: float, enemy: Player) -> void:
 	var charges := int(Game.streak_charges.get(b.pawn.peer_id, 0))
@@ -27,6 +27,12 @@ static func tick(b: BotBrain, delta: float, enemy: Player) -> void:
 	if (charges & Game.CHARGE_OVERDRIVE) != 0 and Overdrive.for_owner(b.pawn.peer_id) == null:
 		Game.try_activate_streak(b.pawn.peer_id, StreakSelect.slot_for(Game, b.pawn.peer_id, &"overdrive"))
 		b._streak_wait = float(Game.bot_profile().streak)
+		return
+	if (charges & Game.CHARGE_GRAVITY) != 0 and enemy != null and b._can_see(enemy):
+		var dir := BotGrenade.aim(b, enemy, GravityBomb.RADIUS + 1.0)
+		if dir != Vector3.ZERO:
+			Game.try_activate_streak(b.pawn.peer_id, StreakSelect.slot_for(Game, b.pawn.peer_id, &"gravity"), dir)
+			b._streak_wait = float(Game.bot_profile().streak)
 		return
 	if (charges & Game.CHARGE_RCXD) != 0 and enemy != null:
 		var far := b.pawn.global_position.distance_to(b._goal_pos(enemy)) >= BotBrain.RC_LAUNCH_MIN

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Killstreak sounds (#617-#619). Own work, CC0, no samples: python3 tools/gen_streak_sfx.py
+"""Killstreak sounds (#617-#620). Own work, CC0, no samples: python3 tools/gen_streak_sfx.py
 
   shield_up.wav     Crystal Shield on: four glass tones that climb into a chord
   shield_crack.wav  a shard comes off: a short glassy tick
   shield_break.wav  it breaks: a hard crack and a shower of glass
   meteor_launch.wav Meteor off the ground: a thump and a rush of air that climbs
+  gravity_pull.wav  Gravity Bomb down and pulling: a hum that climbs and throbs faster until the blast (2 s)
   meteor_fall.wav   Meteor on its way down: a whistle and a roar that swell until it lands (0.55 s)
   blackout.wav      Blackout: a hum that sinks away, with a crackle of static on top
 
@@ -102,6 +103,25 @@ def meteor_fall() -> list[float]:
     return fade(out, 6.0, 60.0)
 
 
+def gravity_pull() -> list[float]:
+    rng = random.Random(6201)
+    length = 2.05
+    n = int(length * SR)
+    air = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 900.0)
+    out = []
+    phase = 0.0
+    beat = 0.0
+    for i in range(n):
+        x = i / n
+        phase += TAU * (48.0 + 150.0 * x ** 2.2) / SR
+        beat += TAU * (4.0 + 15.0 * x * x) / SR # it throbs faster as the blast comes closer
+        tone = math.sin(phase) + 0.5 * math.sin(2.0 * phase) + 0.3 * math.sin(3.02 * phase) + 0.12 * math.sin(8.0 * phase)
+        out.append((tone * 0.5 + air[i] * 2.0) * (0.35 + 0.65 * x) * (0.7 + 0.3 * math.sin(beat)))
+    put(out, 0.0, sine_burst(150.0, 0.2, 0.05, 1.0, drop_to=60.0))
+    put(out, 0.0, glass(1250.0, 0.25, 0.05, 0.35))
+    return fade(out, 1.0, 40.0)
+
+
 FILES = {
     "shield_up.wav": (shield_up, -6.0),
     "shield_crack.wav": (shield_crack, -6.0),
@@ -109,6 +129,7 @@ FILES = {
     "blackout.wav": (blackout, -5.0),
     "meteor_launch.wav": (meteor_launch, -4.0),
     "meteor_fall.wav": (meteor_fall, -4.0),
+    "gravity_pull.wav": (gravity_pull, -4.0),
 }
 
 

@@ -113,8 +113,9 @@ static func apply_streak_local(g: GameState, n: int, charges: int, earned: int) 
 ## Using one spends only that charge.
 ## UAV still spends if one is already running (time is not stacked).
 ## Freeze, killcam, death, a car already out, or hands already out: the charge is kept.
+## `dir`: where a bot throws its Gravity Bomb; a player throws along the look.
 ## LOS and the RC-XD never run together. A failed launch (bot, dead, the other streak) does not spend.
-static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
+static func try_activate_streak(g: GameState, peer_id: int, slot: int, dir := Vector3.ZERO) -> void:
 	if not g._is_match_authority():
 		return
 	if g.play_locked() or peer_id == 0:
@@ -142,6 +143,8 @@ static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
 		return
 	if bit == g.CHARGE_METEOR and not Meteor.launch(p):
 		return # no room above, no floor below, or carrying
+	if bit == g.CHARGE_GRAVITY and not GravityBomb.launch(p, dir):
+		return
 	if bit == g.CHARGE_SHIELD and not CrystalShield.launch(p):
 		return # still whole: nothing to add
 	if not (bit == g.CHARGE_OVERDRIVE and already_over):
@@ -224,6 +227,7 @@ static func clear_radar(g: GameState) -> void:
 	LosHands.abort_all()
 	Overdrive.abort_all() # #388
 	Meteor.abort_all() # #619
+	GravityBomb.abort_all() # #620
 	CrystalShield.abort_all() # #617
 	Blackout.clear(g) # #618
 	g.los_view = false

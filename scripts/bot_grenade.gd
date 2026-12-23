@@ -69,6 +69,21 @@ static func throw_pitched(b: BotBrain, from: Vector3, flat: Vector3, to: Vector3
 	return true
 
 
+## Where to throw something that flies like a frag so it lands near `enemy`; zero when no arc is clear or
+## they are nearer than `min_dist`.
+static func aim(b: BotBrain, enemy: Player, min_dist: float) -> Vector3:
+	var from := b.pawn.head.global_position
+	var to := enemy.global_position + Vector3(0.0, 0.4, 0.0)
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if flat.length() < min_dist:
+		return Vector3.ZERO
+	for pitch: float in b._grenade_pitches(from, to, flat.length()):
+		var dir := flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch)
+		if b._grenade_arc_clear(Throwables.release_point(b.pawn, from, from + dir * 0.6), Grenade.initial_velocity(dir), to):
+			return dir
+	return Vector3.ZERO
+
+
 ## Eight rays along origin + v*t + ½gt², out to the target. Grenade.MASK, so a wall, a lip or an
 ## RC-XD blocks it. Pawns are excluded: the arc is aimed at one, and the fuse is a timer.
 static func arc_clear(b: BotBrain, origin: Vector3, vel: Vector3, target: Vector3) -> bool:

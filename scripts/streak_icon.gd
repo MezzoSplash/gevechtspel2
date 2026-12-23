@@ -37,6 +37,8 @@ func _draw() -> void:
 			_draw_blackout(c, k)
 		&"meteor":
 			_draw_meteor(c, k)
+		&"gravity":
+			_draw_gravity(c, k)
 		_:
 			draw_circle(c, S * 0.2 * k, LINE)
 
@@ -127,3 +129,18 @@ func _draw_meteor(c: Vector2, k: float) -> void:
 		var from: Vector2 = c + p * S * k
 		draw_line(from, from + Vector2(-0.28, 0.3) * S * k, ACCENT, STROKE * k, true)
 	draw_line(c + Vector2(-S * 0.86, S * 0.92) * k, c + Vector2(S * 0.5, S * 0.92) * k, LINE, STROKE * k, true)
+
+
+## Gravity Bomb: a cut stone with everything around it on the way in.
+func _draw_gravity(c: Vector2, k: float) -> void:
+	var gem := PackedVector2Array()
+	for i in 6:
+		gem.append(c + Vector2.from_angle(TAU * i / 6.0 + PI / 6.0) * S * 0.34 * k)
+	draw_colored_polygon(gem, Color(LINE.r, LINE.g, LINE.b, 0.16))
+	draw_polyline(gem + PackedVector2Array([gem[0]]), LINE, STROKE * k, true)
+	for i in 4:
+		var out := Vector2.from_angle(TAU * i / 4.0 + PI / 4.0)
+		var tip := c + out * S * 0.52 * k
+		draw_line(c + out * S * 1.05 * k, tip, ACCENT, STROKE * k, true)
+		for side in [-0.6, 0.6]:
+			draw_line(tip, tip + out.rotated(side) * S * 0.24 * k, ACCENT, STROKE * k, true)

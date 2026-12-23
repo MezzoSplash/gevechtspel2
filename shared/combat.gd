@@ -65,6 +65,7 @@ static func clear_peer_hp(game: GameState, peer_id: int) -> void:
 	LosHands.abort_for(peer_id)
 	Overdrive.abort_for(peer_id) # #388
 	Meteor.abort_for(peer_id) # #619
+	GravityBomb.abort_for(peer_id) # #620
 	game.pings.erase(peer_id)
 	game._fire_credit.erase(peer_id)
 	if game.melee:
