@@ -13,7 +13,7 @@ extends VBoxContainer
 
 signal back_pressed
 
-const COLS := 6
+const COLS := 4 # two rows for the eight streaks (#617)
 const ACCENT := Color(1.0, 0.72, 0.22) # the menu theme's accent
 const TEXT_DIM := Color(0.62, 0.66, 0.72)
 const TEXT := Color(0.93, 0.94, 0.97)
@@ -376,7 +376,7 @@ func _build() -> void:
 		var id := StringName(d["id"])
 		var panel := PanelContainer.new()
 		panel.name = "Tile_%s" % String(id)
-		panel.custom_minimum_size = Vector2(134, 128)
+		panel.custom_minimum_size = Vector2(199, 104)
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP
 		panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		panel.add_theme_stylebox_override("panel", _idle)
@@ -385,7 +385,7 @@ func _build() -> void:
 		v.add_theme_constant_override("separation", 0)
 		panel.add_child(v)
 		var icon := StreakIcon.new(id)
-		icon.custom_minimum_size = Vector2(76, 74)
+		icon.custom_minimum_size = Vector2(66, 62)
 		v.add_child(icon)
 		var nm := Label.new()
 		nm.text = StreakDefs.name_of(id)

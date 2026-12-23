@@ -20,7 +20,10 @@ Gevechtspel is a multiplayer first-person shooter built in Godot 4. Matches are 
 - **7 modes:** Team Deathmatch and Free For All with your own kill limit and round length, their Style versions (most style points wins), Gun Game, Capture the Flag (Quay) and Defuse (Quay, Foundry: plant or defuse one bomb, no respawns, first to 6 rounds)
 - **8 guns:** Rifle, SMG, Shotgun, Sniper, LMG and Slug Shotgun as primaries, and Pistol or Revolver as secondaries. You also get frag grenades, throwing knives and a melee bash.
 - **Custom classes:** up to 8 loadouts, each with a primary, a secondary and 3 throwables
-- **Scorestreaks:** a UAV after 3 kills in one life (enemies show on the minimap) and an RC-XD after 5 (a drivable explosive car)
+- **Scorestreaks:** pick up to three, one per number of kills in one life:
+  - 3 kills: **UAV** (enemies show on the minimap), **Crystal Shield** (50 extra armour until it breaks) or **Blackout** (20 seconds of noise on the enemy's minimap, and their UAV comes down)
+  - 5 kills: **RCXplodie** (a drivable explosive car)
+  - 7 kills: **LOS** (your hands leave your body and fight on their own) or **Overdrive** (10 seconds of extra speed)
 - **Style tricks:** bonus points for NOSCOPE, 360 NOSCOPE, AIRSHOT, LONGSHOT, SURF KILL, RUN & GUN, SIX SHOOTER, MOW DOWN, SLUG SNIPE, YEET and more
 - **Surfing and air strafing:** ride the ramps, keep your speed, and cross a LINE strip for extra points
 - **Bots:** up to 16. They switch guns every life, throw grenades and use scorestreaks.

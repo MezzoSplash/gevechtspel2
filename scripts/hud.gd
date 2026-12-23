@@ -575,7 +575,7 @@ func set_reloading(on: bool) -> void:
 func _on_armour(a: float) -> void:
 	vitals.set_armour(a)
 	if hp_gem and is_instance_valid(_player):
-		hp_gem.set_state(_player.hp, Player.MAX_HP, a, Pickups.ARMOUR)
+		hp_gem.set_state(_player.hp, Player.MAX_HP, a, CrystalShield.MAX_ARMOUR)
 
 
 func flash_pickup(label: String, col: Color) -> void:
@@ -598,7 +598,7 @@ func _on_pause_open(on: bool) -> void:
 
 func _on_health(hp: float, max_hp: float) -> void:
 	if hp_gem and is_instance_valid(_player):
-		hp_gem.set_state(hp, max_hp, _player.armour, Pickups.ARMOUR)
+		hp_gem.set_state(hp, max_hp, _player.armour, CrystalShield.MAX_ARMOUR)
 	if vitals.set_health(hp, max_hp):
 		overlay.hurt()
 

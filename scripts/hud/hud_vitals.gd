@@ -20,6 +20,7 @@ var armour_fill: ColorRect
 var grenade_label: Label # blinks when Extra Messen is taken
 var hp := 100.0
 var max_hp := 100.0
+var armour := 0.0
 var toast: Label
 var _toast_t := 0.0
 
@@ -73,16 +74,19 @@ static func fill_for(t: float) -> Color:
 	return HP_MID if t < 0.6 else HP_OK
 
 
-## Schildplaat (#144): a thin bar above the HP bar, hidden when there is no armour.
+## Schildplaat (#144) and Crystal Shield (#617): a thin bar above the HP bar, hidden when there is no
+## armour. Full is the two together. Only a gain says how much.
 func set_armour(a: float) -> void:
 	var on := a > 0.5
+	var gain := roundi(a - armour)
+	armour = a
 	if armour_bg:
 		armour_bg.visible = on
 	if armour_fill:
 		armour_fill.visible = on
-		armour_fill.anchor_right = clampf(a / maxf(Pickups.ARMOUR, 1.0), 0.0, 1.0)
-	if on:
-		show_toast(Language.t("+%d ARMOUR") % roundi(a), Pickups.type_info(&"shield")["color"])
+		armour_fill.anchor_right = clampf(a / CrystalShield.MAX_ARMOUR, 0.0, 1.0)
+	if gain > 0:
+		show_toast(Language.t("+%d ARMOUR") % gain, Pickups.type_info(&"shield")["color"])
 
 
 ## A short label in the pickup's colour above the HP bar (#144), made on the first pickup.

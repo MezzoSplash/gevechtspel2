@@ -88,6 +88,7 @@ func _ready() -> void:
 	# two-process check can exercise the chain without grinding seven kills first.
 	Game.test_los = bool(args.get("test_los", false))
 	Game.test_overdrive = bool(args.get("test_overdrive", false))
+	Game.test_streaks = args.get("test_streaks", PackedStringArray())
 	# Testhaak voor tools/net_ip_limit.sh: loopback telt dan als publiek adres (zie MainNet.limit_ip).
 	# Een omgevingsvariabele, geen launch-flag: hij hoort nooit in een gewone serverstart te staan.
 	_force_public_test = OS.get_environment("GSP_IP_LIMIT_TEST_PUBLIC") == "1"

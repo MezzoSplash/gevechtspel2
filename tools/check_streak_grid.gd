@@ -2,6 +2,9 @@ extends "res://tools/_check_base.gd"
 ## #387 tile grid: drives the real screen the way a player does — arrow keys and Enter pushed through
 ## the viewport, a click through the tile's own input — and checks what the grid and the pick do.
 ##   godot --headless --path . res://tools/check_streak_grid.tscn
+var RCXD := _tile(&"rcxd")
+var LOS := _tile(&"los")
+var OVERDRIVE := _tile(&"overdrive")
 var _ed: StreakEditor
 var _backed := 0
 
@@ -30,33 +33,40 @@ func _ready() -> void:
 	# Arrows: right moves one tile, left back, and the edges refuse instead of wrapping.
 	_key("ui_right")
 	await get_tree().process_frame
-	_ok(_ed.focused_index() == 1 and _ed.focused_id() == &"rcxd", "the right arrow moves to RCXplodie")
-	_ok(_ed._info_name.text == "RCXplodie", "the info panel follows the focus")
+	_ok(_ed.focused_index() == 1 and _ed.focused_id() == &"shield", "the right arrow moves to Crystal Shield")
+	_ok(_ed._info_name.text == "Crystal Shield", "the info panel follows the focus")
 	_key("ui_left")
 	await get_tree().process_frame
 	_ok(_ed.focused_index() == 0, "the left arrow moves back")
 	_ok(not _ed.move_cursor(-1, 0), "the left edge does not wrap")
 	_ok(not _ed.move_cursor(0, -1), "the top edge does not wrap")
+	# #617: more streaks than fit on one row.
+	_key("ui_down")
+	await get_tree().process_frame
+	_ok(_ed.focused_index() == StreakEditor.COLS, "the down arrow moves to the second row")
+	_key("ui_up")
+	await get_tree().process_frame
+	_ok(_ed.focused_index() == 0, "and up moves back")
 
 	# Enter picks the focused tile; the tile and the slots panel show it.
-	_ed.focus_index(2) # LOS
+	_ed.focus_index(LOS)
 	_key("ui_accept")
 	await get_tree().process_frame
 	_ok(_ed.picked().has(&"los") and _ed.slot_of(&"los") > 0, "Enter picks the focused streak")
-	_ok(_ed._tiles[2].name.text.begins_with("%d · " % _ed.slot_of(&"los")),
-		"the tile shows its slot number (%s)" % _ed._tiles[2].name.text)
+	_ok(_ed._tiles[LOS].name.text.begins_with("%d · " % _ed.slot_of(&"los")),
+		"the tile shows its slot number (%s)" % _ed._tiles[LOS].name.text)
 
 	# A third pick fills the row; the fourth tile is dimmed and says why.
-	_ed.focus_index(1)
+	_ed.focus_index(RCXD)
 	_key("ui_accept")
 	await get_tree().process_frame
 	_ok(_ed.picked().size() == StreakDefs.MAX_SLOTS, "three picks fill the slots")
 	# A full row only refuses a streak that would need a fourth slot. Every catalog streak shares its
 	# cost with one in the default pick, so the refusal is checked on the rule itself.
-	_ed.focus_index(3) # Overdrive: same 7 kills as the picked LOS
+	_ed.focus_index(OVERDRIVE) # same 7 kills as the picked LOS
 	await get_tree().process_frame
 	_ok(_ed.same_cost_as(&"overdrive") == &"los" and _ed.blocked_reason(&"overdrive") == "", "on a full row Overdrive can still take LOS's slot")
-	_ok(is_equal_approx(_ed._tiles[3].panel.modulate.a, 1.0), "so its tile is not dimmed")
+	_ok(is_equal_approx(_ed._tiles[OVERDRIVE].panel.modulate.a, 1.0), "so its tile is not dimmed")
 
 	# The 7-kill collision (playtest): picking Overdrive while LOS is picked swaps them in one press,
 	# and the panel says so. Before, it was refused and the reason was easy to miss.
@@ -64,16 +74,16 @@ func _ready() -> void:
 	_key("ui_accept") # remove UAV, back to RCXplodie + LOS
 	await get_tree().process_frame
 	_ok(_ed.picked().size() == 2 and not _ed.picked().has(&"uav"), "a second press removes the streak")
-	_ed.focus_index(3)
+	_ed.focus_index(OVERDRIVE)
 	await get_tree().process_frame
 	_ok(_ed.blocked_reason(&"overdrive") == "", "Overdrive is not blocked by LOS: it can take its place")
-	_ok(_ed.activate_index(3) and _ed.picked().has(&"overdrive") and not _ed.picked().has(&"los"), "picking Overdrive swaps out LOS")
+	_ok(_ed.activate_index(OVERDRIVE) and _ed.picked().has(&"overdrive") and not _ed.picked().has(&"los"), "picking Overdrive swaps out LOS")
 	_ok(_ed._info_reason.text.contains("replaces LOS") and _ed._info_reason.text.contains("Saved"), "the panel confirms the swap (%s)" % _ed._info_reason.text)
 	_ok(Game.streak_choice.has(&"overdrive") and not Game.streak_choice.has(&"los"), "the swap is saved as the pick")
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud:
 		_ok(hud.streaks.choice.has(&"overdrive"), "the HUD slots follow the pick at once")
-	_ed.focus_index(2)
+	_ed.focus_index(LOS)
 	_key("ui_accept") # and back: LOS takes Overdrive's place again
 	await get_tree().process_frame
 	_ok(_ed.picked().has(&"los") and not _ed.picked().has(&"overdrive"), "and LOS swaps back the same way")
@@ -205,3 +215,8 @@ func _click(idx: int) -> void:
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
 	panel.gui_input.emit(ev)
+
+
+## The tile of a streak: the grid follows the catalog.
+static func _tile(id: StringName) -> int:
+	return StreakDefs.CATALOG.find_custom(func(d: Dictionary) -> bool: return d["id"] == id)

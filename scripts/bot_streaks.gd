@@ -5,8 +5,9 @@ extends RefCounted
 ## keeps _streak_wait, _rc_repath and _rc_point and calls this with itself as `b`.
 
 ## Spends one banked streak when the profile's cooldown allows it: the UAV first (it needs nothing),
-## then Overdrive (#388: allowed for bots, no target needed), then the RC-XD when the enemy is far or
-## out of sight. The slot for each comes from the bot's own pick (#387), not a fixed index.
+## then the Crystal Shield (#617, not while the last one is whole), then Overdrive (#388: allowed for
+## bots, no target needed), then the RC-XD when the enemy is far or out of sight. The slot for each
+## comes from the bot's own pick (#387), not a fixed index.
 static func tick(b: BotBrain, delta: float, enemy: Player) -> void:
 	var charges := int(Game.streak_charges.get(b.pawn.peer_id, 0))
 	if charges == 0:
@@ -17,6 +18,10 @@ static func tick(b: BotBrain, delta: float, enemy: Player) -> void:
 		return
 	if (charges & Game.CHARGE_RADAR) != 0:
 		Game.try_activate_streak(b.pawn.peer_id, StreakSelect.slot_for(Game, b.pawn.peer_id, &"uav"))
+		b._streak_wait = float(Game.bot_profile().streak)
+		return
+	if (charges & Game.CHARGE_SHIELD) != 0 and CrystalShield.left_of(b.pawn) < CrystalShield.SHIELD:
+		Game.try_activate_streak(b.pawn.peer_id, StreakSelect.slot_for(Game, b.pawn.peer_id, &"shield"))
 		b._streak_wait = float(Game.bot_profile().streak)
 		return
 	if (charges & Game.CHARGE_OVERDRIVE) != 0 and Overdrive.for_owner(b.pawn.peer_id) == null:

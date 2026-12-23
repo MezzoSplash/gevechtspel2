@@ -7,10 +7,10 @@ extends RefCounted
 ## @rpc (request_streak_choice, sync_streak_choice), like every other RPC in the game.
 
 
-## The server's accepted pick for a peer. Bots get the default without the streaks they may not use.
+## The server's accepted pick for a peer. A bot has a fixed one of its own.
 static func choice_for(g: GameState, peer_id: int) -> Array:
 	if peer_id < 0:
-		return StreakDefs.bot_ids()
+		return StreakDefs.bot_ids(peer_id)
 	if g.streak_choices.has(peer_id):
 		return g.streak_choices[peer_id]
 	return StreakDefs.default_ids()

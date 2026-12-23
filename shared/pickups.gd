@@ -125,9 +125,10 @@ static func apply(game, pl: Player, t: StringName) -> bool:
 				game.sync_knife_count.rpc(pl.peer_id, pl.knives)
 			return true
 		&"shield":
-			if pl.armour >= ARMOUR:
+			var full := ARMOUR + CrystalShield.left_of(pl) # #617: the plate goes under a Crystal Shield
+			if pl.armour >= full:
 				return false
-			pl.set_armour(ARMOUR)
+			pl.set_armour(full)
 			# The pawn that took it can be a remote one: the armour has to reach that machine's HUD.
 			if game.is_networked():
 				game.sync_vitals.rpc(pl.peer_id, game.hp_of(pl), pl.armour)

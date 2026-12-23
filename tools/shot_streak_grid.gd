@@ -24,21 +24,21 @@ func _ready() -> void:
 		# Three chosen, the focus on a chosen tile: white frame plus the accent slot number.
 		StreakSelect.set_local(Game, ["uav", "rcxd", "los"])
 		ed.refresh()
-		ed.focus_index(2)
+		ed.focus_index(ed.index_of(&"los"))
 		await get_tree().process_frame
 		await _grab("%s/grid_focus_chosen_%s.png" % [OUT, tag])
 
 		# The focus on a free tile: only the white frame, no slot number.
 		StreakSelect.set_local(Game, ["uav", "rcxd"])
 		ed.refresh()
-		ed.focus_index(2)
+		ed.focus_index(ed.index_of(&"los"))
 		await get_tree().process_frame
 		await _grab("%s/grid_focus_free_%s.png" % [OUT, tag])
 
 		# The collision: LOS is picked, Overdrive is dimmed with the reason in the info panel.
 		StreakSelect.set_local(Game, ["uav", "los"])
 		ed.refresh()
-		ed.focus_index(3)
+		ed.focus_index(ed.index_of(&"overdrive"))
 		await get_tree().process_frame
 		await _grab("%s/grid_conflict_%s.png" % [OUT, tag])
 

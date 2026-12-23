@@ -93,6 +93,7 @@ static func send_match_state(game: GameState, peer_id: int) -> void:
 		game.sync_round_frozen.rpc_id(peer_id, true)
 	if game.killcam_active:
 		game.killcam.send_lock_to(peer_id)
+	Blackout.send_to(game, peer_id) # #618: after the freeze, which clears every streak
 	if game._round_active:
 		game.sync_round_time.rpc_id(peer_id, game.get_round_time_left())
 
@@ -107,6 +108,7 @@ static func send_vitals(game: GameState, peer_id: int) -> void:
 		return # #575: the second send comes 1.1 s after the join, and the joiner may have left
 	for p in game.players():
 		game.sync_vitals.rpc_id(peer_id, p.peer_id, game.hp_of(p), p.armour)
+		CrystalShield.send_to(game, peer_id, p) # #617
 
 
 ## Leave to menu: nothing from the old session may leak into the next one.

@@ -36,7 +36,11 @@ func _ready() -> void:
 	if me == null:
 		_done()
 		return
-	await get_tree().create_timer(2.0).timeout # the join burst (scores, pads, flags) has landed
+	var shields := 0
+	for i in 20: # the join burst (scores, pads, flags) lands
+		await get_tree().create_timer(0.1).timeout
+		shields = maxi(shields, Game.players().filter(func(p: Player) -> bool: return CrystalShield.for_owner(p.peer_id) != null).size())
+	_ok(shields > 0, "the joiner sees the Crystal Shields that were already up (%d)" % shields)
 	var best: Dictionary = {}
 	var best_bad := 99
 	for i in TRIES:
@@ -57,7 +61,8 @@ func _ready() -> void:
 	for row: Array in (srv.get("scores", {}) as Dictionary).values():
 		caps += int(row[4])
 	_ok(caps >= 2, "players on the server captured flags, before and after the join (%d)" % caps)
-	for k in ["scores", "team_kills", "flags", "caps", "pads", "pawns"]:
+	_ok(not (srv.get("blackouts", {}) as Dictionary).is_empty(), "a Blackout was running")
+	for k in ["scores", "team_kills", "flags", "caps", "pads", "pawns", "blackouts"]:
 		var bad_k: Array = (best.get("bad", ["no snapshot"]) as Array).filter(func(b: String) -> bool: return b.begins_with(k))
 		_ok(bad_k.is_empty(), "%s match the server%s" % [k, (": " + ", ".join(bad_k)) if not bad_k.is_empty() else ""])
 	_done()

@@ -116,22 +116,11 @@ func _break(body: Node3D, crystal: CrystalBody, from_pos: Vector3, headshot: boo
 	if crystal.glow != null:
 		glow_copy = crystal.glow.duplicate() as StandardMaterial3D
 		_glows.append({"mat": glow_copy, "energy": glow_copy.emission_energy_multiplier, "age": 0.0})
-	var limit := cap()
 	var made := 0
 	for part in parts:
-		while _shards.size() >= limit:
-			var old: Dictionary = _shards.pop_front()
-			if is_instance_valid(old.node):
-				(old.node as Node).queue_free()
-		var m := MeshInstance3D.new()
-		m.mesh = part.mesh
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mat := part.get_active_material(0)
 		var is_glow := mat != null and mat == crystal.glow
-		m.material_override = glow_copy if is_glow and glow_copy != null else mat
-		add_child(m)
-		m.global_transform = part.global_transform
-		var out := m.global_position - centre
+		var out := part.global_position - centre
 		var v := vel * CARRY + away * speed * randf_range(0.7, 1.15) + Vector3.UP * LIFT * randf_range(0.6, 1.3)
 		if out.length_squared() > 0.0001:
 			v += out.normalized() * SPREAD * randf_range(0.5, 1.2)
@@ -142,14 +131,29 @@ func _break(body: Node3D, crystal: CrystalBody, from_pos: Vector3, headshot: boo
 				v += away * HEAD_KICK + Vector3.UP * HEAD_KICK * 0.35
 			else:
 				wait = HEAD_LEAD
-		var axis := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
-		_shards.append({
-			"node": m, "vel": v, "spin": randf_range(0.4, 1.0) * SPIN,
-			"axis": axis.normalized() if axis.length_squared() > 0.0001 else Vector3.UP,
-			"age": 0.0, "wait": wait, "head": on_head,
-		})
+		fling(part.mesh, glow_copy if is_glow and glow_copy != null else mat, part.global_transform, v, wait, on_head)
 		made += 1
 	return made
+
+
+## One shard on its way; the oldest makes room. Also for the Crystal Shield's (#617).
+func fling(mesh: Mesh, mat: Material, at: Transform3D, vel: Vector3, wait := 0.0, on_head := false) -> void:
+	while _shards.size() >= cap():
+		var old: Dictionary = _shards.pop_front()
+		if is_instance_valid(old.node):
+			(old.node as Node).queue_free()
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.material_override = mat
+	add_child(m)
+	m.global_transform = at
+	var axis := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
+	_shards.append({
+		"node": m, "vel": vel, "spin": randf_range(0.4, 1.0) * SPIN,
+		"axis": axis.normalized() if axis.length_squared() > 0.0001 else Vector3.UP,
+		"age": 0.0, "wait": wait, "head": on_head,
+	})
 
 
 ## Every drawn mesh under `n` (visible, with a mesh). The pawn's nametag and hit marker are no meshes.

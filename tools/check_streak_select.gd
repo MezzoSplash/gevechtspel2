@@ -37,8 +37,28 @@ func _catalog() -> void:
 	_ok(StreakDefs.kills(&"los") == Game.LOS_AT, "los costs LOS_AT")
 	_ok(StreakDefs.default_ids() == [&"uav", &"rcxd", &"los"], "the default pick is UAV, RCXplodie, LOS")
 	# #388: the bot pick keeps UAV and RCXplodie and now ends on Overdrive; LOS stays human-only.
-	_ok(StreakDefs.bot_ids() == [&"uav", &"rcxd", &"overdrive"], "bots get UAV, RCXplodie and Overdrive, not LOS")
-	_ok(not StreakDefs.bots_allowed(&"los"), "LOS is not a bot streak")
+	for id in [&"los", &"blackout"]:
+		_ok(not StreakDefs.bots_allowed(id), "%s is not a bot streak" % StreakDefs.name_of(id))
+	_bots()
+
+
+## #617: a bot has one fixed pick a player could have too; some keep the old one, others get a shield.
+func _bots() -> void:
+	var old := 0
+	var seen := {}
+	var bad := ""
+	for i in range(1, 17):
+		var ids := StreakDefs.bot_ids(-i)
+		if StreakDefs.sanitize(ids) != ids or ids != StreakSelect.choice_for(Game, -i) \
+				or ids.any(func(id: StringName) -> bool: return not StreakDefs.bots_allowed(id)):
+			bad += " %d:%s" % [-i, ids]
+		old += int(ids == [&"uav", &"rcxd", &"overdrive"])
+		for id in ids:
+			seen[id] = true
+	_ok(bad == "", "every bot's pick is valid, allowed and the same each time%s" % bad)
+	_ok(old >= 3 and old < 16, "%d of 16 bots keep the old pick" % old)
+	for d in StreakDefs.CATALOG:
+		_ok(seen.has(d["id"]) == bool(d["bots"]), "%s: %s" % [d["name"], "some bot has it" if d["bots"] else "no bot has it"])
 
 
 func _rules() -> void:
@@ -74,7 +94,7 @@ func _award() -> void:
 	# One streak only: LOS at 7, nothing at 3 or 5.
 	g.streak_choices[9] = [&"los"]
 	_award_run(9, "los", [7])
-	# A bot's pick: UAV, RCXplodie and Overdrive at 7 (#388), never LOS.
+	# A bot's pick banks at 3, 5 and 7 too (#388), whichever one it has (#617).
 	_award_run(-4, "bot", [3, 5, 7])
 
 

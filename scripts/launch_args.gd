@@ -124,6 +124,11 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				# Test only (#388): a server that charges every human with Overdrive, so the
 				# two-process check can start the buff without grinding seven kills.
 				out.test_overdrive = true
+			"--test-streak":
+				# Test only (#617): the same for any streak, by catalog id, with commas between them.
+				if i + 1 < args.size():
+					i += 1
+					out.test_streaks = args[i].split(",", false)
 			"--test-los":
 				# Test only (#384): a server that hands every human the LOS charge at spawn, so the
 				# two-process net check can chain kills without grinding seven first.

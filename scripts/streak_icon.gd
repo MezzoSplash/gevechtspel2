@@ -1,7 +1,7 @@
 class_name StreakIcon
 extends Control
 ## #387 tegelraster: the icon on a killstreak tile, drawn in code so it needs no model render and stays
-## crisp at any size. One drawing box, one line weight and one accent for all four, so the tiles read
+## crisp at any size. One drawing box, one line weight and one accent for all of them, so the tiles read
 ## as a set — the look is ours, not borrowed art.
 
 const ACCENT := Color(1.0, 0.72, 0.22)
@@ -31,6 +31,10 @@ func _draw() -> void:
 			_draw_hand(c, k)
 		&"overdrive":
 			_draw_run(c, k)
+		&"shield":
+			_draw_shield(c, k)
+		&"blackout":
+			_draw_blackout(c, k)
 		_:
 			draw_circle(c, S * 0.2 * k, LINE)
 
@@ -85,3 +89,24 @@ func _draw_run(c: Vector2, k: float) -> void:
 	for i in 3:
 		var y := -S * 0.5 + float(i) * S * 0.45
 		draw_line(c + Vector2(-S * 0.98, y) * k, c + Vector2(-S * 0.5, y) * k, ACCENT, STROKE * k, true)
+
+
+## Crystal Shield: a cut stone with its facets, and the crack it will break along.
+func _draw_shield(c: Vector2, k: float) -> void:
+	var rim := PackedVector2Array([
+		c + Vector2(-S * 0.5, -S * 0.86) * k, c + Vector2(S * 0.5, -S * 0.86) * k, c + Vector2(S * 0.84, -S * 0.3) * k,
+		c + Vector2(0, S * 0.95) * k, c + Vector2(-S * 0.84, -S * 0.3) * k,
+	])
+	draw_colored_polygon(rim, Color(LINE.r, LINE.g, LINE.b, 0.16))
+	draw_polyline(rim + PackedVector2Array([rim[0]]), LINE, STROKE * k, true)
+	draw_line(rim[4], rim[2], LINE, STROKE * k, true)
+	draw_polyline(PackedVector2Array([c + Vector2(S * 0.1, -S * 0.3) * k, c + Vector2(-S * 0.14, S * 0.02) * k,
+		c + Vector2(S * 0.12, S * 0.22) * k, c + Vector2(0, S * 0.6) * k]), ACCENT, STROKE * k, true)
+
+
+## Blackout: the minimap's radar ring struck through.
+func _draw_blackout(c: Vector2, k: float) -> void:
+	draw_arc(c, S * 0.84 * k, 0.0, TAU, 32, LINE, STROKE * k, true)
+	draw_arc(c, S * 0.42 * k, 0.0, TAU, 24, LINE * Color(1, 1, 1, 0.6), STROKE * k, true)
+	draw_circle(c, S * 0.1 * k, LINE)
+	draw_line(c + Vector2(-S * 0.92, S * 0.92) * k, c + Vector2(S * 0.92, -S * 0.92) * k, ACCENT, STROKE * 1.5 * k, true)
