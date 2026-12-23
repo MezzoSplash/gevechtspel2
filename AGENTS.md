@@ -2,7 +2,7 @@
 
 Feel-first arena FPS built around style and movement: surf, wallrun, dive, slide, and land Tony Hawk style combos and trickshots. If a change does not make shooting, moving or pulling off tricks more satisfying, it is out of scope. When making maps, props or weapons, follow [docs/art/index.html](docs/art/index.html).
 
-Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, Defuse on Quay and Foundry), 5 maps (Townhouses, Foundry, Rooftops, Quay, Skyline; see `scripts/maps.gd`), 8 guns plus frag, knife and melee, a grapple, bots up to 16, UAV (a physical drone you can shoot down), RC-XD and LOS scorestreaks, MVP killcam, B1 crystal bodies.
+Current game: 7 modes (TDM, FFA, Style TDM, Style FFA, Gun Game, CTF on Quay, Defuse on Quay and Foundry), 5 maps (Townhouses, Foundry, Rooftops, Quay, Skyline; see `scripts/maps.gd`), 8 guns plus frag, knife and melee, a grapple, bots up to 16, scorestreaks (`shared/streak_defs.gd`: UAV, Crystal Shield, Blackout, RC-XD, LOS, Overdrive), MVP killcam, B1 crystal bodies.
 
 ## Stack
 

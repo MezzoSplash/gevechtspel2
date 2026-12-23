@@ -56,7 +56,7 @@ static func apply_hit(
 	# #384: while the LOS hands are out the body sits in the coconut and takes half the damage.
 	# It can still be killed, it is only no longer a free kill.
 	dmg = roundi(float(dmg) * LosHands.damage_scale(p))
-	# Armour first, then HP (#144). One shield plate absorbs 40 damage.
+	# Armour first, then HP (#144). A shield plate absorbs 40 damage, a Crystal Shield 50.
 	var absorbed := mini(roundi(p.armour), dmg)
 	if absorbed > 0:
 		dmg -= absorbed
@@ -102,8 +102,7 @@ static func point_hits_head(p: Player, point: Vector3) -> bool:
 static func apply_hurt_state(p: Player, new_hp: float, killed: bool, from_pos: Vector3 = Vector3.INF, armour_now := -1, headshot := false) -> void:
 	p.hp = new_hp
 	if armour_now >= 0:
-		p.armour = float(armour_now)
-		p.armour_changed.emit(p.armour)
+		p.set_armour(float(armour_now))
 	if not killed:
 		Game.killcam.note_hurt(p.peer_id)
 	if p.is_local() and from_pos.is_finite():
@@ -140,6 +139,7 @@ static func die(p: Player) -> void:
 	elif p.is_local():
 		LosHands.abort_for(los_id)
 		Overdrive.abort_for(los_id, false)
+	CrystalShield.break_for(p) # #617
 	Game.killcam.note_death(p.peer_id)
 	p.velocity = Vector3.ZERO
 	# #252: dying ends a reload. The weapon tells the other clients (a 0 on sync_reload) so a corpse and

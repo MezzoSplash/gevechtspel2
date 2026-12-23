@@ -63,7 +63,7 @@ func _ready() -> void:
 	_reset(Game.MODE_STYLE_FFA)
 	Game.streak_choices = {-7: [&"uav"]}
 	Streaks.bump_style(Game, -7, 400)
-	_ok(_radar(-7), "a bot banks its UAV on style too")
+	_ok((int(Game.streak_charges.get(-7, 0)) & StreakDefs.bit(StreakDefs.bot_ids(-7)[0])) != 0, "a bot banks its 3-kill streak on style too")
 
 	# 6. A new round clears the style counter and the #151 kill count (the bug this check was missing).
 	_reset(Game.MODE_STYLE_FFA)

@@ -1,9 +1,8 @@
 class_name StreakDefs
 extends RefCounted
 ## Killstreak catalog (#387): the streaks a player can pick, what each costs in kills, its name and
-## blurb, and whether a bot may use it. The menu lists this table, the server validates a pick
-## against it, and Streaks awards and fires the chosen ones. Overdrive (#388) joins the table when
-## that streak exists; until then it is not listed, so the menu never offers a streak that does not work.
+## blurb, and whether a bot may use it. The menu lists this table in this order (by cost), the server
+## validates a pick against it, and Streaks awards and fires the chosen ones.
 ## A charge stays a bit in Game.streak_charges keyed by id, so an unchanged pick earns and fires
 ## exactly what it did before (#387: replay unchanged).
 
@@ -14,6 +13,10 @@ const RCXD_NAME := "RCXplodie"
 const CATALOG: Array[Dictionary] = [
 	{"id": &"uav", "kills": 3, "style": 400, "name": "UAV",
 		"blurb": "25 s radar: your team sees the enemy on the minimap.", "bots": true},
+	{"id": &"shield", "kills": 3, "style": 400, "name": "Crystal Shield",
+		"blurb": "50 armour on top of what you have, until it breaks.", "bots": true},
+	{"id": &"blackout", "kills": 3, "style": 400, "name": "Blackout",
+		"blurb": "20 s of noise on the enemy's minimap; takes down their UAV.", "bots": false},
 	{"id": &"rcxd", "kills": 5, "style": 1000, "name": RCXD_NAME,
 		"blurb": "Drive a remote car and blow it up next to the enemy.", "bots": true},
 	{"id": &"los", "kills": 7, "style": 1600, "name": "LOS",
@@ -68,6 +71,10 @@ static func bit(id: StringName) -> int:
 			return GameState.CHARGE_LOS
 		&"overdrive":
 			return GameState.CHARGE_OVERDRIVE
+		&"shield":
+			return GameState.CHARGE_SHIELD
+		&"blackout":
+			return GameState.CHARGE_BLACKOUT
 	return 0
 
 
@@ -76,12 +83,20 @@ static func default_ids() -> Array:
 	return [&"uav", &"rcxd", &"los"]
 
 
-## A bot's pick: the default without the streaks a bot may not use.
-static func bot_ids() -> Array:
-	var out: Array = []
+## A bot's pick: one streak a bot may use per kill cost, like a player's. Which one follows from its
+## peer id (-1, -2, ...), so a bot keeps the same pick all match and a replay sees the same bots. Per
+## cost the choice moves a bit further along the id, so the bots mix the streaks instead of coming in two kinds.
+static func bot_ids(peer_id: int) -> Array:
+	var by_cost := {} # kills -> ids, in catalog order (which runs by cost)
 	for d in CATALOG:
 		if bool(d["bots"]):
-			out.append(StringName(d["id"]))
+			by_cost.get_or_add(int(d["kills"]), []).append(StringName(d["id"]))
+	var out: Array = []
+	var n := maxi(-peer_id - 1, 0)
+	for cost in by_cost:
+		n >>= 1
+		var ids: Array = by_cost[cost]
+		out.append(ids[n % ids.size()])
 	return out
 
 

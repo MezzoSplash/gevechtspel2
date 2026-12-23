@@ -6,6 +6,8 @@ Release notes, newest first. Downloads are on the [Releases page](https://github
 
 **Killstreaks.** Een streak die klaar is vuur je nu met **één toets** af: **3**, **4** of **5**. Je hoeft niet meer eerst te kiezen en je handen blijven op WASD en de muis. In beeld staat bij elke klare streak zijn eigen toets. Bij LOS haalt diezelfde toets je handen ook weer terug. De toetsen zijn om te zetten onder Instellingen > Besturing (**Streak 1**, **2** en **3**). Had je zelf al iets op 3, 4 of 5 gezet, dan blijft dat zo. Pijltjes en Enter werken nog, en op de controller verandert er niets.
 
+**Nieuwe streaks voor 3 kills.** Naast de UAV kun je nu kiezen uit twee andere. **Crystal Shield** geeft 50 armour bovenop wat je al hebt, met een schildplaat erbij dus tot 90. Je ziet het kristal om iemand heen draaien en stuk voor stuk afbreken. Het blijft tot het stuk is of je doodgaat. **Blackout** geeft de vijand 20 seconden ruis op de minimap en haalt hun UAV uit de lucht. Bots gebruiken het schild ook.
+
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
 **Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.

@@ -33,6 +33,8 @@ func _process(delta: float) -> void:
 			Pickups._take(Game, pad, bots[0])
 	if not multiplayer.get_peers().is_empty():
 		_joined_t += delta
+	else:
+		_streaks()
 	if not _capped[0] and _joined_t == 0.0:
 		_capture(0)
 	if not _capped[1] and _joined_t >= CAP_AFTER_JOIN:
@@ -49,6 +51,18 @@ func _process(delta: float) -> void:
 	DirAccess.rename_absolute(_path + ".tmp", _path)
 
 
+## #617/#618: until somebody joins every bot keeps a Crystal Shield and one Blackout runs, so whatever
+## the joiner sees of them came with the join.
+func _streaks() -> void:
+	if not Game._round_active or Game.play_locked():
+		return
+	for p in Game.players():
+		if p.is_bot and CrystalShield.for_owner(p.peer_id) == null:
+			CrystalShield.launch(p)
+	if float((Game.blackouts.get(-1, {}) as Dictionary).get("left", 0.0)) < 14.0:
+		Blackout.grant(Game, -1)
+
+
 func _capture(team: int) -> void:
 	if not Game.is_ctf() or not Game._round_active:
 		return
@@ -60,8 +74,8 @@ func _capture(team: int) -> void:
 			return
 
 
-## What a late joiner must agree on: scores (with captures per player), team kills, CTF flags and captures, pickup pads, and HP and
-## armour per pawn. Shared with the client half so both sides describe the game the same way.
+## What a late joiner must agree on: scores (with captures per player), team kills, CTF flags and captures, pickup pads, Blackouts, and HP,
+## armour and Crystal Shield per pawn. Shared with the client half so both sides describe the game the same way.
 static func snapshot(g: Node) -> Dictionary:
 	var scores := {}
 	for id in g.scores:
@@ -75,6 +89,9 @@ static func snapshot(g: Node) -> Dictionary:
 		pads.append(bool(p["ready"]))
 	var pawns := {}
 	for p in g.players():
-		pawns[str(p.peer_id)] = [roundi(p.hp), roundi(p.armour), p.is_dead] # p.hp: what each machine shows (a client never fills net_hp)
-	return {"scores": scores, "team_kills": [int(g.team_kills[0]), int(g.team_kills[1])], "flags": flags,
+		pawns[str(p.peer_id)] = [roundi(p.hp), roundi(p.armour), p.is_dead, roundi(CrystalShield.left_of(p))] # p.hp: what each machine shows (a client never fills net_hp)
+	var blackouts := {}
+	for peer in g.blackouts:
+		blackouts[str(peer)] = [int(g.blackouts[peer].team), int(g.blackouts[peer].left / 2.0)]
+	return {"blackouts": blackouts, "scores": scores, "team_kills": [int(g.team_kills[0]), int(g.team_kills[1])], "flags": flags,
 		"caps": [int(g.ctf_caps[0]), int(g.ctf_caps[1])], "pads": pads, "pawns": pawns}

@@ -1046,9 +1046,12 @@ func _pose_figure() -> void:
 	PawnBody.pose_figure(self)
 
 
-## Schildplaat (#144): armour never stacks above the plate's value, and it is gone when you die.
+## Schildplaat (#144) and Crystal Shield (#617): every change of armour comes through here, on every
+## machine. It is gone when you die.
 func set_armour(v: float) -> void:
-	armour = clampf(v, 0.0, Pickups.ARMOUR)
+	var before := armour
+	armour = clampf(v, 0.0, CrystalShield.MAX_ARMOUR)
+	CrystalShield.on_armour(self, before)
 	armour_changed.emit(armour)
 
 
@@ -1060,10 +1063,9 @@ func play_pickup_flash(t: StringName) -> void:
 ## Herstelkern / Schildplaat on a remote pawn (#144): HP and armour without any hurt feedback.
 func apply_vitals(hp_now: float, armour_now: float) -> void:
 	hp = hp_now
-	armour = clampf(armour_now, 0.0, Pickups.ARMOUR)
+	set_armour(armour_now)
 	if is_local():
 		health_changed.emit(hp, MAX_HP)
-		armour_changed.emit(armour)
 
 
 ## Herstelkern (#144): HP went up without damage, so only the HUD needs telling.

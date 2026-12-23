@@ -104,6 +104,8 @@ static func _build(id: StringName) -> ArrayMesh:
 			return ring_stack([[0.0, 0.0, 0.0], [0.03, 0.034, 0.034], [0.065, 0.0, 0.0]], 4, PI / 4)
 		&"grenade_frag": # one splinter of the blast: a long thin shard along +Y
 			return ring_stack([[-0.18, 0.0, 0.0], [-0.05, 0.045, 0.045], [0.18, 0.0, 0.0]], 4, PI / 4)
+		&"shield_shard": # #617: one flat plate of the Crystal Shield's ring
+			return ring_stack([[-0.24, 0.0, 0.0], [-0.09, 0.115, 0.022], [0.08, 0.10, 0.022], [0.25, 0.0, 0.0]], 4)
 		&"bomb": # #161 the Defuse charge: a squat cut crystal on a flat base, 0.36 m tall
 			return ring_stack([[0.0, 0.15, 0.15], [0.05, 0.2, 0.2], [0.2, 0.18, 0.18], [0.36, 0.0, 0.0]], 6, PI / 6)
 		&"bomb_seam": # the charge's timer band (blinks while it is planted)

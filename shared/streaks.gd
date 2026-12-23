@@ -140,6 +140,8 @@ static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
 		return
 	if bit == g.CHARGE_OVERDRIVE and not Overdrive.launch(p):
 		return
+	if bit == g.CHARGE_SHIELD and not CrystalShield.launch(p):
+		return # still whole: nothing to add
 	if not (bit == g.CHARGE_OVERDRIVE and already_over):
 		charges &= ~bit
 	g.streak_charges[peer_id] = charges
@@ -147,6 +149,8 @@ static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
 	g.streak_used.emit(peer_id, slot)
 	if bit == g.CHARGE_RADAR:
 		grant_radar(g, peer_id)
+	if bit == g.CHARGE_BLACKOUT:
+		Blackout.grant(g, peer_id)
 
 
 ## UAV: every machine hears about it; the activator's team gets enemies on the minimap,
@@ -154,20 +158,25 @@ static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
 ## enemies that respawn during the radar show up too. FFA: only the activator gets markers
 ## (of everyone else); all others get the "enemy radar" cue.
 static func grant_radar(g: GameState, peer_id: int) -> void:
-	var team := 0
-	var p := g.player_for_peer(peer_id)
-	if p:
-		team = p.team_id
-	elif g.scores.has(peer_id):
-		team = int(g.scores[peer_id].get("team", 0))
-	var by := g._display_name_for(peer_id)
-	if g.scores.has(peer_id):
-		by = str(g.scores[peer_id].name)
+	var team := team_of(g, peer_id)
+	var by := name_of(g, peer_id)
 	if g.is_networked():
 		g.sync_radar.rpc(team, by, g.RADAR_TIME, peer_id)
 	apply_radar(g, team, by, g.RADAR_TIME, peer_id)
 	if g._is_match_authority():
 		UavDrone.launch(g, peer_id, team, g.RADAR_TIME) # the radar lives as long as the drone
+
+
+## The team a streak's owner plays for, also right after they left.
+static func team_of(g: GameState, peer_id: int) -> int:
+	var p := g.player_for_peer(peer_id)
+	if p:
+		return p.team_id
+	return int(g.scores[peer_id].get("team", 0)) if g.scores.has(peer_id) else 0
+
+
+static func name_of(g: GameState, peer_id: int) -> String:
+	return str(g.scores[peer_id].name) if g.scores.has(peer_id) else g._display_name_for(peer_id)
 
 
 ## Every machine: a UAV of `team` (FFA: of `peer`) was shot down. Its radar ends now; another live
@@ -212,6 +221,8 @@ static func clear_radar(g: GameState) -> void:
 	RcXd.abort_all()
 	LosHands.abort_all()
 	Overdrive.abort_all() # #388
+	CrystalShield.abort_all() # #617
+	Blackout.clear(g) # #618
 	g.los_view = false
 	UavDrone.clear_all()
 
@@ -299,9 +310,7 @@ static func on_rc_hp(g: GameState, net_id: int, value: float) -> void:
 
 ## Same popup split as the radar: your team sees RC-XD, the other team sees ENEMY RC-XD.
 static func announce_rc(g: GameState, peer_id: int, team: int) -> void:
-	var by := g._display_name_for(peer_id)
-	if g.scores.has(peer_id):
-		by = str(g.scores[peer_id].name)
+	var by := name_of(g, peer_id)
 	if g.is_networked():
 		g.sync_rc_announce.rpc(team, by, peer_id)
 	show_rc_announce(g, team, by, peer_id)
@@ -323,9 +332,7 @@ static func show_rc_announce(g: GameState, team: int, by_name: String, by_peer: 
 
 ## Authority: drone `d` reached 0 HP from `shooter_peer`. Kill feed, notice, early radar end everywhere.
 static func uav_shot_down(g: GameState, d: UavDrone, shooter_peer: int, shooter_team: int, weapon_id: StringName) -> void:
-	var shooter := g._display_name_for(shooter_peer)
-	if g.scores.has(shooter_peer):
-		shooter = str(g.scores[shooter_peer].name)
+	var shooter := name_of(g, shooter_peer)
 	g._emit_kill_feed(shooter, StreakDefs.name_of(&"uav"), weapon_id, shooter_team, d.team, "")
 	if g.is_networked():
 		g.sync_kill_feed.rpc(shooter, StreakDefs.name_of(&"uav"), String(weapon_id), shooter_team, d.team, "")
@@ -333,7 +340,7 @@ static func uav_shot_down(g: GameState, d: UavDrone, shooter_peer: int, shooter_
 	uav_end(g, d.net_id, d.team, d.owner_peer, shooter_peer)
 
 
-## Every machine: the drone falls, the radar stops early, and the shooter gets the notice.
+## Every machine: the drone falls, the radar stops early, and the shooter (0: a Blackout) gets the notice.
 static func uav_end(g: GameState, id: int, team: int, owner_peer: int, shooter_peer: int) -> void:
 	var d := UavDrone.by_id(id)
 	if d:

@@ -738,6 +738,12 @@ msgstr "%d KILLS"
 msgid "25 s radar: your team sees the enemy on the minimap."
 msgstr "25 s radar: je team ziet de vijand op de minimap."
 
+msgid "50 armour on top of what you have, until it breaks."
+msgstr "50 armour bovenop wat je hebt, tot het breekt."
+
+msgid "20 s of noise on the enemy's minimap; takes down their UAV."
+msgstr "20 s ruis op de minimap van de vijand; haalt hun UAV neer."
+
 msgid "Drive a remote car and blow it up next to the enemy."
 msgstr "Bestuur een radiografische auto en laat hem naast de vijand ontploffen."
 
