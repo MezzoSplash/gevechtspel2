@@ -4,6 +4,7 @@ extends RefCounted
 ## while there is something, so older clips and frames without a streak read the same as before:
 ##   {"los": {peer: [pos, yaw, pitch, kills, swing]},
 ##    "rc": {net_id: [pos, yaw, owner, team, tilt, bob, look yaw, look pitch]}}
+## The streaks that stay around a body (and the bomb and the drone) are KillcamFx's part of that slot.
 ## Every machine writes down what it saw itself. In the replay this object (Killcam._streaks) owns the
 ## hands and the cars, and a camera of its own that takes over from the killer's eyes while they fly the
 ## hands or drive the car. `free_all` drops the lot.
@@ -29,6 +30,8 @@ var _hands := {} # peer -> Node3D
 var _cars := {} # net_id -> {root, tilt, motor, at}
 var _nuts := {} # peer -> the coconut on that ghost
 var _whoosh: AudioStreamPlayer
+var _fx: KillcamFx
+var _blast := Vector3.INF # where the Gravity Bomb went off that made this kill
 var _started := false # a clip that opens in mid flight has no hands leaving
 
 
@@ -57,6 +60,7 @@ static func record(tree: SceneTree) -> Dictionary:
 			c._tilt_node.quaternion, c._tilt_node.position.y, look.x, look.y]
 	if not rc.is_empty():
 		out["rc"] = rc
+	KillcamFx.record(tree, out)
 	return out
 
 
@@ -67,6 +71,11 @@ static func slot(frame: Array, kind: String) -> Dictionary:
 		return {}
 	var d: Variant = (frame[SLOT] as Dictionary).get(kind)
 	return d if d is Dictionary else {}
+
+
+## Recorded after the kill that ended the round, when every streak was called off.
+static func locked(frame: Array) -> bool:
+	return frame.size() > SLOT and frame[SLOT] is Dictionary and bool((frame[SLOT] as Dictionary).get("lock", false))
 
 
 ## What `killer` is flying or driving in this frame: [key, sample], [] when they are in their own body.
@@ -112,9 +121,14 @@ func _init(k: Killcam, killer: int) -> void:
 	_body_cam = k._cam
 	_read_bashes(k._clip.frames)
 	_read_runs(k)
+	_blast = KillcamFx.blast(k._clip, killer)
+	var bomb := KillcamFx.bomb_run(k, killer)
+	if not bomb.is_empty():
+		_runs.append(bomb)
 	_stage = Node3D.new()
 	_stage.name = "KillcamStreaks"
 	k.get_tree().current_scene.add_child(_stage)
+	_fx = KillcamFx.new(k, killer, _stage)
 	if _runs.is_empty():
 		return
 	_cam = Camera3D.new()
@@ -226,6 +240,7 @@ func apply(k: Killcam, a: Array, b: Array, w: float, t: float) -> void:
 	_pick_run(t)
 	_pose_hands(k, slot(a, "los"), slot(b, "los"), w, t)
 	_pose_cars(k, slot(a, "rc"), slot(b, "rc"), w)
+	_fx.apply(k, a, b, w, t, _run.is_empty())
 	if _run.is_empty():
 		if leaves_body() and k._ghosts.has(_killer):
 			(k._ghosts[_killer].body as Node3D).visible = false # first person again
@@ -256,7 +271,7 @@ func _pick_run(t: float) -> void:
 			_body_cam.current = true
 	else:
 		_cam.current = true
-		_cam.fov = Game.fov if now.key == "los" else RcXdView.FOV
+		_cam.fov = RcXdView.FOV if str(now.key).begins_with("rc") else Game.fov
 	if _started and was.get("key", now.get("key")) == "los": # out of the body, or back in it
 		_whoosh.pitch_scale = 1.15 if was.is_empty() else 0.7
 		_whoosh.play()
@@ -290,7 +305,9 @@ static func _blend(a: Array, b: Array, w: float) -> Array:
 
 
 func _aim(t: float, s: Array) -> void:
-	if _run.key == "los":
+	if _run.has("view"):
+		_cam.global_transform = _run.view # beside the bomb
+	elif _run.key == "los":
 		_cam.global_position = _hand_pos(t, s)
 		_cam.rotation = Vector3(float(s[2]), float(s[1]), 0.0)
 	else:
@@ -398,7 +415,7 @@ func _rev(k: Killcam, c: Dictionary, on: bool) -> void:
 
 # --- What the rest of the killcam asks ---
 
-## The camera is somewhere else than in the killer's eyes: "" or the run's key.
+## The camera is somewhere else than in the killer's eyes: "" or the run's key (los, rc<id>, grav).
 func away() -> String:
 	return str(_run.get("key", ""))
 
@@ -410,6 +427,8 @@ func leaves_body() -> bool:
 
 ## Where the kill came from, for the way the victim breaks; INF when that is the killer's own body.
 func source() -> Vector3:
+	if _blast.is_finite():
+		return _blast
 	if _run.is_empty() or not _run.kill:
 		return Vector3.INF
 	return _cam.global_position if _run.key == "los" else (_run.last[0] as Vector3)

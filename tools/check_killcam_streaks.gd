@@ -218,7 +218,8 @@ func _labels() -> void:
 	var none := func(_t: float) -> Dictionary: return {}
 	var hands := func(t: float) -> Dictionary: return _hands(t)
 	for row in [["LOS", hands, "melee", ""], ["", hands, "melee", "LOS CHAIN"], ["", none, "melee", ""], ["", none, "rifle", ""],
-			[StreakDefs.name_of(&"rcxd").to_upper(), none, "rcxd", ""], [StreakDefs.name_of(&"meteor").to_upper(), none, "meteor", ""]]:
+			[StreakDefs.name_of(&"rcxd").to_upper(), none, "rcxd", ""], [StreakDefs.name_of(&"meteor").to_upper(), none, "meteor", ""],
+			["", none, "gravity", "GRAVITY KILL"]]:
 		var kc := _play(_clip(row[1], home, {"w": row[2], "tags": row[3]}))
 		var l := kc._overlay.find_child("StreakName", true, false) as Label
 		_ok((l.text if l else "") == row[0], "%s with \"%s\": label \"%s\"" % [row[2], row[3], l.text if l else ""])

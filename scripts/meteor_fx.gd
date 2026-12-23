@@ -11,23 +11,25 @@ const BEAM_H := 9.0
 const SFX_LAUNCH := preload("res://assets/sounds/meteor_launch.wav")
 const SFX_FALL := preload("res://assets/sounds/meteor_fall.wav")
 
-var _rider: Player
+var falling := false
+var _rider: Node3D
 var _rock: Node3D
 var _tail: CPUParticles3D
 var _mark: Node3D
 var _t := 0.0
 
 
-func launch(p: Player) -> void:
-	_rider = p
-	if not p.is_local():
+## `own`: seen from the rider's own eyes. The killcam plays it on a ghost, quiet when the clip opens halfway.
+func launch(rider: Node3D, own: bool, loud := true) -> void:
+	_rider = rider
+	if not own:
 		_build_rock()
-	else:
-		p.camera.add_shake(1.2, 0.0, 3.0)
-	_say(SFX_LAUNCH, p.global_position, 16.0)
+	if loud:
+		_say(SFX_LAUNCH, rider.global_position, 16.0)
 
 
 func fall(spot: Vector3) -> void:
+	falling = true
 	mark(spot)
 	_say(SFX_FALL, spot, 22.0)
 
@@ -87,8 +89,15 @@ func _build_rock() -> void:
 
 
 func _process(delta: float) -> void:
+	tick(delta)
+
+
+## The killcam calls this with its own clock; `rate` is the replay speed.
+func tick(delta: float, rate := 1.0) -> void:
 	_t += delta
 	_follow()
+	if _tail:
+		_tail.speed_scale = rate
 	if _rock:
 		_rock.rotation.y += 5.0 * delta
 	if _mark:

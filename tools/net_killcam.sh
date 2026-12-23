@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #624: a dedicated server and two clients. One ends the round with a killstreak, and both must see that
 # streak in the final killcam: the killer, and the victim with only what came over the network.
-#   tools/net_killcam.sh [delay] [los|rcxd]    delay: ms each way for both clients, with 15 ms jitter and 1% loss
+#   tools/net_killcam.sh [delay] [los|rcxd|meteor|gravity]    delay: ms each way for both clients, with 15 ms jitter and 1% loss
 # Like net_gravity.sh it is not in run_checks: it needs a server of its own.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -41,6 +41,10 @@ for role in killer victim; do
 	CLIENTS+=($!)
 done
 code=0
+while kill -0 "${CLIENTS[0]}" 2>/dev/null && kill -0 "${CLIENTS[1]}" 2>/dev/null; do
+	sleep 0.5
+	if grep -q "SCRIPT ERROR: Parse Error" "$DIR"/{killer,victim}.log; then kill "${CLIENTS[@]}"; break; fi # no use waiting
+done
 for pid in "${CLIENTS[@]}"; do wait "$pid" || code=1; done
 for role in killer victim; do echo "== $role"; grep -E "PASS|FAIL|OK|SCRIPT ERROR|\[killcam\]" "$DIR/$role.log" | uniq; done
 if grep -hE "SCRIPT ERROR" -A2 "$DIR"/*.log | head -20 | grep .; then code=1; fi
