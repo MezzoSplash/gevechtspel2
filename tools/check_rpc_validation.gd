@@ -36,6 +36,7 @@ const WIRED := {
 	&"rc_drive": "RpcGuard.finite_args",
 	&"request_defuse_hold": "rpc_allowed",
 	&"los_input": "RpcGuard.finite_args",
+	&"meteor_strike": "RpcGuard.finite_args",
 }
 
 ## Owner-checked in their own module, not by RpcGuard. The value is the marker that must be there.
@@ -137,6 +138,7 @@ func _per_rpc_arguments() -> void:
 		&"rc_detonate": func() -> bool: return true, # owner check: OWNER_CHECKED
 		&"request_defuse_hold": func() -> bool: return true,
 		&"los_input": func() -> bool: return RpcGuard.finite_args([Vector3(1, 0, 0), 0.3, -0.2]),
+		&"meteor_strike": func() -> bool: return RpcGuard.finite_args([0.3, -1.2]),
 		&"los_melee": func() -> bool: return true, # owner check: OWNER_CHECKED
 		&"los_recall": func() -> bool: return true,
 	}
@@ -150,6 +152,7 @@ func _per_rpc_arguments() -> void:
 		&"request_streak_choice": func() -> bool: return not RpcGuard.sane_list(range(500)),
 		&"rc_drive": func() -> bool: return not RpcGuard.finite_args([0.5, NAN]),
 		&"los_input": func() -> bool: return not RpcGuard.finite_args([Vector3(1, 0, 0), NAN, 0.0]),
+		&"meteor_strike": func() -> bool: return not RpcGuard.finite_args([0.3, INF]),
 	}
 	for rpc in good:
 		_ok(bool(good[rpc].call()), "%s: normal arguments pass the argument layer" % rpc)

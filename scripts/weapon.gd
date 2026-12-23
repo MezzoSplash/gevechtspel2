@@ -331,7 +331,7 @@ static func ads_pose_for(fit: Dictionary, rest_pos: Vector3) -> Vector3:
 ## Chat, pause, a freeze, the killcam, the RC-XD and LOS all keep the gun from firing.
 ## Mouse capture is checked separately: a click that only releases the cursor is not a shot.
 func trigger_locked() -> bool:
-	return Game.chat_open or Game.pause_open or Game.play_locked() or Game.rc_view or Game.los_view
+	return Game.chat_open or Game.pause_open or Game.play_locked() or Game.rc_view or Game.los_view or Meteor.riding_here()
 
 
 ## Mouse sensitivity factor while aiming: the sniper scope uses the player's ADS setting,

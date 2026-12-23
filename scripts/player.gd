@@ -609,11 +609,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Game.chat_open or Game.pause_open:
 		return
-	if event.is_action_pressed("grenade") and not is_dead and not Game.play_locked() and not Game.rc_view and not Game.los_view:
+	if event.is_action_pressed("grenade") and not is_dead and not Game.play_locked() and not Game.rc_view and not Game.los_view and not Meteor.riding_here():
 		_try_throw_grenade()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("throw_knife") and not is_dead and not Game.play_locked() and not Game.rc_view and not Game.los_view:
+	if event.is_action_pressed("throw_knife") and not is_dead and not Game.play_locked() and not Game.rc_view and not Game.los_view and not Meteor.riding_here():
 		_try_throw_knife()
 		get_viewport().set_input_as_handled()
 		return
@@ -796,7 +796,8 @@ func _physics_process(delta: float) -> void:
 	_spawn_protect = maxf(_spawn_protect - delta, 0.0)
 	_speed_tell_tick(delta)
 	if Game._is_match_authority():
-		_tick_style_track(delta)
+		if not Meteor.riding(self):
+			_tick_style_track(delta)
 		_check_kill_y()
 	if is_bot:
 		if Game.is_networked() and not multiplayer.is_server():
@@ -812,6 +813,7 @@ func _physics_process(delta: float) -> void:
 	if not is_local():
 		_flush_remote_pose()
 		_smooth_remote(delta)
+		Meteor.drive(self, delta) # #619: up there every machine moves the body itself
 		_tick_remote_anim(delta)
 		_apply_remote_visual()
 		_tick_feet(delta)
@@ -821,9 +823,10 @@ func _physics_process(delta: float) -> void:
 	_view.tick_begin(self)
 	# #141: a correction pulls the body toward the server's copy over a few frames; the movement tick
 	# below runs from where it lands.
-	_tick_correction(delta)
-	# The local human: one movement tick in phases (scripts/move_tick.gd).
-	MoveTick.run(self, delta)
+	if not Meteor.drive(self, delta):
+		_tick_correction(delta)
+		# The local human: one movement tick in phases (scripts/move_tick.gd).
+		MoveTick.run(self, delta)
 	_view.tick_end(self)
 	_tick_interact()
 

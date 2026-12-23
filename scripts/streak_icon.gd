@@ -35,6 +35,8 @@ func _draw() -> void:
 			_draw_shield(c, k)
 		&"blackout":
 			_draw_blackout(c, k)
+		&"meteor":
+			_draw_meteor(c, k)
 		_:
 			draw_circle(c, S * 0.2 * k, LINE)
 
@@ -110,3 +112,18 @@ func _draw_blackout(c: Vector2, k: float) -> void:
 	draw_arc(c, S * 0.42 * k, 0.0, TAU, 24, LINE * Color(1, 1, 1, 0.6), STROKE * k, true)
 	draw_circle(c, S * 0.1 * k, LINE)
 	draw_line(c + Vector2(-S * 0.92, S * 0.92) * k, c + Vector2(S * 0.92, -S * 0.92) * k, ACCENT, STROKE * 1.5 * k, true)
+
+
+## Meteor: a cut stone on its way down, with its tail and the floor it is about to hit.
+func _draw_meteor(c: Vector2, k: float) -> void:
+	var at := c + Vector2(-S * 0.18, S * 0.22) * k
+	var rock := PackedVector2Array()
+	for p in [Vector2(-0.46, 0.06), Vector2(-0.2, -0.4), Vector2(0.28, -0.36), Vector2(0.46, 0.08), Vector2(0.1, 0.44), Vector2(-0.3, 0.38)]:
+		rock.append(at + p * S * k)
+	draw_colored_polygon(rock, Color(LINE.r, LINE.g, LINE.b, 0.16))
+	draw_polyline(rock + PackedVector2Array([rock[0]]), LINE, STROKE * k, true)
+	draw_polyline(PackedVector2Array([rock[1], at + Vector2(0.06, 0.04) * S * k, rock[4]]), LINE, STROKE * k, true)
+	for p in [Vector2(-0.06, -0.98), Vector2(0.42, -0.94), Vector2(0.86, -0.56)]:
+		var from: Vector2 = c + p * S * k
+		draw_line(from, from + Vector2(-0.28, 0.3) * S * k, ACCENT, STROKE * k, true)
+	draw_line(c + Vector2(-S * 0.86, S * 0.92) * k, c + Vector2(S * 0.5, S * 0.92) * k, LINE, STROKE * k, true)

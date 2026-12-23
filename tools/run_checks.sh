@@ -20,9 +20,9 @@ echo "Godot: $GODOT ($("$GODOT" --version 2>/dev/null))"
 # two-process tests (each needs a dedicated server): run tools/net_grenade.sh, tools/net_los.sh,
 # tools/net_overdrive.sh, tools/net_defuse.sh and tools/net_claim.sh. check_net_spectate is the client
 # half of tools/net_spectate.sh (#431; its own CI job), check_net_master and check_net_board those of tools/net_master.sh (#425, #426). check_net_draw and net_draw_server are the halves of tools/net_draw.sh (#588).
-# check_net_streaks is one of the two clients of tools/net_streaks.sh (#617).
+# check_net_streaks and check_net_meteor are clients of tools/net_streaks.sh and tools/net_meteor.sh (#617, #619).
 # check_server_list needs a public server with the status port forwarded (#101), not a code bug.
-SKIP=(net_jitter_probe stress_host_join _check_guns check_net_grenade check_net_los check_net_overdrive check_net_defuse check_net_claim check_server_list check_net_late_join net_late_join_server check_net_spectate check_net_master check_net_board check_net_draw net_draw_server check_net_streaks net_streaks_server)
+SKIP=(net_jitter_probe stress_host_join _check_guns check_net_grenade check_net_los check_net_overdrive check_net_defuse check_net_claim check_server_list check_net_late_join net_late_join_server check_net_spectate check_net_master check_net_board check_net_draw net_draw_server check_net_streaks net_streaks_server check_net_meteor net_meteor_server)
 # Known failing checks (reported, do not fail the run). Format: name
 # Empty on purpose: a check that cannot pass where the runner lives belongs in SKIP with a reason,
 # not in a list that teaches everyone to ignore the red.

@@ -8,6 +8,8 @@ Release notes, newest first. Downloads are on the [Releases page](https://github
 
 **Nieuwe streaks voor 3 kills.** Naast de UAV kun je nu kiezen uit twee andere. **Crystal Shield** geeft 50 armour bovenop wat je al hebt, met een schildplaat erbij dus tot 90. Je ziet het kristal om iemand heen draaien en stuk voor stuk afbreken. Het blijft tot het stuk is of je doodgaat. **Blackout** geeft de vijand 20 seconden ruis op de minimap en haalt hun UAV uit de lucht. Bots gebruiken het schild ook.
 
+**Meteor, voor 5 kills.** Je schiet omhoog, kiest binnen ongeveer een seconde een plek en slaat daar in. Met de **vuurknop** ga je meteen, anders ga je vanzelf als de tijd om is. In de lucht kunnen ze je gewoon raken, en iedereen ziet kort van tevoren waar je neerkomt. Onder een laag plafond of met de vlag of bom start hij niet en houd je de streak.
+
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
 **Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.

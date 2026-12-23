@@ -1,10 +1,13 @@
 extends Node
 ## #617-#620: pictures of the new streaks in a real local match (needs a display, e.g. xvfb-run), from
-## the player and from an opponent, plus the choice menu. `-- out=/dir [only=shield|blackout|menu]`
+## the player and from an opponent, plus the choice menu. `-- out=/dir [only=shield|blackout|meteor|menu]`
+## With `film` it only plays the scene, for a video: godot --write-movie x.avi --fixed-fps 30 ... -- film only=meteor
 const MENU_SIZES := [Vector2i(1920, 1080), Vector2i(1024, 600)]
 
 var _out := "/home/gianni/OpenBot/Shared/gevechtspel2-streaks617"
 var _only := ""
+var _film := false
+var _rider: Player # a stand-in opponent whose Meteor this tool drives (its brain is off)
 var _main: Node
 var _me: Player
 var _foe: Player
@@ -16,10 +19,13 @@ func _ready() -> void:
 			_out = a.substr(4)
 		elif a.begins_with("only="):
 			_only = a.substr(5)
+		elif a == "film":
+			_film = true
 	DirAccess.make_dir_recursive_absolute(_out)
-	get_window().size = Vector2i(1280, 720)
+	if not _film:
+		get_window().size = Vector2i(1280, 720)
 	Game.set_msaa(0) # the software renderer is slow enough
-	Game.set_render_scale(0.6)
+	Game.set_render_scale(1.0 if _film else 0.6)
 	Game.set_shadow_quality(0)
 	Game.set_gfx_quality(0)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -34,6 +40,8 @@ func _ready() -> void:
 			await _shield()
 		if _only in ["", "blackout"]:
 			await _blackout()
+		if _only in ["", "meteor"]:
+			await _meteor()
 	get_tree().quit()
 
 
@@ -47,7 +55,7 @@ func _menu() -> void:
 		for size: Vector2i in MENU_SIZES:
 			get_window().size = size
 			await get_tree().create_timer(0.3).timeout
-			for id in [&"shield", &"blackout"]:
+			for id in [&"shield", &"blackout", &"meteor"]:
 				ed.refresh()
 				ed.focus_index(ed.index_of(id))
 				await _grab("menu_%s_%s_%d" % [loc, id, size.x])
@@ -113,7 +121,75 @@ func _blackout() -> void:
 	await _grab("blackout_2_owner")
 
 
+## Mine first, from start to landing; then the same thing done to me.
+func _meteor() -> void:
+	_me.global_position = Vector3(0.0, 0.05, 24.0)
+	_look(Vector3(0.0, 1.5, 0.0))
+	_foe.global_position = Vector3(1.5, 0.05, 8.0)
+	_me._spawn_protect = 0.0
+	await get_tree().create_timer(1.0).timeout
+	Meteor.launch(_me)
+	await get_tree().create_timer(0.25).timeout
+	await _grab("meteor_player_0_up")
+	var t := 0.0
+	var from := Vector2(_me._yaw, _me._pitch)
+	while t < 0.7:
+		t += get_process_delta_time()
+		_look(Vector3(0.0, 0.0, 8.5), from, smoothstep(0.0, 0.7, t))
+		await get_tree().process_frame
+	await _grab("meteor_player_1_aim")
+	Input.action_press("fire")
+	await get_tree().create_timer(0.1).timeout
+	Input.action_release("fire")
+	await get_tree().create_timer(0.2).timeout
+	await _grab("meteor_player_2_fall")
+	while Meteor.for_owner(1) != null:
+		await get_tree().physics_frame
+	await get_tree().create_timer(0.12).timeout
+	await _grab("meteor_player_3_impact")
+	await get_tree().create_timer(1.5).timeout
+
+	_rider = Game.players().filter(func(p: Player) -> bool: return p != _me and not p.is_dead)[0]
+	_rider.global_position = Vector3(5.0, 0.05, -2.0)
+	_me.global_position = Vector3(0.0, 0.05, 24.0)
+	_look(Vector3(3.0, 5.5, 0.0))
+	Game.set_hp(_me, Player.MAX_HP)
+	await get_tree().create_timer(1.0).timeout
+	var space := _me.get_world_3d().direct_space_state
+	Meteor.begin(_rider.peer_id, _rider.global_position, _rider.global_position + Vector3.UP * MeteorAim.rise(space, _rider.global_position, Meteor.HEIGHT))
+	await get_tree().create_timer(0.2).timeout
+	await _grab("meteor_opponent_0_up")
+	await get_tree().create_timer(0.8).timeout
+	var m := Meteor.for_owner(_rider.peer_id)
+	m._strike(_rider, Vector3(1.0, 0.0, 14.0))
+	await get_tree().create_timer(0.28).timeout
+	await _grab("meteor_opponent_1_fall")
+	while Meteor.for_owner(_rider.peer_id) != null:
+		await get_tree().physics_frame
+	await get_tree().create_timer(0.12).timeout
+	await _grab("meteor_opponent_2_impact")
+	await get_tree().create_timer(1.5).timeout
+
+
+func _physics_process(delta: float) -> void:
+	if _rider != null and is_instance_valid(_rider):
+		Meteor.drive(_rider, delta)
+
+
+func _look(at: Vector3, from := Vector2.INF, share := 1.0) -> void:
+	var d := at - (_me.global_position + Vector3.UP * 1.6)
+	var to := Vector2(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+	if from.is_finite():
+		to = Vector2(lerp_angle(from.x, to.x, share), lerpf(from.y, to.y, share))
+	_me._yaw = to.x
+	_me._pitch = to.y
+	_me.rotation.y = to.x
+	_me.head.rotation.x = to.y
+
+
 func _grab(what: String) -> void:
+	if _film:
+		return
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, what])

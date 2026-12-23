@@ -64,6 +64,7 @@ static func clear_peer_hp(game: GameState, peer_id: int) -> void:
 	RcXd.abort_for(peer_id)
 	LosHands.abort_for(peer_id)
 	Overdrive.abort_for(peer_id) # #388
+	Meteor.abort_for(peer_id) # #619
 	game.pings.erase(peer_id)
 	game._fire_credit.erase(peer_id)
 	if game.melee:
@@ -512,6 +513,8 @@ static func weapon_display_name(game: GameState, weapon_id: StringName) -> Strin
 		return d.display_name
 	if game._KILL_SOURCE_NAMES.has(weapon_id):
 		return str(game._KILL_SOURCE_NAMES[weapon_id])
+	if StreakDefs.has(weapon_id):
+		return StreakDefs.name_of(weapon_id)
 	return String(weapon_id).replace("_", " ").capitalize()
 
 
