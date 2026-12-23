@@ -184,7 +184,7 @@ func _maps() -> void:
 					var at := MeteorAim.landing(space, home + Vector3.UP * up, TAU * i / 16.0, pitch, home)
 					n += 1
 					home_n += int(at == home)
-					if not at.is_finite() or at.y <= Maps.kill_y(id) + 0.01 or not MeteorAim.inside(at) or not _stands(space, at):
+					if not at.is_finite() or at.y <= Maps.kill_y(id) + 0.01 or (box.has_volume() and not box.grow(0.01).has_point(at)) or not _stands(space, at):
 						bad = "%s from %s" % [at, home]
 		_ok(bad == "" and n > 500, "%s: %d landings on a floor inside (%d at the start, %d spawns without room) %s" % [id, n, home_n, low, bad])
 
