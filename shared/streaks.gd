@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Humans and bots (bots have negative ids). Death clears this life's count, not a streak already earned.
 ## The player's pick (#387) decides which streaks bank: 3 banks the UAV, 5 the RC-XD, 7 LOS by default,
-## and a slot holds whatever was picked for it. Each stays until Enter uses it, or until start_round
+## and a slot holds whatever was picked for it. Each stays until its key or Enter uses it, or until start_round
 ## clears every charge for the next round. Bots never bank LOS: they do not pilot the hands.
 static func bump_streak(g: GameState, killer_peer_id: int, victim_peer_id: int) -> void:
 	if victim_peer_id != 0:

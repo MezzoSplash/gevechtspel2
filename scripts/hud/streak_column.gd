@@ -2,10 +2,11 @@ class_name StreakColumn
 extends RefCounted
 ## The scorestreak column on the left of the HUD (part of the HUD): the pips (what you have), a slot per
 ## picked streak, the arrow-key selection, the RC-XD drive line and the announcer lines. Text only where
-## it helps (#596): the next streak you can earn says what it still needs, the selected ready one which
-## key fires it; a ready slot lights up, a slot without a streak is not drawn. The HUD owns the scene
-## nodes and the popups ("UAV by X"); it forwards set_streak / set_rc_drive / ... here. #387: the slots
-## show the player's pick (UAV/RC-XD/LOS by default), set with set_choice.
+## it helps (#596): the next streak you can earn says what it still needs, a ready one which key fires
+## it (#615; on the controller only the selected one, there one button fires them all); a ready slot
+## lights up, a slot without a streak is not drawn. The HUD owns the scene nodes and the popups ("UAV by
+## X"); it forwards set_streak / set_rc_drive / ... here. #387: the slots show the player's pick
+## (UAV/RC-XD/LOS by default), set with set_choice.
 
 ## Unlit pip, and unlit on a reward's kill (UAV, RC-XD, LOS).
 const PIP_OFF := Color(1, 1, 1, 0.12)
@@ -100,7 +101,7 @@ func build() -> void:
 
 
 ## A new radar charge plays "Radar on standby", a new RC-XD charge "RC-XD ready for deployment".
-## Only the player who owns the streak gets this. The slot stays armed until Enter, including after death.
+## Only the player who owns the streak gets this. The slot stays armed until its key or Enter, including after death.
 ## #494: in a style mode the counter and the slot costs are style points, not kills.
 var style_mode := false
 
@@ -261,11 +262,20 @@ func _refresh_extras() -> void:
 			continue
 		var on_shell := i == sel and (charges & _charge_bit(i)) != 0 # refresh paints that slot pale
 		c.text = ""
-		if on_shell:
-			c.text = Game.prompt_key("use_streak")
+		if (charges & _charge_bit(i)) != 0:
+			c.text = _fire_key(i)
 		elif i == next:
 			c.text = _still_needed(_price(i) - n)
 		c.add_theme_color_override("font_color", HudLayout.SLOT_TEXT_ON if on_shell else Color(0.80, 0.84, 0.89))
+
+
+## The key that fires ready slot i: its own (#615). Without one, and on the controller, the selected slot
+## names the button that fires the selection.
+func _fire_key(i: int) -> String:
+	var own: String = Keybinds.STREAK_ACTIONS[i]
+	if not PadInput.active and Keybinds.first_code(Game, own) != "":
+		return Game.prompt_key(own)
+	return Game.prompt_key("use_streak") if i == sel else ""
 
 
 ## The slot you earn next: the cheapest one you do not have yet and still have to get to. -1: none.
@@ -287,6 +297,8 @@ func _still_needed(left: int) -> String:
 ## A few times a second: a rebound key or picking up the controller changes the texts that name a key.
 func refresh_keys() -> void:
 	var now := Game.prompt_key("use_streak") + "|" + Game.prompt_key("fire")
+	for a in Keybinds.STREAK_ACTIONS:
+		now += "|" + Game.prompt_key(a)
 	if now == _keys:
 		return
 	_keys = now
@@ -316,6 +328,11 @@ func _id_at(i: int) -> StringName:
 	if i < 0 or i >= choice.size():
 		return &""
 	return StringName(choice[i])
+
+
+## True for the slot that holds LOS: its key also calls the hands back.
+func is_los(i: int) -> bool:
+	return _id_at(i) == &"los"
 
 
 func _slot_name(i: int) -> String:

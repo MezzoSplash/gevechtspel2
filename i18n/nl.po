@@ -537,12 +537,6 @@ msgstr "Wapen 1"
 msgid "Weapon 2"
 msgstr "Wapen 2"
 
-msgid "Weapon 3"
-msgstr "Wapen 3"
-
-msgid "Weapon 4"
-msgstr "Wapen 4"
-
 msgid "Melee"
 msgstr "Melee"
 
@@ -554,6 +548,15 @@ msgstr "Werpmes"
 
 msgid "Plant / defuse"
 msgstr "Planten / ontmantelen"
+
+msgid "Streak 1"
+msgstr "Streak 1"
+
+msgid "Streak 2"
+msgstr "Streak 2"
+
+msgid "Streak 3"
+msgstr "Streak 3"
 
 msgid "Use streak"
 msgstr "Streak gebruiken"

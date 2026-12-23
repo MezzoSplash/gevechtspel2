@@ -195,10 +195,6 @@ func _process(delta: float) -> void:
 			_equip(0)
 		elif Input.is_action_just_pressed("weapon_2"):
 			_equip(1)
-		elif Input.is_action_just_pressed("weapon_3"):
-			_equip(2)
-		elif Input.is_action_just_pressed("weapon_4"):
-			_equip(3)
 		elif _reload_left > 0.0 or _melee_left > 0.0 or (def != null and def.melee):
 			pass
 		elif Input.is_action_just_pressed("reload") and ammo < def.mag_size and def.mag_size > 0:
