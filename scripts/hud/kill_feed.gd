@@ -18,6 +18,7 @@ const ICONS := {
 	&"slug": preload("res://assets/ui/icon_slug.svg"),
 	&"rcxd": preload("res://assets/ui/icon_rcxd.svg"),
 	&"meteor": preload("res://assets/ui/icon_meteor.svg"),
+	&"gravity": preload("res://assets/ui/icon_gravity.svg"),
 	&"fall": preload("res://assets/ui/icon_fall.svg"), # kill_y (map drop), see player._check_kill_y
 	&"bomb": preload("res://assets/ui/icon_rcxd.svg"), # #161 the Defuse blast: the charge icon
 }

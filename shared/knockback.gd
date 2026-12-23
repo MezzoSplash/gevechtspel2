@@ -1,5 +1,5 @@
 class_name Knockback
-## Blast knockback (frag, RC-XD, Meteor). Server/offline only: it works out the push and hands it to
+## Blast knockback (frag, RC-XD, Meteor, Gravity Bomb). Server/offline only: it works out the push and hands it to
 ## whoever simulates the body. Players move on their own machine, so the push is sent to the
 ## owner (Game.sync_knockback); bots and the host's own pawn are pushed directly. RC-XD cars:
 ## the authority car is pushed, and the driver's predicted copy is told (Game.sync_rc_kick).

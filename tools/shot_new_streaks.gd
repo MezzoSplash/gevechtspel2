@@ -1,6 +1,6 @@
 extends Node
 ## #617-#620: pictures of the new streaks in a real local match (needs a display, e.g. xvfb-run), from
-## the player and from an opponent, plus the choice menu. `-- out=/dir [only=shield|blackout|meteor|menu]`
+## the player and from an opponent, plus the choice menu. `-- out=/dir [only=shield|blackout|meteor|gravity|menu]`
 ## With `film` it only plays the scene, for a video: godot --write-movie x.avi --fixed-fps 30 ... -- film only=meteor
 const MENU_SIZES := [Vector2i(1920, 1080), Vector2i(1024, 600)]
 
@@ -42,6 +42,8 @@ func _ready() -> void:
 			await _blackout()
 		if _only in ["", "meteor"]:
 			await _meteor()
+		if _only in ["", "gravity"]:
+			await _gravity()
 	get_tree().quit()
 
 
@@ -55,7 +57,7 @@ func _menu() -> void:
 		for size: Vector2i in MENU_SIZES:
 			get_window().size = size
 			await get_tree().create_timer(0.3).timeout
-			for id in [&"shield", &"blackout", &"meteor"]:
+			for id in [&"shield", &"blackout", &"meteor", &"gravity"]:
 				ed.refresh()
 				ed.focus_index(ed.index_of(id))
 				await _grab("menu_%s_%s_%d" % [loc, id, size.x])
@@ -169,6 +171,60 @@ func _meteor() -> void:
 	await get_tree().create_timer(0.12).timeout
 	await _grab("meteor_opponent_2_impact")
 	await get_tree().create_timer(1.5).timeout
+
+
+## Mine first: thrown at an opponent, who is pulled in. Then one of theirs, with me in it.
+func _gravity() -> void:
+	_me.global_position = Vector3(-18.0, 0.05, 28.0)
+	_look(Vector3(-7.0, 1.5, 28.0))
+	_foe.global_position = Vector3(-2.0, 0.05, 27.0)
+	_foe._spawn_protect = 0.0
+	_foe.set_physics_process(true) # its brain is off: only the pull moves it
+	Game.set_hp(_foe, Player.MAX_HP)
+	await get_tree().create_timer(1.0).timeout
+	GravityBomb.launch(_me)
+	await get_tree().create_timer(0.3).timeout
+	await _grab("gravity_player_0_throw")
+	await _bomb_down()
+	await get_tree().create_timer(0.5).timeout
+	await _grab("gravity_player_1_pull")
+	await get_tree().create_timer(1.1).timeout
+	await _grab("gravity_player_2_hot")
+	while not GravityBomb._live.is_empty():
+		await get_tree().physics_frame
+	await get_tree().create_timer(0.1).timeout
+	await _grab("gravity_player_3_blast")
+	await get_tree().create_timer(1.5).timeout
+
+	var them: Player = Game.players().filter(func(p: Player) -> bool: return p != _me and not p.is_dead)[0]
+	them.global_position = Vector3(-18.0, 0.05, 28.0)
+	_me.global_position = Vector3(2.5, 0.05, 28.0)
+	them.look_at(Vector3(_me.global_position.x, them.global_position.y, _me.global_position.z))
+	_me._spawn_protect = 0.0
+	Game.set_hp(_me, Player.MAX_HP)
+	_look(Vector3(-5.0, 0.6, 28.0))
+	await get_tree().create_timer(1.0).timeout
+	GravityBomb.launch(them, Vector3(1.0, 0.05, 0.0).normalized())
+	await get_tree().create_timer(0.35).timeout
+	await _grab("gravity_opponent_0_coming")
+	await _bomb_down()
+	await get_tree().create_timer(0.4).timeout
+	await _grab("gravity_opponent_1_pulled")
+	_look(Vector3(30.0, 1.6, 28.0)) # turn round and run
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	while not GravityBomb._live.is_empty():
+		await get_tree().physics_frame
+	_look(Vector3(-3.0, 1.0, 28.0))
+	await _grab("gravity_opponent_2_away")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	await get_tree().create_timer(1.0).timeout
+
+
+func _bomb_down() -> void:
+	while not GravityBomb._live.is_empty() and GravityBomb._live.values()[0].phase == GravityBomb.Phase.FLY:
+		await get_tree().physics_frame
 
 
 func _physics_process(delta: float) -> void:

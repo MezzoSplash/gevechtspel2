@@ -1,6 +1,6 @@
 class_name StreakBlast
 extends RefCounted
-## The blast of a streak that goes off (RC-XD, Meteor): damage that falls off over a radius, a wall is a
+## The blast of a streak that goes off (RC-XD, Meteor, Gravity Bomb): damage that falls off over a radius, a wall is a
 ## wall, no teammates. Server authority only; the push is Knockback's.
 
 

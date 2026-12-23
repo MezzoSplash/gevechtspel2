@@ -808,6 +808,7 @@ func _physics_process(delta: float) -> void:
 			return
 		if _bot_brain:
 			_bot_brain.physics_tick(delta)
+		GravityBomb.drag(self, delta) # #620
 		_tick_feet(delta)
 		return
 	if not is_local():
@@ -827,6 +828,7 @@ func _physics_process(delta: float) -> void:
 		_tick_correction(delta)
 		# The local human: one movement tick in phases (scripts/move_tick.gd).
 		MoveTick.run(self, delta)
+		GravityBomb.drag(self, delta) # #620
 	_view.tick_end(self)
 	_tick_interact()
 
@@ -942,9 +944,9 @@ func _flush_remote_pose() -> void:
 	PawnNet.push_remote_pose(self, _pose_rx_pos, _pose_rx_sent)
 
 
-## #B1: the horizontal cap a claim is judged against, raised while Overdrive runs.
+## #B1: the horizontal cap a claim is judged against, raised while Overdrive runs or a Gravity Bomb pulls.
 func claim_h_cap() -> float:
-	return NET_CLAIM_H_CAP * Overdrive.claim_cap_mult(self)
+	return NET_CLAIM_H_CAP * Overdrive.claim_cap_mult(self) + GravityBomb.claim_extra(self)
 
 
 ## #B1 server authority over position. Accept a claim only if the pawn could have reached it since the

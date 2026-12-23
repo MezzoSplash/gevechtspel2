@@ -10,6 +10,8 @@ Release notes, newest first. Downloads are on the [Releases page](https://github
 
 **Meteor, voor 5 kills.** Je schiet omhoog, kiest binnen ongeveer een seconde een plek en slaat daar in. Met de **vuurknop** ga je meteen, anders ga je vanzelf als de tijd om is. In de lucht kunnen ze je gewoon raken, en iedereen ziet kort van tevoren waar je neerkomt. Onder een laag plafond of met de vlag of bom start hij niet en houd je de streak.
 
+**Gravity Bomb, ook voor 5 kills.** De streaktoets gooit hem meteen in je kijkrichting. Waar hij landt trekt hij vijanden binnen 7 meter 2 seconden naar zich toe, en dan ontploft hij. Muren houden hem tegen. Sta je aan de rand, dan kom je weg met een sprint, een dive of je grapple. Van je eigen bom kun je ook schade krijgen. Bots gooien hem ook.
+
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
 **Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.

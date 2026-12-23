@@ -19,6 +19,7 @@ const GAMEPLAY: Array[String] = [
 	"sync_los_spawn", "sync_los_pose", "sync_los_end", "sync_los_chain", "los_input", "los_melee", "los_recall",
 	"sync_overdrive", "sync_overdrive_end", "sync_shield",
 	"sync_meteor", "sync_meteor_strike", "sync_meteor_end", "meteor_strike",
+	"sync_gravity_spawn", "sync_gravity_land", "sync_gravity_end",
 	"request_streak", "rc_drive", "rc_detonate", "sync_rc_kick", "sync_rc_spawn", "sync_rc_pose",
 	"sync_rc_end", "sync_rc_hp", "sync_grenade_spawn", "sync_grenade_pose", "sync_grenade_boom",
 	"sync_knife_spawn", "request_reload", "request_defuse_hold",

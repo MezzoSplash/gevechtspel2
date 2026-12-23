@@ -72,6 +72,7 @@ const GRAPPLE := &"grapple" # the shooter is on the grapple rope (or just let go
 const WALL_TO_WALL := &"wall2wall" # not a kill (now a combo move, see Combo)
 const RCXD := &"rcxdkill" # #87: the RC-XD streak had no tricks, so in style modes its kills were worth nothing
 const METEOR := &"meteorkill" # #619
+const GRAVITY := &"gravitykill" # #620
 const LOS := &"los" # melee kill during the hands streak, only if the BODY is still fast
 const LOS_LONG := &"loslong" # the same, snapped in from far: the hands cross the map
 const LOS_CHAIN := &"loschain" # #384: the second and third kill of one LOS, without touching down
@@ -86,7 +87,7 @@ const POINTS := {
 	POINT_BLANK: 100, DOUBLE: 150, SPRAY: 150, HS_STREAK: 200, SURF: 150, DROP: 100,
 	RUN_GUN: 125, HOSE: 150, QUICKDRAW: 150, SIX_SHOOTER: 200, MOW: 200, SLUG_SNIPE: 125, YEET: 250, YEET_X2: 500,
 	LINE: 100, LINE_X2: 200,
-	WALLRUN: 175, WALLJUMP: 200, DIVE: 150, ROLL: 125, GRAPPLE: 175, WALL_TO_WALL: 75, RCXD: 150, METEOR: 150, LOS: 175, LOS_LONG: 350, LOS_CHAIN: 250, COMBO: 0,
+	WALLRUN: 175, WALLJUMP: 200, DIVE: 150, ROLL: 125, GRAPPLE: 175, WALL_TO_WALL: 75, RCXD: 150, METEOR: 150, GRAVITY: 150, LOS: 175, LOS_LONG: 350, LOS_CHAIN: 250, COMBO: 0,
 }
 const LABELS := {
 	NOSCOPE: "NOSCOPE", SPIN: "360 NOSCOPE", AIRSHOT: "AIRSHOT", LONGSHOT: "LONGSHOT",
@@ -97,11 +98,11 @@ const LABELS := {
 	YEET: "YEET", YEET_X2: "YEET ×2",
 	LINE: "LINE", LINE_X2: "LINE ×2",
 	WALLRUN: "WALLRUN KILL", WALLJUMP: "WALL JUMP KILL", DIVE: "DIVE KILL", ROLL: "ROLL KILL", GRAPPLE: "GRAPPLE KILL",
-	WALL_TO_WALL: "WALL TO WALL", RCXD: "RCXPLODIE KILL", METEOR: "METEOR KILL", LOS: "LOS", LOS_LONG: "LOS LONG", LOS_CHAIN: "LOS CHAIN", COMBO: "COMBO",
+	WALL_TO_WALL: "WALL TO WALL", RCXD: "RCXPLODIE KILL", METEOR: "METEOR KILL", GRAVITY: "GRAVITY KILL", LOS: "LOS", LOS_LONG: "LOS LONG", LOS_CHAIN: "LOS CHAIN", COMBO: "COMBO",
 }
 ## Biggest first in popups and the kill feed.
 const ORDER: Array[StringName] = [
-	COMBO, LINE_X2, LINE, WALL_TO_WALL, YEET_X2, YEET, SPIN, LOS_CHAIN, LOS_LONG, WALLJUMP, WALLRUN, GRAPPLE, LOS, HS_STREAK, SIX_SHOOTER, MOW, NOSCOPE, SPRAY, DOUBLE, HOSE, QUICKDRAW, SURF, RCXD, METEOR,
+	COMBO, LINE_X2, LINE, WALL_TO_WALL, YEET_X2, YEET, SPIN, LOS_CHAIN, LOS_LONG, WALLJUMP, WALLRUN, GRAPPLE, LOS, HS_STREAK, SIX_SHOOTER, MOW, NOSCOPE, SPRAY, DOUBLE, HOSE, QUICKDRAW, SURF, RCXD, METEOR, GRAVITY,
 	SLUG_SNIPE, DIVE, RUN_GUN, POINT_BLANK, ROLL, DROP, AIRSHOT, LONGSHOT,
 ]
 const MOVE_RECENT := 0.3 # s: wallrun/dive state seen on the server this recently still counts (sync jitter)
@@ -136,7 +137,7 @@ const SLUG_SNIPE_M := 25.0 # slug bots fight at 14 m; the pellet shotgun is usel
 const CHAIN_WINDOW := 8.0 # seconds between trick kills that still chain
 const CHAIN_STEP := 0.25
 const CHAIN_MAX := 2.0
-# Grenade kills: no tricks. RC-XD and Meteor kills get their own label only. The throwing knife has its own (YEET) and is in neither list.
+# Grenade kills: no tricks. RC-XD, Meteor and Gravity Bomb kills get their own label only. The throwing knife has its own (YEET) and is in neither list.
 const GUNS: Array[StringName] = [&"rifle", &"pistol", &"shotgun", &"sniper", &"smg", &"revolver", &"lmg", &"slug"]
 const MOVE_WEAPONS: Array[StringName] = [&"rifle", &"pistol", &"shotgun", &"sniper", &"smg", &"revolver", &"lmg", &"slug", &"melee", &"shank"]
 
@@ -188,6 +189,8 @@ static func detect(c: Dictionary) -> Array[StringName]:
 		out.append(RCXD)
 	if weapon == &"meteor":
 		out.append(METEOR)
+	if weapon == &"gravity":
+		out.append(GRAVITY)
 	if weapon == &"knife":
 		out.append(YEET_X2 if bool(c.get("knife_air", false)) else YEET)
 	if MOVE_WEAPONS.has(weapon):
