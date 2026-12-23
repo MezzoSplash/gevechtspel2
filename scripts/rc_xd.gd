@@ -429,11 +429,7 @@ func _build_body() -> void:
 
 
 func _mesh_bounds(model: Node3D) -> AABB:
-	return _body.mesh_bounds(model)
-
-
-func _add_team_mark(top_y: float) -> void:
-	_body.team_mark(self, top_y)
+	return RcXdBody.mesh_bounds(model)
 
 
 func _local_driver() -> bool:

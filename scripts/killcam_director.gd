@@ -66,7 +66,7 @@ static func action_at(frames: Array, events: Array, i: int, killer: int, victim 
 		return false
 	if int(st[6]) != Player.MOVE_NONE: # any move: wallrun, slide, dive, roll, surf
 		return true
-	if killer_speed(frames, i, killer) >= DULL_SPEED:
+	if maxf(killer_speed(frames, i, killer), KillcamStreaks.speed(frames, i, killer)) >= DULL_SPEED:
 		return true
 	var t := float(frames[i][0])
 	for e in events:

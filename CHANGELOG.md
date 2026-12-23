@@ -12,6 +12,8 @@ Release notes, newest first. Downloads are on the [Releases page](https://github
 
 **Gravity Bomb, ook voor 5 kills.** De streaktoets gooit hem meteen in je kijkrichting. Waar hij landt trekt hij vijanden binnen 7 meter 2 seconden naar zich toe, en dan ontploft hij. Muren houden hem tegen. Sta je aan de rand, dan kom je weg met een sprint, een dive of je grapple. Van je eigen bom kun je ook schade krijgen. Bots gooien hem ook.
 
+**Killcam.** Een kill met **LOS** of **RCXplodie** zie je in de killcam nu zoals de killer hem speelde. Je vliegt mee met de handen tot de klap en ziet zijn lichaam erachteraan komen, of je rijdt mee met het autootje tot het ontploft. De naam van de streak staat naast de kill.
+
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
 **Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.

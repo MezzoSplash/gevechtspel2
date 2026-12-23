@@ -76,6 +76,7 @@ var _hud: CanvasItem
 var _hud_was_visible := false
 var _prev_cam: Camera3D
 var _cam: Camera3D
+var _streaks: KillcamStreaks # #624: hands, cars and the camera that follows them
 var _cam_kick := 0.0
 var _rest := Vector3(0.24, -0.18, -0.42)
 var _overlay: CanvasLayer
@@ -551,6 +552,8 @@ func _break_ghost(peer_id: int, killer: int, headshot: bool) -> void:
 	var kg: Variant = _ghosts.get(killer)
 	if killer != peer_id and kg != null:
 		from = (kg.root as Node3D).global_position + Vector3.UP * Player.STAND_EYE
+		if _streaks and _streaks.source().is_finite():
+			from = _streaks.source()
 	CrystalShatter.break_body(g.body, from, headshot)
 	g["broken"] = true
 	root.visible = false

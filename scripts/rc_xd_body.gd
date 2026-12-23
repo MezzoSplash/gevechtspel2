@@ -14,26 +14,32 @@ const DAMP := 13.0
 const BODY_SCENE := preload("res://assets/gadgets/RCExplody.glb")
 
 
-## Scaled onto the existing hitbox: shots still use `RcXd.WIDTH` / `HEIGHT` / `LENGTH`.
 func build(car: RcXd) -> void:
-	car._tilt_node = Node3D.new()
-	car._tilt_node.name = "Tilt"
+	car._tilt_node = make(car.owner_team)
 	car.add_child(car._tilt_node)
+
+
+## The model on its tilt node, for the match and for the killcam (#624). Scaled onto the existing
+## hitbox: shots still use `RcXd.WIDTH` / `HEIGHT` / `LENGTH`.
+static func make(team: int) -> Node3D:
+	var tilt := Node3D.new()
+	tilt.name = "Tilt"
 	var model := BODY_SCENE.instantiate() as Node3D
 	model.name = "Body"
 	model.rotation.y = PI
-	car._tilt_node.add_child(model)
+	tilt.add_child(model)
 	var bounds := mesh_bounds(model)
 	var span := maxf(bounds.size.z, 0.05)
 	model.scale = Vector3.ONE * (RcXd.LENGTH / span)
 	bounds = mesh_bounds(model)
 	var mid := bounds.get_center()
 	model.position -= Vector3(mid.x, bounds.position.y + RcXd.HEIGHT * 0.5, mid.z)
-	team_mark(car, -RcXd.HEIGHT * 0.5 + bounds.size.y)
+	team_mark(tilt, team, -RcXd.HEIGHT * 0.5 + bounds.size.y)
+	return tilt
 
 
 ## The whole subtree in the model's own space: a GLB nests meshes under plain nodes.
-func mesh_bounds(model: Node3D) -> AABB:
+static func mesh_bounds(model: Node3D) -> AABB:
 	var acc := AABB()
 	var has := false
 	var stack: Array = [[model, model.transform]]
@@ -54,12 +60,12 @@ func mesh_bounds(model: Node3D) -> AABB:
 
 
 ## The GLB uses one paint for both teams. The roof bar is how you tell them apart.
-func team_mark(car: RcXd, top_y: float) -> void:
+static func team_mark(tilt: Node3D, team: int, top_y: float) -> void:
 	var mark := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.08, 0.02, 0.36)
 	mark.mesh = box
-	var paint := Player.team_color(car.owner_team)
+	var paint := Player.team_color(team)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = paint
 	mat.emission_enabled = true
@@ -69,7 +75,7 @@ func team_mark(car: RcXd, top_y: float) -> void:
 	mark.material_override = mat
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mark.position = Vector3(0.0, top_y - 0.005, 0.0)
-	car._tilt_node.add_child(mark)
+	tilt.add_child(mark)
 
 
 ## Pitch on throttle and brake, roll in a turn, a bob after landing. Body only.
