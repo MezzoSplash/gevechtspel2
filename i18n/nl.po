@@ -744,6 +744,9 @@ msgstr "50 armour bovenop wat je hebt, tot het breekt."
 msgid "20 s of noise on the enemy's minimap; takes down their UAV."
 msgstr "20 s ruis op de minimap van de vijand; haalt hun UAV neer."
 
+msgid "Shoot up, pick a spot and come down on it."
+msgstr "Schiet omhoog, kies een plek en sla daar in."
+
 msgid "Drive a remote car and blow it up next to the enemy."
 msgstr "Bestuur een radiografische auto en laat hem naast de vijand ontploffen."
 

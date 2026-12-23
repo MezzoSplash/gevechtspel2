@@ -526,6 +526,7 @@ static func next_round(g: Node) -> void:
 		RcXd.abort_for(id)
 		LosHands.abort_for(id)
 		Overdrive.abort_for(id)
+		Meteor.abort_for(id)
 	g._clear_round_streaks()
 	g.clear_radar()
 	for p in g.players():

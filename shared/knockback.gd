@@ -1,5 +1,5 @@
 class_name Knockback
-## Blast knockback (frag, RC-XD). Server/offline only: it works out the push and hands it to
+## Blast knockback (frag, RC-XD, Meteor). Server/offline only: it works out the push and hands it to
 ## whoever simulates the body. Players move on their own machine, so the push is sent to the
 ## owner (Game.sync_knockback); bots and the host's own pawn are pushed directly. RC-XD cars:
 ## the authority car is pushed, and the driver's predicted copy is told (Game.sync_rc_kick).
@@ -25,7 +25,7 @@ static func impulse_for(pos: Vector3, body_pos: Vector3, radius: float, power: f
 	return dir * minf(power * f * mult, cap)
 
 
-static func blast(pos: Vector3, radius: float, power: float, source_peer: int, source_team: int, skip_car: Node = null) -> void:
+static func blast(pos: Vector3, radius: float, power: float, source_peer: int, source_team: int, skip_car: Node = null, own_too := true) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return
@@ -34,6 +34,8 @@ static func blast(pos: Vector3, radius: float, power: float, source_peer: int, s
 		if p == null or p.is_dead:
 			continue
 		var own := p.peer_id == source_peer
+		if own and not own_too:
+			continue
 		if not own and p.team_id == source_team and not Game.is_ffa():
 			continue
 		var centre := p.global_position + Vector3(0.0, 1.0, 0.0)

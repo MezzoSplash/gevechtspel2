@@ -122,7 +122,7 @@ static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
 	var p := g.player_for_peer(peer_id)
 	if p == null or p.is_dead:
 		return
-	if RcXd.for_owner(peer_id) != null or LosHands.for_owner(peer_id) != null:
+	if RcXd.for_owner(peer_id) != null or LosHands.for_owner(peer_id) != null or Meteor.for_owner(peer_id) != null:
 		return
 	# #388: one Overdrive at a time; activating again refreshes the clock instead of stacking.
 	var already_over := Overdrive.for_owner(peer_id) != null
@@ -140,6 +140,8 @@ static func try_activate_streak(g: GameState, peer_id: int, slot: int) -> void:
 		return
 	if bit == g.CHARGE_OVERDRIVE and not Overdrive.launch(p):
 		return
+	if bit == g.CHARGE_METEOR and not Meteor.launch(p):
+		return # no room above, no floor below, or carrying
 	if bit == g.CHARGE_SHIELD and not CrystalShield.launch(p):
 		return # still whole: nothing to add
 	if not (bit == g.CHARGE_OVERDRIVE and already_over):
@@ -221,6 +223,7 @@ static func clear_radar(g: GameState) -> void:
 	RcXd.abort_all()
 	LosHands.abort_all()
 	Overdrive.abort_all() # #388
+	Meteor.abort_all() # #619
 	CrystalShield.abort_all() # #617
 	Blackout.clear(g) # #618
 	g.los_view = false

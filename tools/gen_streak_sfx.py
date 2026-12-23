@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Killstreak sounds (#617, #618). Own work, CC0, no samples: python3 tools/gen_streak_sfx.py
+"""Killstreak sounds (#617-#619). Own work, CC0, no samples: python3 tools/gen_streak_sfx.py
 
   shield_up.wav     Crystal Shield on: four glass tones that climb into a chord
   shield_crack.wav  a shard comes off: a short glassy tick
   shield_break.wav  it breaks: a hard crack and a shower of glass
+  meteor_launch.wav Meteor off the ground: a thump and a rush of air that climbs
+  meteor_fall.wav   Meteor on its way down: a whistle and a roar that swell until it lands (0.55 s)
   blackout.wav      Blackout: a hum that sinks away, with a crackle of static on top
 
 Deterministic (fixed seeds), mono 44.1 kHz 16-bit, stdlib only. The helpers are gen_unknown_sfx's.
@@ -69,11 +71,44 @@ def blackout() -> list[float]:
     return fade(out, 3.0, 150.0)
 
 
+def meteor_launch() -> list[float]:
+    rng = random.Random(6191)
+    n = int(1.0 * SR)
+    air = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 2600.0)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / SR
+        phase += TAU * (90.0 + 520.0 * min(t / 0.45, 1.0) ** 1.5) / SR
+        env = min(t / 0.03, 1.0) * math.exp(-max(t - 0.25, 0.0) / 0.22)
+        out.append((air[i] * 1.5 + 0.28 * math.sin(phase) + 0.12 * math.sin(2.01 * phase)) * env)
+    put(out, 0.0, sine_burst(120.0, 0.3, 0.07, 1.1, drop_to=42.0))
+    put(out, 0.0, noise_burst(rng, 0.2, 0.03, 0.7, hp=700.0))
+    return room(fade(out, 1.0, 120.0))
+
+
+def meteor_fall() -> list[float]:
+    rng = random.Random(6192)
+    n = int(0.62 * SR)
+    air = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 1500.0)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        x = min(i / SR / 0.55, 1.0)
+        phase += TAU * (1500.0 - 1050.0 * x * x) / SR
+        env = 0.15 + 0.85 * x * x
+        flutter = 0.75 + 0.25 * math.sin(TAU * 31.0 * i / SR)
+        out.append((air[i] * 1.9 * flutter + 0.30 * math.sin(phase) + 0.10 * math.sin(2.0 * phase)) * env)
+    return fade(out, 6.0, 60.0)
+
+
 FILES = {
     "shield_up.wav": (shield_up, -6.0),
     "shield_crack.wav": (shield_crack, -6.0),
     "shield_break.wav": (shield_break, -3.0),
     "blackout.wav": (blackout, -5.0),
+    "meteor_launch.wav": (meteor_launch, -4.0),
+    "meteor_fall.wav": (meteor_fall, -4.0),
 }
 
 

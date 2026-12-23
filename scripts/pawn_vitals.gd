@@ -136,9 +136,11 @@ static func die(p: Player) -> void:
 		RcXd.abort_for(p.peer_id)
 		LosHands.abort_for(los_id)
 		Overdrive.abort_for(los_id) # #388: the buff dies with the body, it does not carry into the next life
+		Meteor.abort_for(los_id) # #619: dead in the air, no impact
 	elif p.is_local():
 		LosHands.abort_for(los_id)
 		Overdrive.abort_for(los_id, false)
+	Meteor.abort_for(los_id, false) # #619: a client that hears of the death first
 	CrystalShield.break_for(p) # #617
 	Game.killcam.note_death(p.peer_id)
 	p.velocity = Vector3.ZERO

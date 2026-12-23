@@ -11,8 +11,8 @@ static func detect(
 	game: Node, killer_peer_id: int, victim_peer_id: int, weapon_id: StringName, headshot: bool = false
 ) -> Array[StringName]:
 	var none: Array[StringName] = []
-	if weapon_id == &"rcxd":
-		return Style.detect({"weapon": weapon_id}) # #87: the RC blast has no shot context, but is a style kill
+	if weapon_id in [&"rcxd", &"meteor"]:
+		return Style.detect({"weapon": weapon_id}) # #87: a streak's blast has no shot context, but is a style kill
 	var shot_ctx: Dictionary = game._shot_ctx
 	if shot_ctx.is_empty():
 		return none

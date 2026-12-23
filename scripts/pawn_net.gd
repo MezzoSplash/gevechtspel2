@@ -116,6 +116,8 @@ static func push_remote_pose(p: Player, pos: Vector3, sent_ms: int = 0, at_ms: i
 		return
 	else:
 		_note_gap(p, arrival) # no stamp (an old server): only the arrival gaps tell how much buffer
+	if Meteor.riding(p):
+		return # #619: drawn along its own line until it is down
 	if p._pose_buf.is_empty():
 		# The first pose (a join, or after a cut) is drawn where it is, not slid over from wherever the
 		# node stood: the frame limiter would drag it across the map at walking speed.
@@ -326,6 +328,8 @@ static func pump_budget(p: Player, now_ms: int) -> void:
 ## modified client could teleport anywhere and shoot from there — and origin_plausible would agree,
 ## because it compares the shot against the position that same client just claimed.
 static func accept_claim(p: Player, v: Vector3, sent_ms := 0) -> void:
+	if Meteor.riding(p):
+		return # #619: the server moves this body, so there is nothing to claim
 	var now := Time.get_ticks_msec()
 	if _before_snap(p, v):
 		return
