@@ -88,6 +88,9 @@ func _reset() -> void:
 		p.velocity = Vector3.ZERO
 		p.hp = Player.MAX_HP
 		p.is_dead = false
+		# A dead pawn has no collision, which `is_dead = false` does not give back, and it respawns somewhere
+		# else later: bot 0 could not see bot 1 then. Full HP every tick does not stop two hits in one tick.
+		p._spawn_protect = INF
 		p.weapon.ammo = 30
 		var b := brains[i]
 		b.setup(p, null) # a fresh brain: no memory and no cached sight from the last run
@@ -103,7 +106,7 @@ func _window(cache: bool, ttl: int, ticks: int) -> int:
 	BotBrain.count_rays = true
 	BotBrain.los_rays = 0
 	for i in ticks:
-		# Nobody dies: the window has to measure the same crowd from start to end.
+		# Nobody dies (_reset): the window has to measure the same crowd from start to end.
 		for p in pawns:
 			p.hp = Player.MAX_HP
 			p.is_dead = false
