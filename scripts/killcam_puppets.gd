@@ -46,6 +46,8 @@ static func build_ghosts(k: Killcam, killer: int) -> void:
 			tag.visible = true
 			(g.root as Node3D).add_child(tag)
 	tmpl.free()
+	if k._cam:
+		k._streaks = KillcamStreaks.new(k, killer)
 	for i in 4:
 		var nade := GrenadeLook.new() # the same crystal frag as the match (#342); no fuse is recorded
 		nade.visible = false
@@ -148,6 +150,9 @@ static func ghost_weapon(k: Killcam, g: Dictionary, index: int) -> void:
 
 
 static func free_ghosts(k: Killcam) -> void:
+	if k._streaks:
+		k._streaks.free_all()
+	k._streaks = null
 	for id in k._ghosts:
 		var root: Node3D = k._ghosts[id].root
 		if is_instance_valid(root):
@@ -204,6 +209,8 @@ static func apply_frames(k: Killcam, t: float) -> void:
 		if i < knives.size():
 			k._knives[i].global_transform = knives[i]
 	draw_ropes(k, pa)
+	if k._streaks:
+		k._streaks.apply(k, a, b, w, t)
 
 
 ## #381: the grapple's rope in the replay: the same GrappleRope the live game draws, from the ghost's
@@ -279,7 +286,7 @@ static func pose_ghost(k: Killcam, g: Dictionary, sa: Variant, sb: Variant, w: f
 	var head: Node3D = g.head
 	head.position.y = lerpf(Player.STAND_EYE, Player.CROUCH_EYE, crouch)
 	head.rotation.x = pitch
-	if not is_killer:
+	if not is_killer or (k._streaks and k._streaks.leaves_body()):
 		# #252: the recorded weapon index picks the reload style, so the ghost's left hand goes to the
 		# mag instead of only tilting the torso.
 		var kind: StringName = &"mag"
@@ -342,7 +349,7 @@ static func hide_live_world(k: Killcam) -> void:
 
 
 static func hide_new_pawns(k: Killcam) -> void:
-	for group in ["player", "grenade", "knife"]:
+	for group in ["player", "grenade", "knife", "los_hands", "rc_xd"]:
 		for n in k.get_tree().get_nodes_in_group(group):
 			var n3 := n as Node3D
 			if n3 and n3.visible:

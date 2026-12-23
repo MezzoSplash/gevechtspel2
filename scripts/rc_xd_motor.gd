@@ -20,9 +20,14 @@ var db := IDLE_DB
 func start(car: RcXd) -> void:
 	if Game.is_dedicated:
 		return
+	player = make()
+	car.add_child(player)
+	player.play()
+
+
+## The loop itself, also for the killcam's car (#624).
+static func make() -> AudioStreamPlayer3D:
 	var stream := RcXd.DRIVE_SFX.duplicate() as AudioStreamWAV
-	if stream == null:
-		return
 	# Imported with looping off, so loop_end stays 0. Enabling the mode alone wraps at
 	# sample 0 and the player stays silent. The end has to be the whole clip.
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -37,9 +42,7 @@ func start(car: RcXd) -> void:
 	p.attenuation_filter_cutoff_hz = 3500.0
 	p.volume_db = IDLE_DB
 	p.pitch_scale = IDLE_PITCH
-	car.add_child(p)
-	p.play()
-	player = p
+	return p
 
 
 func stop() -> void:

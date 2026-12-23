@@ -86,7 +86,11 @@ static func snapshot(k: Killcam) -> void:
 		var k3 := n as Node3D
 		if k3 and k3.is_inside_tree() and not k3.is_queued_for_deletion():
 			knives.append(k3.global_transform)
-	k._frames.append([k._clock, pawns, nades, knives])
+	var frame := [k._clock, pawns, nades, knives]
+	var streaks := KillcamStreaks.record(k.get_tree())
+	if not streaks.is_empty():
+		frame.append(streaks) # #624: slot 4, only while a streak is out
+	k._frames.append(frame)
 
 
 ## LOOKBACK before to POST after the kill, plus a little margin for blending. The replay itself starts

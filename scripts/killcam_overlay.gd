@@ -67,7 +67,12 @@ static func build(k: Killcam, info: Dictionary) -> void:
 	row.add_child(label(str(info.get("vn", "?")), 26, Player.team_color(vt)))
 	if bool(info.get("hs", false)):
 		row.add_child(label("HEADSHOT", 20, Color(1.0, 0.86, 0.2)))
+	var streak := KillcamStreaks.kill_name(k._clip, info).to_upper()
 	var tags := str(info.get("tags", ""))
+	if streak != "" and not tags.to_upper().contains(streak): # "LOS CHAIN" already says it
+		var name_label := label(streak, 20, Color(1.0, 0.86, 0.2))
+		name_label.name = "StreakName"
+		row.add_child(name_label)
 	if tags != "":
 		row.add_child(label(tags, 20, Hud.TRICK_COLOR))
 
@@ -148,7 +153,7 @@ static func on_draw(k: Killcam, canvas: Control) -> void:
 	if k._scope:
 		draw_scope(canvas, c)
 		return
-	var col := Color(0.95, 0.95, 0.95, 0.85)
+	var col := Color(0.95, 0.95, 0.95, 0.85 if not k._streaks or not k._streaks.away().begins_with("rc") else 0.0)
 	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		canvas.draw_line(c + d * 5.0, c + d * 13.0, col, 2.0, true)
 	if k._hit_t <= 0.0:
