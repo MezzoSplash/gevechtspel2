@@ -2,7 +2,7 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
-**Nog niet uitgebracht**
+**v0.11.0** — Vier nieuwe killstreaks, afvuren met één toets, en betere hit sounds.
 
 **Killstreaks.** Een streak die klaar is vuur je nu met **één toets** af: **3**, **4** of **5**. Je hoeft niet meer eerst te kiezen en je handen blijven op WASD en de muis. In beeld staat bij elke klare streak zijn eigen toets. Bij LOS haalt diezelfde toets je handen ook weer terug. De toetsen zijn om te zetten onder Instellingen > Besturing (**Streak 1**, **2** en **3**). Had je zelf al iets op 3, 4 of 5 gezet, dan blijft dat zo. Pijltjes en Enter werken nog, en op de controller verandert er niets.
 
@@ -17,6 +17,8 @@ Release notes, newest first. Downloads are on the [Releases page](https://github
 **Hit sounds.** Alle geluiden van een treffer zijn nieuw: droger, korter en beter te horen door je eigen vuur heen. Een treffer op het **lichaam**, een **headshot** en een **kill** herken je zonder te kijken, en een kill met een headshot heeft een eigen klap. Raak je alleen **armour**, van een schildplaat of Crystal Shield, dan hoor je dat ook. Een mes en een klap met de kolf klinken nu verschillend. Bij snel vuur kappen de geluiden elkaar niet meer af.
 
 **Leeg magazijn.** Bij je laatste kogel hoor je de slede of grendel **open blijven staan**, en de laatste paar kogels ervoor tikken al wat holler. Schiet je met een leeg wapen, dan **klikt** het één keer per druk op de knop, ook tijdens het herladen. Elk soort wapen heeft zijn eigen geluid.
+
+**Let op: iedereen moet updaten.** Het protocol gaat van 0.5.28 naar 0.5.30, voor de nieuwe streaks en de hit sounds. Spelers met 0.10.0 en 0.11.0 kunnen **niet** samen spelen: een server weigert een speler met de andere versie. Server en spelers moeten dus tegelijk over.
 
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
