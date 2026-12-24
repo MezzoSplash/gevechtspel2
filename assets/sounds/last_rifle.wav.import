@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://ci6luy7o1vxpf"
-path="res://.godot/imported/melee_hit.wav-4c5f7a9058781beb1f902a05260cafab.sample"
+uid="uid://cpjab0folkw8g"
+path="res://.godot/imported/last_rifle.wav-7b738a1db249581174f636cfe882af46.sample"
 
 [deps]
 
-source_file="res://assets/sounds/melee_hit.wav"
-dest_files=["res://.godot/imported/melee_hit.wav-4c5f7a9058781beb1f902a05260cafab.sample"]
+source_file="res://assets/sounds/last_rifle.wav"
+dest_files=["res://.godot/imported/last_rifle.wav-7b738a1db249581174f636cfe882af46.sample"]
 
 [params]
 

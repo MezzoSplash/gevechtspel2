@@ -653,7 +653,7 @@ func _local_name() -> String:
 	return Game.local_resolved_name()
 
 
-func _on_hit(killed: bool, headshot: bool) -> void:
+func _on_hit(killed: bool, headshot: bool, _kind: int) -> void:
 	overlay.hit(killed, headshot)
 
 

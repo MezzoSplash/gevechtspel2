@@ -228,8 +228,8 @@ func _report(p: Player, res: Dictionary) -> void:
 	if res.hit:
 		p.weapon.play_melee_hit()
 		if p.is_local():
-			Game.hit_confirmed.emit(res.killed, false)
-			p.weapon.play_hit_feedback(res.killed, false)
+			Game.hit_confirmed.emit(res.killed, false, HitSounds.MELEE)
+			p.weapon.play_hit_feedback(res.killed, false, HitSounds.MELEE)
 	if Game.is_networked():
 		sync_melee.rpc(p.peer_id, res.hit)
 
@@ -272,7 +272,7 @@ func request_melee(origin: Vector3, look_dir: Vector3) -> void:
 			p.weapon.play_melee_hit()
 	sync_melee.rpc(peer, res.hit)
 	if res.hit:
-		Game.notify_hit.rpc_id(peer, res.killed, false)
+		Game.notify_hit.rpc_id(peer, res.killed, false, HitSounds.MELEE)
 
 
 ## Everyone else sees the swing; the swinger only gets the thud once the server says it landed.

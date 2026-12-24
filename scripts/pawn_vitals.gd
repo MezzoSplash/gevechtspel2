@@ -86,7 +86,7 @@ static func apply_hit(
 		Game.broadcast_hurt.rpc(p.peer_id, new_hp, killed, source_pos, roundi(p.armour), hs_kill)
 	else:
 		p.apply_hurt_state(new_hp, killed, source_pos, roundi(p.armour), hs_kill)
-	return {"killed": killed, "headshot": headshot, "damage": dmg}
+	return {"killed": killed, "headshot": headshot, "damage": dmg, "plate": absorbed > 0 and dmg <= 0}
 
 
 ## True when the capsule hit lands on the drawn head, including while crouched.

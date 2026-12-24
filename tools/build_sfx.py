@@ -266,15 +266,6 @@ for lo, hi, w in ((300, 900, 0.6), (900, 2400, 1.0), (2400, 5000, 0.35)):
     swing += band * w * np.sin(np.pi * np.clip((t - 0.05 * (lo / 900)) / 0.9, 0, 1)) ** 2
 write("melee_swing.wav", norm(swing * (0.25 + 0.75 * t ** 0.5) * (1 - t) ** 0.6, -4.0))
 
-punch = load(K + "kenney_impact/Audio/impactPunch_heavy_001.ogg")
-clank = load(K + "kenney_impact/Audio/impactPlate_light_002.ogg", hp=200)
-n = int(0.40 * SR)
-hit = np.zeros(n)
-hit[:min(n, len(punch))] += norm(punch, 0)[:n]
-hit[:min(n, len(clank))] += norm(clank, 0)[:n] * 0.35
-hit = np.tanh(2.0 * norm(hit, 0)) / np.tanh(2.0)
-write("melee_hit.wav", norm(shape(hit, 0.40, 0.4, pre=0.0), -1.0))
-
 def radio(src, name, peak_db=-1.5, mean_db=None):
     if ONLY and name not in ONLY:
         return

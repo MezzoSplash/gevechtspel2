@@ -14,6 +14,10 @@ Release notes, newest first. Downloads are on the [Releases page](https://github
 
 **Killcam.** Een kill met **LOS** of **RCXplodie** zie je in de killcam nu zoals de killer hem speelde. Je vliegt mee met de handen tot de klap en ziet zijn lichaam erachteraan komen, of je rijdt mee met het autootje tot het ontploft. Bij een **Meteor** ga je mee omhoog en zie je de ring waar hij landt, en bij een **Gravity Bomb** zie je de bom vliegen, trekken en ontploffen. **Crystal Shield**, **Overdrive** en de **UAV** zijn ook in beeld. De naam van de streak staat naast de kill.
 
+**Hit sounds.** Alle geluiden van een treffer zijn nieuw: droger, korter en beter te horen door je eigen vuur heen. Een treffer op het **lichaam**, een **headshot** en een **kill** herken je zonder te kijken, en een kill met een headshot heeft een eigen klap. Raak je alleen **armour**, van een schildplaat of Crystal Shield, dan hoor je dat ook. Een mes en een klap met de kolf klinken nu verschillend. Bij snel vuur kappen de geluiden elkaar niet meer af.
+
+**Leeg magazijn.** Bij je laatste kogel hoor je de slede of grendel **open blijven staan**, en de laatste paar kogels ervoor tikken al wat holler. Schiet je met een leeg wapen, dan **klikt** het één keer per druk op de knop, ook tijdens het herladen. Elk soort wapen heeft zijn eigen geluid.
+
 **v0.10.0** — Bewegen voelt beter: vloeiender beeld, een echte slide, en veel minder tekst in beeld.
 
 **Beeld.** Op een scherm van meer dan 60 Hz beweegt je beeld nu **vloeiend mee**, ook op 144 of 240 Hz.

@@ -90,11 +90,11 @@ static func knife_hit(game: GameState, knife: ThrowingKnife, victim: Player, poi
 	if res.get("damage", 0) <= 0 or thrower == null:
 		return
 	if thrower.is_local():
-		game.hit_confirmed.emit(bool(res.killed), false)
+		game.hit_confirmed.emit(bool(res.killed), false, HitSounds.BODY)
 		if thrower.weapon:
 			thrower.weapon.play_hit_feedback(bool(res.killed), false)
 	elif game.is_networked() and not thrower.is_bot and thrower.peer_id > 0:
-		game.notify_hit.rpc_id(thrower.peer_id, bool(res.killed), false)
+		game.notify_hit.rpc_id(thrower.peer_id, bool(res.killed), false, HitSounds.BODY)
 
 
 ## Server (request_grenade): re-checks the throw origin; ammo, death and freeze are throw_grenade's.

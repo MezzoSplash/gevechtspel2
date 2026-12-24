@@ -19,9 +19,9 @@ func _ready() -> void:
 	_ok(is_equal_approx(HudOverlay.dir_angle(view, Vector3(5, 0, 0)), PI * 0.5), "right reads +PI/2")
 	_ok(is_equal_approx(absf(HudOverlay.dir_angle(view, Vector3(0, 0, 5))), PI), "behind reads PI")
 
-	hud._on_hit(false, false)
+	hud._on_hit(false, false, HitSounds.BODY)
 	var body := o.hit_timer
-	hud._on_hit(true, false)
+	hud._on_hit(true, false, HitSounds.BODY)
 	_ok(o.hit_timer > body and o.kill_hit, "a kill marker holds longer than a body hit")
 	o.tick(1.0)
 	_ok(o.hit_timer == 0.0, "the marker runs out")

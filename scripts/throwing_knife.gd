@@ -19,8 +19,7 @@ const END_GONE := 0 # flew off (MAX_FLIGHT)
 const END_STUCK := 1
 const END_BODY := 2
 const KNIFE_THROW := preload("res://assets/sounds/knife_throw.wav")
-const KNIFE_STICK := preload("res://assets/sounds/knife_hit.wav")
-const KNIFE_FLESH := preload("res://assets/sounds/melee_hit.wav")
+const KNIFE_STICK := preload("res://assets/sounds/knife_stick.wav")
 
 var thrower_id := 0
 var thrower_team := 0
@@ -195,7 +194,7 @@ func stick(pos: Vector3, normal: Vector3) -> void:
 
 ## Body hit: a short thud where the knife ended (it is gone right after).
 func play_flesh() -> void:
-	_play(KNIFE_FLESH, -4.0)
+	_play(HitSounds.BLADE_HITS.pick_random(), -4.0)
 
 
 func _face(v: Vector3) -> void:
