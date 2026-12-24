@@ -233,7 +233,8 @@ static func shot_exclude(game: GameState, shooter: Player) -> Array[RID]:
 	return out
 
 
-## Combines the results of one shot: a kill beats a headshot beats a plain hit.
+## Combines the results of one shot: a kill beats a headshot beats a plain hit. `plate` is only for the
+## sound (#628): true when armour or a machine took every pellet that hit.
 static func merge_hit_result(game: GameState, best: Dictionary, result: Dictionary) -> Dictionary:
 	if result.get("killed", false):
 		return {"killed": true, "headshot": result.headshot, "hit": true}
@@ -243,7 +244,8 @@ static func merge_hit_result(game: GameState, best: Dictionary, result: Dictiona
 		return {"killed": false, "headshot": true, "hit": true}
 	if best.headshot:
 		return best
-	return {"killed": false, "headshot": false, "hit": true}
+	return {"killed": false, "headshot": false, "hit": true,
+		"plate": bool(result.get("plate", false)) and bool(best.get("plate", true))}
 
 
 ## Shared by server hits and client tracers. Same rng seed → same pellets.
@@ -285,11 +287,11 @@ static func apply_shot_hit(game: GameState, shooter: Player, hit: Dictionary, da
 	var rc := collider as RcXd
 	if rc:
 		rc.damage(damage)
-		return {"killed": false, "headshot": false, "hit": true}
+		return {"killed": false, "headshot": false, "hit": true, "plate": true}
 	var uav := collider as UavDrone
 	if uav and uav.hittable_by(shooter.team_id, killer_id):
 		uav.damage(damage, killer_id, shooter.team_id, def.id)
-		return {"killed": false, "headshot": false, "hit": true}
+		return {"killed": false, "headshot": false, "hit": true, "plate": true}
 	return {}
 
 
@@ -555,7 +557,7 @@ static func request_fire(game: GameState, origin: Vector3, look_dir: Vector3, we
 		from = origin
 	broadcast_shot_fx(game, from, best.get("end", origin + look_dir.normalized() * def.range_m), peer)
 	if best.get("hit", false):
-		game.notify_hit.rpc_id(peer, best.killed, best.headshot)
+		game.notify_hit.rpc_id(peer, best.killed, best.headshot, HitSounds.PLATE if best.get("plate", false) else HitSounds.BODY)
 
 
 ## Client (sync_shot_fx): another shooter's tracer and gun sound. The shooter drew their own already.

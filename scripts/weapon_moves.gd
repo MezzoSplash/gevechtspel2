@@ -41,6 +41,8 @@ static func play_melee(w: Weapon) -> void:
 
 static func play_melee_hit(w: Weapon) -> void:
 	if w._melee_hit_sfx:
+		var blade := w.def != null and w.def.melee
+		w._melee_hit_sfx.stream = HitSounds.next_of(HitSounds.BLADE_HITS if blade else HitSounds.BUTT_HITS, w._melee_hit_sfx.stream)
 		w._melee_hit_sfx.pitch_scale = randf_range(0.94, 1.06)
 		w._melee_hit_sfx.play()
 

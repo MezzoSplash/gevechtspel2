@@ -168,6 +168,10 @@ is in `docs/ARCHIVE-recent-work.md`; search it for the number. Player-facing rel
   `Sight`, clips `fire` / `reload` / `draw`. Artist guide: `docs/art/wapens.md`;
   `WeaponKit.problems(id)` names what is wrong; `tools/weapon_lab` shows every gun
   (`check_weapon_kits`).
+- Hit sounds go through `HitSounds.play` (own hits, #207/#239) and empty-gun sounds through `DryFire`,
+  both on `SfxVoices` players so they never cut each other off. The server sends the hit kind
+  (`HitSounds.BODY/PLATE/MELEE`); the client never predicts a hit sound. The files come from
+  `tools/gen_hit_sfx.py` (#628). Checks: `check_hit_sfx`, `check_dry_fire`, `tools/net_hit.sh`.
 - The frag is one node, `GrenadeLook`, for the flying grenade and the killcam's replay (#342,
   `check_grenade_look`).
 - Townhouses: nothing solid may stick out of a surf roof (`check_townhouses`).

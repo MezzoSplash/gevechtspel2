@@ -87,29 +87,6 @@ def shotgun_fire(rng: random.Random) -> list[float]:
     return [s / peak * 0.92 for s in out]
 
 
-def tick(freq: float, decay: float, amp: float) -> list[float]:
-    n = int((decay * 6 + 0.02) * SR)
-    out = []
-    for i in range(n):
-        t = i / SR
-        s = math.sin(2 * math.pi * freq * t) * math.exp(-t / decay) * amp
-        s += (0.15 * amp) * math.sin(2 * math.pi * freq * 2.2 * t) * math.exp(-t / (decay * 0.6))
-        out.append(s)
-    return out
-
-
-def kill_sound() -> list[float]:
-    n = int(0.22 * SR)
-    out = []
-    for i in range(n):
-        t = i / SR
-        a = math.sin(2 * math.pi * 140 * t) * math.exp(-t / 0.06)
-        b = math.sin(2 * math.pi * 90 * t) * math.exp(-t / 0.09)
-        c = math.sin(2 * math.pi * 420 * t) * math.exp(-t / 0.03) * 0.4
-        out.append((a + b + c) * 0.85)
-    return out
-
-
 def hurt_self() -> list[float]:
     """Low thud + flesh, not the high tick used for hitting enemies."""
     n = int(0.18 * SR)
@@ -141,17 +118,6 @@ def whoosh() -> list[float]:
         out.append((noise * 0.55 + tone * 0.4) * env_amp)
     peak = max(abs(s) for s in out) or 1.0
     return [s / peak * 0.75 for s in out]
-
-
-def empty_click() -> list[float]:
-    n = int(0.06 * SR)
-    out = []
-    for i in range(n):
-        t = i / SR
-        s = math.sin(2 * math.pi * 1600 * t) * math.exp(-t / 0.012)
-        s += math.sin(2 * math.pi * 400 * t) * math.exp(-t / 0.02) * 0.4
-        out.append(s * 0.5)
-    return out
 
 
 def wind_loop() -> list[float]:
@@ -1093,10 +1059,6 @@ def main() -> None:
     write_wav(os.path.join(OUT, "rifle_fire.wav"), rifle_fire(random.Random(7)))
     write_wav(os.path.join(OUT, "pistol_fire.wav"), pistol_fire(random.Random(13)))
     write_wav(os.path.join(OUT, "shotgun_fire.wav"), shotgun_fire(random.Random(19)))
-    write_wav(os.path.join(OUT, "hit.wav"), tick(1900, 0.018, 0.55))
-    write_wav(os.path.join(OUT, "headshot.wav"), tick(2650, 0.022, 0.65))
-    write_wav(os.path.join(OUT, "kill.wav"), kill_sound())
-    write_wav(os.path.join(OUT, "empty.wav"), empty_click())
     write_wav(os.path.join(OUT, "hurt.wav"), hurt_self())
     write_wav(os.path.join(OUT, "whoosh.wav"), whoosh())
     write_wav(os.path.join(OUT, "wind_loop.wav"), wind_loop())

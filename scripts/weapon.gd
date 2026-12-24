@@ -40,14 +40,8 @@ static func knife_scene() -> PackedScene:
 @onready var muzzle_light: OmniLight3D = $Muzzle/FlashLight
 @onready var fire_sfx: AudioStreamPlayer3D = $FireSfx
 @onready var far_sfx: AudioStreamPlayer3D = $FarSfx
-@onready var hit_sfx: AudioStreamPlayer = $HitSfx
-@onready var head_sfx: AudioStreamPlayer = $HeadSfx
-@onready var kill_sfx: AudioStreamPlayer = $KillSfx
-## #207: two extra layers so a hit has weight and a combo climbs. The same two samples, pitched -
-## no new assets until #135 settles licensing.
-@onready var thud_sfx: AudioStreamPlayer = $ThudSfx
-@onready var tick_sfx: AudioStreamPlayer = $TickSfx
-@onready var empty_sfx: AudioStreamPlayer = $EmptySfx
+@onready var hit_sfx: SfxVoices = $HitSfx # hit confirms (HitSounds), UI bus
+@onready var empty_sfx: SfxVoices = $EmptySfx # the magazine running out (DryFire)
 @onready var reload_sfx: AudioStreamPlayer3D = $ReloadSfx
 
 var speed_factor := 0.0
@@ -100,7 +94,6 @@ var _melee_hit_sfx: AudioStreamPlayer3D
 const CLICK_BUFFER := 0.12
 const MELEE_ANIM := 0.36 # seconds: thrust out, hold, pull back
 const MELEE_SWING := preload("res://assets/sounds/melee_swing.wav")
-const MELEE_HIT := preload("res://assets/sounds/melee_hit.wav")
 ## Shot volume (#370): FireSfx in player.tscn starts at FIRE_DB; PawnSetup.tick_audio_bus adds the boost
 ## for every gun that is not the local player's.
 const FIRE_DB := -6.0
@@ -117,9 +110,8 @@ var _ads_k := 0.0
 var _throw_left := 0.0
 var _knife_view: Node3D
 var _knife_root := Vector3.ZERO
-## The weapon scene's own reload and dry sounds, for guns whose kit has none.
+## The weapon scene's own reload sound, for guns whose kit has none.
 var _default_reload_sound: AudioStream
-var _default_dry_sound: AudioStream
 var _draw_sfx: AudioStreamPlayer3D
 
 
@@ -129,7 +121,6 @@ func _ready() -> void:
 	_rest_pos = position
 	_view_rest = position
 	_default_reload_sound = reload_sfx.stream
-	_default_dry_sound = empty_sfx.stream
 	muzzle_flash.visible = false
 	muzzle_light.visible = false
 	WeaponView.hide_blockout(self)
@@ -139,7 +130,7 @@ func _ready() -> void:
 		slots = LOADOUT.duplicate()
 	_equip_def(def, false)
 	_melee_swing_sfx = WeaponMoves.make_player(self, MELEE_SWING, -4.0)
-	_melee_hit_sfx = WeaponMoves.make_player(self, MELEE_HIT, -2.0)
+	_melee_hit_sfx = WeaponMoves.make_player(self, HitSounds.BUTT_HITS[0], -2.0)
 	call_deferred("_hook_hit_fx")
 
 
@@ -182,25 +173,8 @@ func _process(delta: float) -> void:
 	if trigger and not _trigger_held:
 		burst_seq += 1
 	_trigger_held = trigger
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _owner_alive() and not trigger_locked():
-		var shank := def != null and def.melee
-		if Input.is_action_just_pressed("melee") or (shank and Input.is_action_just_pressed("fire")):
-			if shank:
-				Game.melee.swing_shank(owner_player)
-			else:
-				Game.melee.swing(owner_player)
-		elif Input.is_action_just_pressed("switch_weapon"):
-			WeaponSlots.cycle(self)
-		elif Input.is_action_just_pressed("weapon_1"):
-			_equip(0)
-		elif Input.is_action_just_pressed("weapon_2"):
-			_equip(1)
-		elif _reload_left > 0.0 or _melee_left > 0.0 or (def != null and def.melee):
-			pass
-		elif Input.is_action_just_pressed("reload") and ammo < def.mag_size and def.mag_size > 0:
-			_start_reload()
-		elif _wants_fire():
-			_try_fire()
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		act_on_input()
 	if _reload_left > 0.0:
 		_reload_left = maxf(_reload_left - delta, 0.0)
 		var t := 1.0 - (_reload_left / def.reload_time)
@@ -230,6 +204,32 @@ func _process(delta: float) -> void:
 	rotation.z = _sway.rot.z + _reload_rot.z
 	WeaponMoves.tick_melee_pose(self, delta, _kick_offset + bob + sway)
 	WeaponMoves.tick_throw_pose(self, delta)
+
+
+## This frame's buttons on the local gun. Its own function so a headless check, which has no mouse to
+## capture, can press them too.
+func act_on_input() -> void:
+	if not _owner_alive() or trigger_locked():
+		return
+	var shank := def != null and def.melee
+	DryFire.on_trigger(self)
+	if Input.is_action_just_pressed("melee") or (shank and Input.is_action_just_pressed("fire")):
+		if shank:
+			Game.melee.swing_shank(owner as Player)
+		else:
+			Game.melee.swing(owner as Player)
+	elif Input.is_action_just_pressed("switch_weapon"):
+		WeaponSlots.cycle(self)
+	elif Input.is_action_just_pressed("weapon_1"):
+		_equip(0)
+	elif Input.is_action_just_pressed("weapon_2"):
+		_equip(1)
+	elif _reload_left > 0.0 or _melee_left > 0.0 or (def != null and def.melee):
+		pass
+	elif Input.is_action_just_pressed("reload") and ammo < def.mag_size and def.mag_size > 0:
+		_start_reload()
+	elif _wants_fire():
+		_try_fire()
 
 
 # Viewmodel sway: the gun lags behind mouse turns and dips on landing. A spring, visual only:
@@ -274,12 +274,8 @@ func play_melee_hit() -> void:
 	WeaponMoves.play_melee_hit(self)
 
 
-func play_hit_feedback(killed: bool, headshot: bool) -> void:
-	WeaponFx.play_hit(self, killed, headshot)
-
-
-func _play_hit_fx(killed: bool, headshot: bool) -> void:
-	WeaponFx.play_hit(self, killed, headshot)
+func play_hit_feedback(killed: bool, headshot: bool, kind: int = HitSounds.BODY) -> void:
+	WeaponFx.play_hit(self, killed, headshot, kind)
 
 
 func _hit_ladder() -> float:
@@ -499,9 +495,7 @@ func _try_fire() -> void:
 	if _cooldown > 0.0 or _reload_left > 0.0:
 		return
 	if ammo <= 0:
-		_start_reload()
-		if empty_sfx.stream:
-			empty_sfx.play()
+		_start_reload() # the click is DryFire's, once per pull
 		return
 	_fire()
 
@@ -541,6 +535,7 @@ func _fire() -> void:
 	_kick_pitch = minf(_kick_pitch + rise, VIEW_RISE_MAX)
 	_flash_left = def.flash_time
 	var model_flash := play_fire_sfx()
+	DryFire.on_shot(self)
 	muzzle_flash.visible = not model_flash
 	muzzle_light.visible = not _own_light() # a kit flash with its own light replaces the shared one
 	muzzle_light.light_energy = def.flash_energy
@@ -581,17 +576,18 @@ func _fire() -> void:
 			shooter, origin, look_dir, def, spread_mult, shot_seed, scoped, burst, mag_id
 		)
 		if best.get("hit", false) and not shooter.is_bot:
-			Game.hit_confirmed.emit(best.killed, best.headshot)
-			WeaponFx.play_hit(self, best.killed, best.headshot)
+			var kind := HitSounds.PLATE if best.get("plate", false) else HitSounds.BODY
+			Game.hit_confirmed.emit(best.killed, best.headshot, kind)
+			WeaponFx.play_hit(self, best.killed, best.headshot, kind)
 
 	if ammo <= 0:
 		_start_reload()
 
 
-func _on_confirmed_hit(killed: bool, headshot: bool) -> void:
+func _on_confirmed_hit(killed: bool, headshot: bool, kind: int) -> void:
 	if Game.is_offline or multiplayer.is_server():
 		return
-	WeaponFx.play_hit(self, killed, headshot)
+	WeaponFx.play_hit(self, killed, headshot, kind)
 
 
 func _spread_multiplier() -> float:

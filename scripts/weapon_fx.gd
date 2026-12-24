@@ -71,42 +71,15 @@ static func simulate_pellets(w: Weapon, origin: Vector3, look_dir: Vector3, spre
 	return tracer_end
 
 
-## Headshot tick plays on a kill too, under the kill sting.
-## #207: body and headshot have to be distinguishable blind, a kill has to feel heavier than a hit,
-## and the fifth hit of a combo has to sound like the fifth hit. The pitch ladder is the combo meter's
-## own (PITCH_STEP per MULT_STEP), so the bar climbing and the sound climbing are one thing.
-static func play_hit(w: Weapon, killed: bool, headshot: bool) -> void:
+## The hit confirm (#207): the sounds are HitSounds', the pitch ladder is the combo meter's own
+## (PITCH_STEP per MULT_STEP), so the bar climbing and the sound climbing are one thing. The top step of
+## the combo is judged by the multiplier: the pitch never reaches PITCH_MAX there (#239).
+static func play_hit(w: Weapon, killed: bool, headshot: bool, kind: int = HitSounds.BODY) -> void:
 	if not w._ui_limiter_done:
 		w._ui_limiter_done = true
 		ensure_ui_limiter()
-	var ladder := hit_ladder(w)
-	if headshot and w.head_sfx.stream:
-		# Sharp and high: the head sample pushed up, a short transient above it, and only a light thump
-		# underneath so it still has weight.
-		w.head_sfx.pitch_scale = minf(ladder * 1.35, 2.2)
-		w.head_sfx.play()
-		layer(w.tick_sfx, minf(ladder * 1.9, 2.8), -9.0)
-		layer(w.thud_sfx, 0.7, -12.0)
-	elif not headshot and w.hit_sfx.stream:
-		# Low and round: the body sample with a small random offset (the same shot twice must not be the
-		# same sample) over a pitched-down thump.
-		w.hit_sfx.pitch_scale = minf(ladder * randf_range(0.94, 1.06), 2.0)
-		w.hit_sfx.play()
-		layer(w.thud_sfx, 0.58, -10.0)
-	# The top of the ladder gets its own tick (#239): the combo meter has a "special" for the last
-	# multiplier step, and the hit confirm should reach the same peak before it falls back.
-	# Gate on the multiplier, not on the pitch: the ladder reaches 1.24 at MULT_MAX, so a PITCH_MAX
-	# threshold would never fire.
-	if combo_mult(w) >= Combo.MULT_MAX - 0.001:
-		layer(w.tick_sfx, 2.35, -11.0)
+	HitSounds.play(w.hit_sfx, killed, headshot, kind, hit_ladder(w), combo_mult(w) >= Combo.MULT_MAX - 0.001)
 	if killed:
-		if w.kill_sfx.stream:
-			w.kill_sfx.pitch_scale = minf(ladder, 1.3)
-			w.kill_sfx.play()
-		# Four or five layers at once (hit, thud, tick, sting, top tick): pull the thump back on a kill
-		# so the mix does not close up. The limiter below is the second half of that guard.
-		if w.thud_sfx:
-			w.thud_sfx.volume_db = -15.0
 		Game.hitstop()
 
 
@@ -124,7 +97,7 @@ static func hit_ladder(w: Weapon) -> float:
 	return minf(1.0 + ComboMeter.PITCH_STEP * (mult - Combo.MULT_START) / Combo.MULT_STEP, ComboMeter.PITCH_MAX)
 
 
-## A limiter on the UI bus, added once: a kill plays up to five layers at the same instant and the
+## A limiter on the UI bus, added once: fast hits and a kill overlap, and the
 ## acceptance for #207 is "heavier, without the mix closing up".
 static func ensure_ui_limiter() -> void:
 	var idx := AudioServer.get_bus_index(&"UI")
@@ -139,14 +112,6 @@ static func ensure_ui_limiter() -> void:
 	lim.soft_clip_db = 2.0
 	lim.soft_clip_ratio = 4.0
 	AudioServer.add_bus_effect(idx, lim)
-
-
-static func layer(player: AudioStreamPlayer, pitch: float, db: float) -> void:
-	if player == null or player.stream == null:
-		return
-	player.pitch_scale = pitch
-	player.volume_db = db
-	player.play()
 
 
 static func spawn_tracer(w: Weapon, from: Vector3, to: Vector3) -> void:

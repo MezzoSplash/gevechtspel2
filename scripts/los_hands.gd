@@ -484,12 +484,12 @@ func _resolve_swing(dir: Vector3) -> void:
 	if hit and p.weapon:
 		p.weapon.play_melee_hit()
 		if p.is_local():
-			Game.hit_confirmed.emit(bool(res.get("killed", false)), false)
-			p.weapon.play_hit_feedback(bool(res.get("killed", false)), false)
+			Game.hit_confirmed.emit(bool(res.get("killed", false)), false, HitSounds.MELEE)
+			p.weapon.play_hit_feedback(bool(res.get("killed", false)), false, HitSounds.MELEE)
 	if Game.is_networked() and multiplayer.is_server():
 		Game.melee.sync_melee.rpc(owner_peer, hit)
 		if hit:
-			Game.notify_hit.rpc_id(owner_peer, bool(res.get("killed", false)), false)
+			Game.notify_hit.rpc_id(owner_peer, bool(res.get("killed", false)), false, HitSounds.MELEE)
 	if hit:
 		_chain(p)
 

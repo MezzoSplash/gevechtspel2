@@ -122,14 +122,13 @@ static func ads_pose_for(fit: Dictionary, rest_pos: Vector3) -> Vector3:
 	return Vector3(0.0, drop, rest_pos.z - 0.02)
 
 
-## The kit's reload and dry sounds for this gun, or the weapon scene's own. The fire sound is picked
+## The kit's reload sound for this gun, or the weapon scene's own. The fire sound is picked
 ## per shot (play_fire_sfx), here only the first one for code that reads fire_sfx.stream.
 static func apply_kit_sounds(w: Weapon) -> void:
 	w.fire_sfx.stream = WeaponKit.fire_sound(w.def)
 	if w.far_sfx != null:
 		w.far_sfx.stream = WeaponKit.distant_sound(w.def.id)
 	w.reload_sfx.stream = WeaponKit.sound(w.def.id, &"reload", w._default_reload_sound)
-	w.empty_sfx.stream = WeaponKit.sound(w.def.id, &"dry", w._default_dry_sound)
 
 
 ## Pulling the gun out: the kit's draw sound and draw clip, when it has them.

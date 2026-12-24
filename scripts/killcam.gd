@@ -86,9 +86,7 @@ var _hit_t := 0.0
 var _hit_kill := false
 var _hit_head := false
 var _scope := false # #381: the killer is looking through a sniper scope in this frame
-var _sfx_hit: AudioStreamPlayer
-var _sfx_head: AudioStreamPlayer
-var _sfx_kill: AudioStreamPlayer
+var _sfx_hit: SfxVoices # the live game's hit sounds (HitSounds)
 var _sfx_land: AudioStreamPlayer # the Tony Hawk "landed" sting on the kill (#258)
 var _sfx_special: AudioStreamPlayer
 # #427: saving and replaying clips. The replay that just played stays here for SAVE_AFTER seconds.
@@ -102,9 +100,9 @@ var _save_label: Label # the hint in the top bar ("K  SAVE CLIP" / "CLIP SAVED")
 
 
 func _ready() -> void:
-	_sfx_hit = _ui_sound("res://assets/sounds/hit.wav", -6.0)
-	_sfx_head = _ui_sound("res://assets/sounds/headshot.wav", -5.0)
-	_sfx_kill = _ui_sound("res://assets/sounds/kill.wav", -3.0)
+	_sfx_hit = SfxVoices.new()
+	_sfx_hit.bus = "UI"
+	add_child(_sfx_hit)
 	_sfx_land = _ui_sound("res://assets/sounds/combo_land.wav", -2.0)
 	_sfx_special = _ui_sound("res://assets/sounds/combo_special.wav", -1.0)
 
@@ -522,7 +520,7 @@ func _run_events(to_t: float, speed: float) -> void:
 			"hurt":
 				if int(e[2]) == victim:
 					_mark(false, false)
-					_sfx_hit.play()
+					HitSounds.play(_sfx_hit, false, false)
 			"death":
 				_break_ghost(int(e[2]), killer, int(e[2]) == victim and bool(info.get("hs", false)))
 				if int(e[2]) == victim and float(e[0]) >= _t_kill - 0.001 and _ghosts.has(victim):
@@ -530,9 +528,7 @@ func _run_events(to_t: float, speed: float) -> void:
 				if int(e[2]) == victim:
 					var hs := bool(info.get("hs", false))
 					_mark(true, hs)
-					if hs:
-						_sfx_head.play()
-					_sfx_kill.play()
+					HitSounds.play(_sfx_hit, true, hs)
 					_play_landed(info)
 			"boom":
 				Grenade.play_boom(e[2], e.size() > 3 and bool(e[3]))
