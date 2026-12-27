@@ -5,16 +5,20 @@ extends Node3D
 ## Wat er bij komt, in de kleuren van de haven en nooit in een teamkleur:
 ## - bolders langs de kade (donker gietijzer);
 ## - fenders (hangende rubberbanden) tegen de kademuur, aan de waterkant;
-## - trossen als dunne lijnen van bolder naar water;
+## - trossen die van de bolders langs de kademuur hangen;
 ## - houten pallets en kisten op de kade (gedempt hout, geen oranje);
 ## - teamkleur-band op de kadezijde van elke spawn, als accent bij de teamwand.
 const BOLLARD_R := 0.28
 const BOLLARD_H := 0.75
-const BOLLARD_Z := 7.0
-const BOLLARD_Z_FROM := -34.0
-const BOLLARD_Z_TO := 34.0
-const KADE_X := 18.6
-const FENDER_Z := 4.5
+const KADE_X := 18.0 # de kademuur (QuayB/QuayO)
+const KADE_Y := 4.0 # bovenkant van de kade
+const ROPE_L := 1.9
+const ROPE_D := 0.06
+const FENDER := Vector3(0.12, 0.8, 0.5)
+## z langs de oostkade, waar de muur vrij is: niet bij de hellingen, de surfs en het dek. De westkade
+## is dezelfde rij een halve slag gedraaid.
+const BOLLARD_Z := [-21.2, 3.0, 5.8, 12.6, 15.0, 21.2]
+const FENDER_Z := [-21.7, 4.4, 6.9, 13.8, 21.7]
 const PALET_Z := 22.0
 const PALET_X := 27.0
 
@@ -42,23 +46,16 @@ func _ready() -> void:
 		bollards.size(), fenders.size(), ropes.size(), pallets.size(), crates.size()])
 
 
-## Bolders, fenders en trossen langs beide kades; pallets en kisten erachter.
+## Bolders op de kaderand met een tros omlaag, fenders tegen de muur; pallets en kisten erachter.
 func _kade_props() -> void:
-	var z := BOLLARD_Z_FROM
-	while z <= BOLLARD_Z_TO:
-		for side in [-1.0, 1.0]:
-			var at := Vector3(side * KADE_X, BOLLARD_H * 0.5, z)
+	for side in [-1.0, 1.0]:
+		for z: float in BOLLARD_Z:
+			var at := Vector3(side * (KADE_X + BOLLARD_R), KADE_Y + BOLLARD_H * 0.5, side * z)
 			bollards.append(Transform3D(Basis.from_scale(Vector3(BOLLARD_R * 2.0, BOLLARD_H, BOLLARD_R * 2.0)), at))
-			# Een korte tros van de bolder naar het water toe.
-			var r_at := at + Vector3(-side * 0.9, -0.35, 0.2)
-			ropes.append(Transform3D(Basis.from_scale(Vector3(0.06, 0.06, 1.9)), r_at))
-		z += BOLLARD_Z
-	# Fenders hangen aan de kant van het water, iets onder de kaderand.
-	var fz := -32.0
-	while fz <= 32.0:
-		for side in [-1.0, 1.0]:
-			fenders.append(Transform3D(Basis.from_scale(Vector3(0.12, 0.8, 0.5)), Vector3(side * (KADE_X - 1.2), 1.1, fz)))
-		fz += FENDER_Z
+			var top := Vector3(side * (KADE_X - ROPE_D * 0.5), KADE_Y + BOLLARD_H * 0.6, side * z)
+			ropes.append(Transform3D(Basis.from_scale(Vector3(ROPE_D, ROPE_L, ROPE_D)), top + Vector3.DOWN * ROPE_L * 0.5))
+		for z: float in FENDER_Z:
+			fenders.append(Transform3D(Basis.from_scale(FENDER), Vector3(side * (KADE_X - FENDER.x * 0.5), 1.1, side * z)))
 	# Pallets en kisten op de kade, tussen de bolders.
 	var pz := -30.0
 	while pz <= 30.0:
@@ -93,6 +90,7 @@ func _build() -> void:
 	if not bollards.is_empty():
 		var mmi := _multimesh(bollards, "Bollards")
 		var cyl := CylinderMesh.new()
+		cyl.height = 1.0 # de schaal is de maat
 		cyl.radial_segments = 8
 		cyl.rings = 1
 		mmi.multimesh.mesh = cyl
@@ -106,6 +104,7 @@ func _build() -> void:
 	if not ropes.is_empty():
 		var mmr := _multimesh(ropes, "Ropes")
 		var link := CylinderMesh.new()
+		link.height = 1.0
 		link.radial_segments = 5
 		link.rings = 1
 		mmr.multimesh.mesh = link

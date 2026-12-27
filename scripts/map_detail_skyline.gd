@@ -3,12 +3,17 @@ extends Node3D
 ## collider, dus geometrie, collision, bot-routes, spawns en NET_VERSION blijven zoals ze zijn.
 ##
 ## Wat er bij komt, in de kleuren van de stad en nooit in een teamkleur:
-## - brandtrappen tegen de torens, met bordessen en leuningen;
+## - brandtrappen tegen het middengebouw, met bordessen en leuningen;
 ## - watertanks op poten op de daken;
 ## - antennes en schoorsteentjes;
 ## - verlichte ramen in de diepte (emissie), zodat de straat leeft;
 ## - neonreclame in gedempt koper/roze, geen teamkleur.
-const FIRE_Z := 3.0
+const MID := 13.0 # de gevels van het middengebouw (Mid): x en z = ±13
+const TREAD := Vector3(1.4, 0.08, 0.9)
+const FLOORS := [-3.6, -0.6, 2.4] # onder de loopplanken door
+const FLIGHT := 10 # treden tussen twee bordessen
+const LANDING := 4 # treden naast elkaar per bordes
+const LOW_ROOF_X := 20.0 # straatgevel van de lage daken (WM_B/WM_O)
 const TANK_SPOTS := [Vector3(-27.0, 8.85, 34.0), Vector3(27.0, 8.85, -34.0), Vector3(0.0, 11.85, 25.5), Vector3(0.0, 11.85, -25.5)]
 const ANT_SPOTS := [Vector3(27.0, 14.85, 30.0), Vector3(-27.0, 14.85, -30.0), Vector3(0.0, 11.85, 43.0), Vector3(0.0, 11.85, -43.0)]
 
@@ -37,24 +42,30 @@ func _ready() -> void:
 		steps.size(), rails.size(), tanks.size(), masts.size(), windows.size()])
 
 
-## Brandtrappen tegen de twee torens: een rij treden omhoog plus een leuning per verdieping.
+## Een brandtrap tegen de west- en de oostgevel van Mid: bordessen om en om, met treden ertussen.
 func _fire_escapes() -> void:
-	for pair in [[-1.0, 1.0], [1.0, -1.0]]:
-		var side: float = pair[0]
-		var x := side * 6.4
-		var z := -12.0
-		while z <= 12.0:
-			steps.append(Transform3D(Basis.from_scale(Vector3(1.4, 0.08, 0.9)), Vector3(x, 4.0, z)))
-			z += FIRE_Z
-		for h in [4.0, 7.0, 10.0]:
-			rails.append(Transform3D(Basis.from_scale(Vector3(0.06, 1.0, 24.0)), Vector3(x + side * 0.7, h + 0.5, 0.0)))
+	var half := FLIGHT * 0.5 * 0.54 # halve lengte van een trap
+	var deep := LANDING * TREAD.z
+	for side in [-1.0, 1.0]:
+		var x: float = side * (MID + TREAD.x * 0.5)
+		for f in FLOORS.size():
+			var y: float = FLOORS[f]
+			var end := -1.0 if f % 2 == 0 else 1.0
+			for i in LANDING:
+				steps.append(Transform3D(Basis.from_scale(TREAD), Vector3(x, y, side * end * (half + TREAD.z * (i + 0.5)))))
+			rails.append(Transform3D(Basis.from_scale(Vector3(0.06, 1.0, deep)), Vector3(side * (MID + TREAD.x), y + 0.5, side * end * (half + deep * 0.5))))
+			if f == FLOORS.size() - 1:
+				continue
+			for i in FLIGHT:
+				var t := (i + 0.5) / FLIGHT
+				steps.append(Transform3D(Basis.from_scale(TREAD), Vector3(x, lerpf(y, FLOORS[f + 1], t), side * end * half * (1.0 - 2.0 * t))))
 
 
 ## Watertanks op poten op vier daken (dezelfde plekken als de daken in de map).
 func _tanks() -> void:
 	for spot in TANK_SPOTS:
 		var at: Vector3 = spot
-		tanks.append(Transform3D(Basis.from_scale(Vector3(2.2, 2.6, 2.2)), at + Vector3.UP * 1.4))
+		tanks.append(Transform3D(Basis.from_scale(Vector3(2.2, 2.6, 2.2)), at + Vector3.UP * (1.4 + 1.3)))
 		for i in 4:
 			var dx := -0.7 if i % 2 == 0 else 0.7
 			var dz := -0.7 if i < 2 else 0.7
@@ -70,20 +81,17 @@ func _antennas() -> void:
 		masts.append(Transform3D(Basis.from_scale(Vector3(0.9, 0.06, 0.06)), at + Vector3.UP * 2.8))
 
 
-## Verlichte ramen in de diepte: twee rijen per torenwand, deterministisch aan of uit.
+## Verlichte ramen in de diepte, in de straatgevels van de lage daken, deterministisch aan of uit.
 func _lit_windows() -> void:
-	for block in [[Vector3(-27.0, 0.0, 0.0), 12.0], [Vector3(27.0, 0.0, 0.0), 12.0]]:
-		var base: Vector3 = block[0]
-		var span: float = block[1]
+	for side in [-1.0, 1.0]:
 		for row in 3:
 			for col in 4:
-				var at := Vector3(base.x + (-span * 0.5 + 2.0 + float(col) * 3.0), 1.6 + float(row) * 1.5, base.z)
-				var lit := (int(absf(at.x) * 31.0) + row * 7 + col * 3) % 10 < 5
-				if not lit:
-					continue
-				windows.append(Transform3D(Basis.from_scale(Vector3(1.1, 1.0, 0.06)), at))
-	# neonreclame: drie panelen in de straat, gedempt roze
-	for at in [Vector3(-8.0, 3.4, 8.0), Vector3(9.0, 4.2, -7.0), Vector3(0.0, 5.0, 16.0)]:
+				var lit := (int(absf(side * 27.0 - 4.0 + col * 3.0) * 31.0) + row * 7 + col * 3) % 10 < 5
+				if lit:
+					var at := Vector3(side * (LOW_ROOF_X - 0.03), 0.1 + row * 1.5, side * (4.0 - col * 3.0))
+					windows.append(Transform3D(Basis.from_scale(Vector3(0.06, 1.0, 1.1)), at))
+	# neonreclame: twee panelen op Mid en een op de toren onder de brug, gedempt roze
+	for at in [Vector3(-8.0, 3.4, MID + 0.04), Vector3(9.0, 4.2, -MID - 0.04), Vector3(0.0, 3.4, 20.0 - 0.04)]:
 		neon.append(Transform3D(Basis.from_scale(Vector3(2.4, 1.1, 0.08)), at))
 
 
@@ -95,6 +103,7 @@ func _build() -> void:
 	if not tanks.is_empty():
 		var mmi := _multimesh(tanks, "WaterTanks")
 		var cyl := CylinderMesh.new()
+		cyl.height = 1.0 # de schaal is de maat
 		cyl.radial_segments = 12
 		cyl.rings = 1
 		mmi.multimesh.mesh = cyl

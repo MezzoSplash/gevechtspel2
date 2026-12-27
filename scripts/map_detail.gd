@@ -19,7 +19,6 @@ const WIN_GAP_Y := 3.2
 const WIN_FIRST_Y := 3.2
 const DOOR := Vector2(1.2, 2.3)
 const TRIM_H := 0.35
-const TRIM_D := 0.5
 const GABLE_STEPS := 5
 const GABLE_STEP_H := 0.46
 const GABLE_DEPTH := 0.4
@@ -228,9 +227,9 @@ func _trim_on(box: CSGBox3D, face: Array) -> void:
 	var depth: float = face[2]
 	var width: float = face[3]
 	var height: float = face[4]
-	var right := normal.cross(Vector3.UP).normalized()
-	var basis := Basis(right * width, Vector3.UP * TRIM_H, normal * TRIM_D)
-	var at := box.global_position + normal * (depth + TRIM_D * 0.5) + Vector3.UP * (height * 0.5 - TRIM_H * 0.5)
+	var right := Vector3.UP.cross(normal).normalized() # andersom kijkt het vlak de muur in en zie je niets
+	var basis := Basis(right * (width + 0.06), Vector3.UP * TRIM_H, normal) # sluit op de hoeken
+	var at := box.global_position + normal * (depth + 0.03) + Vector3.UP * (height * 0.5 - TRIM_H * 0.5)
 	var xf := Transform3D(basis, at)
 	match _team_of(box.name):
 		TEAM_BLUE:
