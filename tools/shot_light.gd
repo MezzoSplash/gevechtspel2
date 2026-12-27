@@ -30,7 +30,7 @@ func _ready() -> void:
 	if views.is_empty():
 		views = PackedStringArray(all.keys())
 	DirAccess.make_dir_recursive_absolute(str(o.out))
-	var pawns := _pawns() if float(o.pawn) > 0.0 else []
+	var pawns: Array = _pawns() if float(o.pawn) > 0.0 else []
 	for i in FRAMES: # CSG builds its meshes after entering the tree
 		await get_tree().physics_frame
 	for q in str(o.quality).split(","):
