@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/rooftile.png" id="tex_roof"]
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/cobble.png" id="tex_cobble"]
 [ext_resource type="Texture2D" path="res://assets/maps/townhouses/quay.png" id="tex_quay"]
+[ext_resource type="Shader" path="res://shaders/water.gdshader" id="water_shader"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_townhouses"]
 sky_top_color = Color(0.22, 0.32, 0.5, 1)
@@ -81,11 +82,12 @@ shader_parameter/wear = 0.09
 shader_parameter/line_dark = 0.3
 shader_parameter/grain = 0.035
 
-[sub_resource type="StandardMaterial3D" id="Mat_water"]
-albedo_color = Color(0.09, 0.17, 0.18, 1)
-roughness = 0.18
-metallic = 0.35
-metallic_specular = 0.7
+[sub_resource type="ShaderMaterial" id="Mat_water"]
+shader = ExtResource("water_shader")
+shader_parameter/albedo = Color(0.09, 0.17, 0.18, 1)
+shader_parameter/roughness = 0.08
+shader_parameter/height = 1.0
+shader_parameter/speed = 1.0
 
 [sub_resource type="ShaderMaterial" id="Mat_outer"]
 shader = ExtResource("1_paint")
