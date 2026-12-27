@@ -12,7 +12,7 @@ const TOL := 0.02
 ## Node -> [guide swatch, world_paint pattern or -1 for any]. Hex values from the guide's
 ## "Kleur > Townhouses" table.
 const SWATCHES := {
-	"Ground": [Color("#383D45"), 5], # Asfalt, asphalt grain
+	"Ground": [Color("#474E57"), 5], # Asfalt, asphalt grain
 	"WallWest": [Color("#575E6B"), 2], # Buitenmuur, slabs
 	"WallEast": [Color("#575E6B"), 2],
 	"Shed_B": [Color("#7A6652"), -1], # Dekking, hout
