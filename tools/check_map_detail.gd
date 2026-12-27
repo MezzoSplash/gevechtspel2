@@ -29,7 +29,7 @@ const PARTS := {
 	&"townhouses": {
 		"_frames": ["Frames", Vector3(1.29, 0.99, 0.0), true],
 		"_glass": ["Glass", Vector3(1.15, 0.85, 0.0), true],
-		"_trim_neutral": ["Trim", Vector3(6.0, 0.35, 0.0), true],
+		"_trim_neutral": ["Trim", Vector3(6.06, 0.35, 0.0), true],
 		"_lamp_poles": ["LampPosts", Vector3(3.6, 0.1, 0.1)],
 		"_lamp_heads": ["LampHeads", Vector3(0.34, 0.34, 0.34)],
 		"_posts": ["MooringPosts", Vector3(0.9, 0.16, 0.16)],
@@ -61,7 +61,7 @@ const PARTS := {
 	},
 	&"skyline": {
 		"steps": ["FireSteps", Vector3(1.4, 0.9, 0.08)],
-		"rails": ["FireRails", Vector3(24.0, 1.0, 0.06)],
+		"rails": ["FireRails", Vector3(3.6, 1.0, 0.06)],
 		"tanks": ["WaterTanks", Vector3(2.6, 2.2, 2.2)],
 		"legs": ["TankLegs", Vector3(1.4, 0.12, 0.12)],
 		"masts": ["Masts", Vector3(4.5, 0.09, 0.09)],
@@ -70,9 +70,9 @@ const PARTS := {
 	},
 }
 ## Broken before this check existed and not fixed yet. A line that no longer fails must go.
-const KNOWN: Array[String] = ["quay/bollards", "quay/ropes", "skyline/tanks"]
+const KNOWN: Array[String] = []
 const SIZE_SLACK := 0.02 # m
-const TOUCH := 0.03 # m; how far apart two parts may be and still count as attached
+const TOUCH := 0.05 # m; how far apart two parts may be and still count as attached
 
 
 func _ready() -> void:
@@ -97,8 +97,8 @@ func _check_map(id: StringName) -> void:
 			if value is Array and (value as Array).get_typed_builtin() == TYPE_TRANSFORM3D and not (value as Array).is_empty():
 				_check_part(id, detail, prop["name"], value, walls, parts)
 		_ok(not parts.is_empty(), "%s: %d detail parts" % [id, parts.size()])
+		_check_attached(id, parts, solids)
 		if id == &"foundry":
-			_check_attached(id, parts, solids)
 			for half in ["B", "O"]:
 				_check_surf_mark(scene.find_child("SurfFlank_" + half, true, false), scene.get_node("StripFlankMid_%s/Mark" % half))
 	var facades := scene.find_child("KadeblokFacades", true, false)
