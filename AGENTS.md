@@ -175,6 +175,7 @@ is in `docs/ARCHIVE-recent-work.md`; search it for the number. Player-facing rel
 - The frag is one node, `GrenadeLook`, for the flying grenade and the killcam's replay (#342,
   `check_grenade_look`).
 - Townhouses: nothing solid may stick out of a surf roof (`check_townhouses`).
+- Light (#631): `MapLook.BASE` and `MapLook.SUN` are the same on every map and shadow qualities live only in `Gfx.SHADOW_ROWS`. Graphics and Shadows are saved as numbers, so a new level goes at the end. `tools/check_map_look` also fails on a map material that goes black in the shade.
 - Keeping this file short: `tools/check_agents_doc` fails when it grows past its line budget or names a
   `check_*` that does not exist (#530).
 

@@ -14,11 +14,11 @@ const BASE := {
 	"tonemap_mode": Environment.TONE_MAPPER_AGX,
 	"tonemap_exposure": 1.15,
 	"ssao_enabled": true,
-	"ssao_radius": 1.2,
-	"ssao_intensity": 1.6,
-	"ssao_power": 1.4,
-	"ssao_detail": 0.4,
-	"ssao_light_affect": 0.15,
+	"ssao_radius": 1.8,
+	"ssao_intensity": 2.4,
+	"ssao_power": 1.6,
+	"ssao_detail": 0.6,
+	"ssao_light_affect": 0.3,
 	"glow_enabled": true,
 	"glow_intensity": 0.5,
 	"glow_strength": 0.9,
@@ -38,12 +38,28 @@ const BASE := {
 }
 
 
-## Keys in BASE where `env` differs, as "key: has X, wants Y" lines. Empty = on the look.
-static func drift(env: Environment) -> PackedStringArray:
+## The sun of every map (#631); angle, colour, energy and shadow distance stay per map. The angular
+## distance is what makes a shadow edge soften away from its caster; `Gfx` drops it on the cheap
+## shadow rows.
+const SUN := {
+	"shadow_enabled": true,
+	"light_angular_distance": 1.0,
+	"shadow_bias": 0.04,
+	"shadow_normal_bias": 1.2,
+	"shadow_blur": 1.4,
+	"directional_shadow_split_1": 0.08,
+	"directional_shadow_split_2": 0.22,
+	"directional_shadow_split_3": 0.5,
+	"directional_shadow_blend_splits": true,
+}
+
+
+## Keys in `table` (BASE or SUN) where `node` differs, as "key: has X, wants Y" lines. Empty = on the look.
+static func drift(node: Object, table := BASE) -> PackedStringArray:
 	var out: PackedStringArray = []
-	for k in BASE:
-		var want = BASE[k]
-		var has = env.get(k)
+	for k in table:
+		var want = table[k]
+		var has = node.get(k)
 		var same: bool = is_equal_approx(float(has), float(want)) if want is float else has == want
 		if not same:
 			out.append("%s: has %s, wants %s" % [k, has, want])

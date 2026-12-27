@@ -120,7 +120,7 @@ func refresh() -> void:
 	_scale.set_value_no_signal(Game.render_scale * 100.0)
 	_scale_val.text = "%d%%" % roundi(Game.render_scale * 100.0)
 	W.select_quiet(_msaa, clampi(Game.msaa, 0, 3))
-	W.select_quiet(_quality, clampi(Game.gfx_quality, 0, 2))
+	W.select_quiet(_quality, clampi(Game.gfx_quality, 0, Gfx.ULTRA))
 	W.select_quiet(_sway, clampi(Game.view_sway, 0, 2))
 	W.select_quiet(_lang, Game.language)
 	_set_pair(_sens, Game.mouse_sens)
@@ -236,7 +236,7 @@ func _build() -> void:
 	_scale.value_changed.connect(_on_scale)
 	_msaa = W.options(W.row(body, "Antialiasing"), ["Off", "2×", "4×", "8×"])
 	_msaa.item_selected.connect(_on_msaa)
-	_quality = W.options(W.row(body, "Graphics", "Low turns off glow, fog and wall detail for the most FPS."), Gfx.NAMES)
+	_quality = W.options(W.row(body, "Graphics", "Low turns off glow, fog and wall detail for the most FPS. Ultra needs a strong graphics card."), Gfx.NAMES)
 	_quality.item_selected.connect(_on_quality)
 	_shadows = W.options(W.row(body, "Shadows", "Auto follows Graphics."), Game.SHADOW_NAMES)
 	_shadows.item_selected.connect(func(i: int) -> void:

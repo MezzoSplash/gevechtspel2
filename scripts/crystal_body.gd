@@ -63,6 +63,7 @@ static func ensure(body: Node3D) -> CrystalBody:
 		c.name = "Crystal"
 		body.add_child(c)
 		c._build(body)
+		BlobShadow.attach(body) # #631
 	return c
 
 

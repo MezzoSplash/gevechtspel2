@@ -444,6 +444,9 @@ msgstr "Laag"
 msgid "High"
 msgstr "Hoog"
 
+msgid "Ultra"
+msgstr "Ultra"
+
 msgid "Shadows"
 msgstr "Schaduwen"
 
@@ -1434,8 +1437,8 @@ msgstr "Een extra grens bovenop VSync."
 msgid "Lowers the 3D image only; text stays sharp."
 msgstr "Verlaagt alleen het 3D-beeld; tekst blijft scherp."
 
-msgid "Low turns off glow, fog and wall detail for the most FPS."
-msgstr "Laag zet gloed, mist en muurdetail uit voor de meeste FPS."
+msgid "Low turns off glow, fog and wall detail for the most FPS. Ultra needs a strong graphics card."
+msgstr "Laag zet gloed, mist en muurdetail uit voor de meeste FPS. Ultra vraagt een sterke videokaart."
 
 msgid "Auto follows Graphics."
 msgstr "Auto volgt Graphics."

@@ -29,11 +29,11 @@ reflected_light_source = 2
 tonemap_mode = 4
 tonemap_exposure = 1.15
 ssao_enabled = true
-ssao_radius = 1.2
-ssao_intensity = 1.6
-ssao_power = 1.4
-ssao_detail = 0.4
-ssao_light_affect = 0.15
+ssao_radius = 1.8
+ssao_intensity = 2.4
+ssao_power = 1.6
+ssao_detail = 0.6
+ssao_light_affect = 0.3
 glow_enabled = true
 glow_intensity = 0.5
 glow_strength = 0.9
@@ -98,7 +98,7 @@ uv1_triplanar = true
 uv1_scale = Vector3(1.2, 1.2, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="Mat_cover"]
-albedo_color = Color(0.5, 0.45, 0.38, 1)
+albedo_color = Color(0.78, 0.7, 0.59, 1)
 roughness = 0.85
 albedo_texture = ExtResource("t_tar")
 uv1_triplanar = true
@@ -121,7 +121,7 @@ uv1_scale = Vector3(0.9, 0.9, 0.9)
 metallic = 0.25
 
 [sub_resource type="StandardMaterial3D" id="Mat_roof"]
-albedo_color = Color(0.38, 0.37, 0.36, 1)
+albedo_color = Color(0.72, 0.7, 0.68, 1)
 roughness = 0.92
 albedo_texture = ExtResource("t_tar")
 uv1_triplanar = true
@@ -156,7 +156,15 @@ environment = SubResource("Env_rooftops")
 transform = Transform3D(0.766, -0.4545, 0.4545, 0, 0.7071, 0.7071, -0.6428, -0.5417, 0.5417, 6, 18, 8)
 light_energy = 1.28
 light_color = Color(1, 0.86, 0.68, 1)
+light_angular_distance = 1.0
 shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+shadow_blur = 1.4
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.22
+directional_shadow_split_3 = 0.5
+directional_shadow_blend_splits = true
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 
