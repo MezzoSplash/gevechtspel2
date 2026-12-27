@@ -23,7 +23,10 @@ static var _parts := {} # CSG root instance id -> Array of [inverse transform, l
 
 
 static func of(collider: Object, pos := Vector3.INF, normal := Vector3.ZERO) -> int:
-	var mat := material_of(collider, pos, normal)
+	return of_cached(material_of(collider, pos, normal))
+
+
+static func of_cached(mat: Material) -> int:
 	if mat == null:
 		return STONE
 	var key := mat.get_instance_id()
@@ -32,6 +35,11 @@ static func of(collider: Object, pos := Vector3.INF, normal := Vector3.ZERO) -> 
 	var kind := of_material(mat)
 	_cache[key] = kind
 	return kind
+
+
+## Water keeps no hole.
+static func keeps_mark(mat: Material) -> bool:
+	return mat == null or not "water" in mat.resource_scene_unique_id.to_lower().split("_", false)
 
 
 static func of_material(mat: Material) -> int:
