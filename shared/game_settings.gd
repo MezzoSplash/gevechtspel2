@@ -66,7 +66,7 @@ static func load_settings(g: GameState, from: ConfigFile = null) -> void:
 		var perf_default := 1 if bool(cfg.get_value("hud", "show_fps", false)) else 0
 		g.perf_overlay = clampi(int(cfg.get_value("hud", "perf_overlay", perf_default)), 0, g.PERF_NAMES.size() - 1)
 		g.renderer_choice = clampi(int(cfg.get_value("video", "renderer", 0)), 0, g.RENDERER_NAMES.size() - 1)
-		g.gfx_quality = clampi(int(cfg.get_value("video", "quality", 2)), 0, 2)
+		g.gfx_quality = clampi(int(cfg.get_value("video", "quality", Gfx.HIGH)), 0, Gfx.ULTRA)
 		g.view_sway = clampi(int(cfg.get_value("video", "view_sway", 2)), 0, 2)
 		g.music_vol = clampf(float(cfg.get_value("audio", "music", 1.0)), 0.0, 1.0)
 		g.ui_vol = clampf(float(cfg.get_value("audio", "ui", 1.0)), 0.0, 1.0)
@@ -165,29 +165,11 @@ static func save_settings(g: GameState) -> void:
 	cfg.save("user://settings.cfg")
 
 
-## Shadow override on top of Gfx. Auto leaves Gfx's choice alone.
+## The Shadows setting on top of Gfx: Auto (0) leaves Gfx's choice alone, Off (1) turns them off.
 static func apply_shadows(g: GameState, map: Node) -> void:
-	if g.shadow_quality == 0:
-		if map:
-			for sun in map.find_children("*", "DirectionalLight3D", true, false):
-				var l := sun as DirectionalLight3D
-				if l.has_meta(&"shadow_base"):
-					l.shadow_enabled = bool(l.get_meta(&"shadow_base"))
-		return
-	match g.shadow_quality:
-		2:
-			RenderingServer.directional_shadow_atlas_set_size(2048, false)
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
-		3:
-			RenderingServer.directional_shadow_atlas_set_size(4096, true)
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-		4:
-			RenderingServer.directional_shadow_atlas_set_size(8192, true)
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-	if map == null:
-		return
-	for sun in map.find_children("*", "DirectionalLight3D", true, false):
-		var l := sun as DirectionalLight3D
+	if g.shadow_quality > 1:
+		Gfx.apply_shadow_row(map, Gfx.shadow_row(g.gfx_quality, g.shadow_quality))
+	for l in Gfx.suns(map):
 		if not l.has_meta(&"shadow_base"):
 			l.set_meta(&"shadow_base", l.shadow_enabled)
 		l.shadow_enabled = g.shadow_quality != 1 and bool(l.get_meta(&"shadow_base"))

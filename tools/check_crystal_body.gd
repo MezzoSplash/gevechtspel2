@@ -33,6 +33,13 @@ func _ready() -> void:
 	for n in ["ArmL", "ArmR", "Arms", "Legs"]:
 		_ok(body.get_node_or_null(n) == null, "no old %s node" % n)
 	_ok(Game.player_for_peer(1).camera.get_node_or_null("ViewHands") != null, "local pawn has first-person crystal hands")
+	# #631: your own body is hidden in first person, the shadow that shows your height is not.
+	var me := Game.player_for_peer(1)
+	var blob := me.get_node_or_null("BlobShadow") as BlobShadow
+	_ok(blob != null and not me.body_mesh.visible and blob._place(me.camera), "local pawn has a blob shadow without its body")
+	_ok(blob != null and Vector2(blob.global_position.x - me.camera.global_position.x, blob.global_position.z - me.camera.global_position.z).length() < 0.05,
+		"straight under the camera")
+	_ok(bot.has_node("BlobShadow"), "and so has the bot")
 
 	var stand := _pose(c, 0.0, Player.MOVE_NONE)
 	var torso := body.get_node("Torso") as Node3D

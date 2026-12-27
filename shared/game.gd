@@ -367,7 +367,7 @@ var reduce_shake := false
 var speed_fx := true
 var _saved_keys: Dictionary = {} # action -> "k:<physical keycode>" / "m:<mouse button>" from settings.cfg
 var view_sway := 2 # viewmodel sway and landing dip: 0 off, 1 reduced, 2 full (visual only)
-var gfx_quality := 2 # Gfx.LOW/MEDIUM/HIGH: sky stays, SSAO/glow/fog/world paint scale down
+var gfx_quality := 2 # Gfx.LOW/MEDIUM/HIGH/ULTRA: sky stays, SSAO/glow/fog/world paint scale down
 var invert_y := false
 var preferred_team := 0 # 0 Blue, 1 Orange — chosen in the menu
 var pending_names: Dictionary = {} # peer_id → name, filled before spawn if the client RPCs first
@@ -2338,7 +2338,7 @@ func set_view_sway(v: int) -> void:
 
 
 func set_gfx_quality(v: int) -> void:
-	gfx_quality = clampi(v, 0, 2)
+	gfx_quality = clampi(v, 0, Gfx.ULTRA)
 	apply_render()
 	save_settings()
 
