@@ -117,14 +117,12 @@ func _check_marks() -> void:
 	marks.add(Vector3(0, 0, -3.5), Vector3.BACK, stone)
 	_ok(marks.last_kind == SurfaceKind.STONE, "a concrete hit is stone")
 	var children := marks.get_child_count()
-	var m := marks._mats[marks._next - 1]
-	_ok(m.albedo_texture == marks._tex[SurfaceKind.STONE], "stone gets the dark mark")
+	_ok(_shown(marks, 0) == 1 and _shown(marks, 1) == 0, "stone gets the dark mark")
 	_ok(not _any_emitting(marks._sparks) and not _any_emitting(marks._splinters), "stone throws no sparks or splinters")
 	_ok(_playing(marks) == 1 and _playing_stream(marks) in ImpactMarks.SOUNDS[SurfaceKind.STONE], "stone plays a stone sound")
 	marks._last_sound_ms = -1000
 	marks.add(Vector3(3, 0, -3.5), Vector3.BACK, metal)
-	m = marks._mats[marks._next - 1]
-	_ok(marks.last_kind == SurfaceKind.METAL and m.albedo_texture == marks._tex[SurfaceKind.METAL], "steel gets the light dent")
+	_ok(marks.last_kind == SurfaceKind.METAL and _shown(marks, 1) == 1, "steel gets the light dent")
 	_ok(_any_emitting(marks._sparks), "steel throws sparks")
 	_ok(_newest_stream(marks) in ImpactMarks.SOUNDS[SurfaceKind.METAL], "steel plays a metal sound")
 	marks._last_sound_ms = -1000
@@ -137,6 +135,24 @@ func _check_marks() -> void:
 	for i in 8:
 		marks.add(Vector3(0, 0, -3.5), Vector3.BACK, stone)
 	_ok(_playing(marks) == 1, "eight pellets in one frame play one impact sound (got %d)" % _playing(marks))
+	# #634: holes stay 15 to 20 seconds, one spot keeps one hole, and what moves or flows keeps none.
+	_ok(marks._live == 1, "eight hits on one spot are one hole (%d)" % marks._live)
+	marks.add(Vector3(0.3, 0, -3.5), Vector3.BACK, stone)
+	_ok(marks._live == 2, "a hit further on is its own hole")
+	var water := _box("Mat_water", 0.0, Vector3(0, -5, -4))
+	var drone := AnimatableBody3D.new()
+	marks.add(Vector3(0, -5, -3.5), Vector3.BACK, water)
+	marks.add(Vector3(0, 5, -3.5), Vector3.BACK, drone)
+	drone.free()
+	_ok(marks._live == 2, "water and a drone keep no hole")
+	marks._process(15.0)
+	_ok(marks._live == 2 and _shown(marks, 0) == 2, "a hole is still there after 15 s")
+	marks._process(5.0)
+	_ok(marks._live == 0 and _shown(marks, 0) == 0 and marks._cells.is_empty(), "and gone after 20 s")
+	for i in ImpactMarks.POOL * 2: # more holes than the pool holds, each on its own spot
+		marks.add(Vector3(i % 32, i / 32, -3.5) * 0.5, Vector3.BACK, stone)
+	_ok(marks._live == ImpactMarks.POOL and _shown(marks, 0) == ImpactMarks.POOL and marks._cells.size() == ImpactMarks.POOL,
+		"a full pool reuses the oldest holes (%d)" % marks._live)
 	for i in 200:
 		marks.add(Vector3(3, 0, -3.5), Vector3.BACK, metal)
 		marks.add(Vector3(-3, 0, -3.5), Vector3.BACK, wood)
@@ -162,6 +178,16 @@ func _any_emitting(ps: Array[CPUParticles3D]) -> bool:
 		if p.emitting:
 			return true
 	return false
+
+
+## Holes out in one layer: 0 the dark mark, 1 the metal dent. From the pool's own books: headless has
+## no renderer to ask.
+func _shown(marks: ImpactMarks, layer: int) -> int:
+	var n := 0
+	for i in ImpactMarks.POOL:
+		if marks._age[i] >= 0.0 and ImpactMarks._layer(marks._kinds[i]) == layer:
+			n += 1
+	return n
 
 
 func _playing(marks: ImpactMarks) -> int:

@@ -5,11 +5,17 @@ extends Node3D
 ## crack; metal a light scuffed dent, orange sparks and a ping; wood a brown mark, splinters and a
 ## thwack. Pure visuals, never on a dedicated server, never on players. Pooled: once POOL marks are
 ## out, the oldest one is reused, so heavy fire never adds nodes. Node /root/Game/ImpactMarks.
+## Marks stay LIFE seconds (#634), so they are drawn as one MultiMesh per texture (two draw calls for
+## all of them), and one CELL of a wall holds one mark: a full magazine into one spot stays a group of
+## holes, not a black smear, and does not push the rest of the fight out of the pool.
 
-const POOL := 64
+const POOL := 256
 const PUFFS := 16
-const LIFE := 2.0 # seconds a mark stays
-const FADE := 0.6 # the last part of LIFE fades out
+const LIFE := 18.0 # seconds a mark stays
+const FADE := 3.0 # the last part of LIFE fades out
+const TICK := 0.05 # seconds between two passes over the marks: a slow fade needs no more
+const CELL := 0.08 # metres: a hit this close to a mark renews it
+const HIDDEN := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 const SIZE := 0.13 # metres across
 const ALPHA := 0.9
 const LIFT := 0.006 # off the surface, against z-fighting
@@ -32,15 +38,16 @@ const SOUNDS: Array[Array] = [
 	[preload("res://assets/sounds/impact_wood_0.wav"), preload("res://assets/sounds/impact_wood_1.wav"), preload("res://assets/sounds/impact_wood_2.wav")],
 ]
 
-var _quad: QuadMesh
-var _marks: Array[MeshInstance3D] = []
-var _mats: Array[StandardMaterial3D] = []
-var _age := PackedFloat32Array()
+var _layers: Array[MultiMesh] = [] # the dark mark (stone, wood) and the metal dent; mark i is instance i in one
+var _kinds := PackedInt32Array() # SurfaceKind per mark
+var _cells := {} # Vector4i (cell, side it faces) -> mark
+var _cell_of: Array[Vector4i] = []
+var _wait := 0.0
+var _age := PackedFloat32Array() # below 0: free
 var _next := 0
 var _live := 0
 var _puffs: Array[CPUParticles3D] = []
 var _next_puff := 0
-var _tex: Array[Texture2D] = [] # per SurfaceKind
 var _sparks: Array[CPUParticles3D] = []
 var _splinters: Array[CPUParticles3D] = []
 var _next_burst := 0
@@ -62,29 +69,65 @@ func add(pos: Vector3, normal: Vector3, collider: Object = null) -> void:
 		return
 	if normal.length_squared() < 0.0001:
 		return
-	if _marks.is_empty():
+	if _layers.is_empty():
 		_build()
 	var n := normal.normalized()
-	var kind := SurfaceKind.of(collider, pos, n)
+	var mat := SurfaceKind.material_of(collider, pos, n)
+	var kind := SurfaceKind.of_cached(mat)
 	last_kind = kind
 	_debris(pos + n * 0.02, n, kind)
 	_sound(pos, kind)
-	if collider is RigidBody3D: # it moves: debris and sound, no mark left hanging in the air
+	if _moves(collider) or not SurfaceKind.keeps_mark(mat):
 		return
+	var cell := _cell(pos, n)
+	if _cells.has(cell):
+		var old: int = _cells[cell]
+		if _kinds[old] == kind:
+			_age[old] = 0.0
+			_layers[_layer(kind)].set_instance_color(old, Color(MARK_TINT[kind], ALPHA))
+			return
+		_free_mark(old)
+	while _live < POOL and _age[_next] >= 0.0: # a renewed mark outlives its neighbours in the pool
+		_next = (_next + 1) % POOL
 	var i := _next
 	_next = (_next + 1) % POOL
-	if _age[i] < 0.0:
-		_live += 1
+	if _age[i] >= 0.0:
+		_free_mark(i)
+	_live += 1
 	_age[i] = 0.0
+	_kinds[i] = kind
+	_cells[cell] = i
+	_cell_of[i] = cell
 	var up := Vector3.UP if absf(n.y) < 0.95 else Vector3.FORWARD
 	var basis := Basis.looking_at(-n, up).rotated(n, randf() * TAU)
-	var mark := _marks[i]
 	var size := randf_range(0.8, 1.2) * MARK_SCALE[kind]
-	mark.global_transform = Transform3D(basis.scaled(Vector3.ONE * size), pos + n * LIFT)
-	_mats[i].albedo_texture = _tex[kind]
-	_mats[i].albedo_color = Color(MARK_TINT[kind], ALPHA)
-	mark.visible = true
+	var layer := _layers[_layer(kind)]
+	layer.set_instance_transform(i, Transform3D(basis.scaled(Vector3.ONE * size), pos + n * LIFT))
+	layer.set_instance_color(i, Color(MARK_TINT[kind], ALPHA))
 	set_process(true)
+
+
+## A drone, car or loose prop: debris and sound, but a mark would stay hanging in the air.
+static func _moves(collider: Object) -> bool:
+	return collider is RigidBody3D or collider is CharacterBody3D or collider is AnimatableBody3D
+
+
+static func _layer(kind: int) -> int:
+	return 1 if kind == SurfaceKind.METAL else 0
+
+
+## The spot on the wall: grid cell plus the side it faces, so both faces of a corner keep their own.
+static func _cell(pos: Vector3, n: Vector3) -> Vector4i:
+	var c := Vector3i((pos / CELL).floor())
+	var axis := n.abs().max_axis_index()
+	return Vector4i(c.x, c.y, c.z, axis * 2 + int(n[axis] > 0.0))
+
+
+func _free_mark(i: int) -> void:
+	_age[i] = -1.0
+	_cells.erase(_cell_of[i])
+	_layers[_layer(_kinds[i])].set_instance_transform(i, HIDDEN)
+	_live -= 1
 
 
 ## Someone else's shot: only the tracer end is known, so find the wall (and its normal) with a ray.
@@ -104,56 +147,68 @@ func add_from_tracer(from: Vector3, to: Vector3) -> void:
 
 
 func clear() -> void:
-	for i in _marks.size():
-		_age[i] = -1.0
-		_marks[i].visible = false
+	for i in _age.size():
+		if _age[i] >= 0.0:
+			_free_mark(i)
 	for p in _puffs + _sparks + _splinters:
 		p.emitting = false
 	for v in _voices:
 		v.stop()
-	_live = 0
 	set_process(false)
 
 
 func _process(delta: float) -> void:
-	for i in _marks.size():
+	_wait += delta
+	if _wait < TICK:
+		return
+	var step := _wait
+	_wait = 0.0
+	for i in POOL:
 		var age := _age[i]
 		if age < 0.0:
 			continue
-		age += delta
+		age += step
 		if age >= LIFE:
-			_age[i] = -1.0
-			_marks[i].visible = false
-			_live -= 1
+			_free_mark(i)
 			continue
 		_age[i] = age
-		_mats[i].albedo_color.a = ALPHA * clampf((LIFE - age) / FADE, 0.0, 1.0)
+		if age > LIFE - FADE:
+			var kind := _kinds[i]
+			_layers[_layer(kind)].set_instance_color(i, Color(MARK_TINT[kind], ALPHA * (LIFE - age) / FADE))
 	if _live <= 0:
-		_live = 0
 		set_process(false)
 
 
 func _build() -> void:
-	_quad = QuadMesh.new()
-	_quad.size = Vector2(SIZE, SIZE)
-	var tex := _mark_texture()
-	_tex = [tex, _dent_texture(), tex]
+	var quad := QuadMesh.new()
+	quad.size = Vector2(SIZE, SIZE)
 	_age.resize(POOL)
-	for i in POOL:
+	_age.fill(-1.0)
+	_kinds.resize(POOL)
+	_cell_of.resize(POOL)
+	for tex in [_mark_texture(), _dent_texture()]:
 		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.roughness = 1.0 # lit like the wall: an unlit dent would glow in the shade for LIFE seconds
+		mat.metallic_specular = 0.0
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.albedo_texture = tex
-		mat.albedo_color = Color(1, 1, 1, ALPHA)
-		var mark := MeshInstance3D.new()
-		mark.mesh = _quad
-		mark.material_override = mat
-		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mark.visible = false
-		add_child(mark)
-		_marks.append(mark)
-		_mats.append(mat)
-		_age[i] = -1.0
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		mat.render_priority = -1 # one box for the whole map: draw before smoke and glass, never over them
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = quad
+		mm.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0) # no recount of the box per hit
+		mm.instance_count = POOL
+		for i in POOL:
+			mm.set_instance_transform(i, HIDDEN)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		_layers.append(mm)
 	var puff_mat := StandardMaterial3D.new()
 	puff_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
