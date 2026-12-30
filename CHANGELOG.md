@@ -2,6 +2,26 @@
 
 Release notes, newest first. Downloads are on the [Releases page](https://github.com/MezzoSplash/gevechtspel2/releases).
 
+**v0.12.0** — Mooier beeld: diepere schaduwen, rook en stof op de maps, en water dat beweegt.
+
+**Licht en schaduw.** In hoeken, onder afdakjes en langs muren zie je nu duidelijk **meer diepte**. De schaduw van de zon is scherp bij het voorwerp en wordt **zachter** verderop. Dat zie je op Hoog en Ultra. Plekken op Foundry, Rooftops en Townhouses die in de schaduw bijna zwart werden, zijn lichter.
+
+**Schaduw onder spelers.** Iedereen heeft nu op elke stand een **schaduwvlek** onder zich, ook op Laag. Springt iemand, dan wordt de vlek kleiner en lichter. Hij verraadt niemand: je ziet hem alleen als je het lichaam en die plek zelf ook kunt zien.
+
+**Nieuwe stand: Ultra.** Die staat onder Instellingen > Graphics, boven Hoog, met de scherpste schaduwen en de meeste diepte. Ultra vraagt een **sterke videokaart**. Hoog blijft de standaard, en wat jij had ingesteld blijft staan.
+
+**Rook, vonken en stof.** Uit schoorstenen komt **rook**, bij het gloeiende metaal op Foundry springen **vonken** weg, en in het zonlicht zweeft **stof**. De rook hangt buiten de map of boven de daken, zodat niemand zich erin kan verstoppen. Op Laag zie je minder rook en geen vonken of stof.
+
+**Water.** Het kanaal op Townhouses heeft nu **rimpels** die langzaam bewegen en de lucht weerspiegelen. Schiet je erin, dan geeft dat geen vonken meer.
+
+**Kogelgaten.** Die blijven nu **18 seconden** zitten in plaats van 2, en vervagen op het eind.
+
+**Maps.** Details op Quay, Skyline en Townhouses staan nu waar ze horen: bolders en touwen langs de kade, brandtrappen en ramen tegen de muur, watertanks op hun poten. Het gaat alleen om decor. Muren en looproutes zijn gelijk gebleven.
+
+**Haperingen?** Hoog vraagt iets meer van je videokaart dan in 0.11.0. Loopt het bij jou minder soepel, zet Graphics dan op Gemiddeld.
+
+**Updaten is aan te raden, maar niet verplicht.** Het protocol blijft 0.5.30. Spelers met 0.11.0 en 0.12.0 kunnen gewoon samen spelen, ook op een server met de andere versie. Het nieuwe beeld zie je zodra je zelf 0.12.0 hebt. Heb je nog 0.10.0 of ouder, dan moet je wel updaten.
+
 **v0.11.0** — Vier nieuwe killstreaks, afvuren met één toets, en betere hit sounds.
 
 **Killstreaks.** Een streak die klaar is vuur je nu met **één toets** af: **3**, **4** of **5**. Je hoeft niet meer eerst te kiezen en je handen blijven op WASD en de muis. In beeld staat bij elke klare streak zijn eigen toets. Bij LOS haalt diezelfde toets je handen ook weer terug. De toetsen zijn om te zetten onder Instellingen > Besturing (**Streak 1**, **2** en **3**). Had je zelf al iets op 3, 4 of 5 gezet, dan blijft dat zo. Pijltjes en Enter werken nog, en op de controller verandert er niets.
